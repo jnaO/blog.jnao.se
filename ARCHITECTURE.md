@@ -11,9 +11,10 @@ src/
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
 next.config.ts          allowedDevOrigins for LAN dev access
-pnpm-workspace.yaml     dependency overrides and allowBuilds
+pnpm-workspace.yaml     allowBuilds
 .github/
   workflows/ci.yml     lint, test, tsc, build on pull requests and pushes to main
+  workflows/deploy.yml production deploy on pushes to main, preview deploy on same-repo pull requests, via the Vercel CLI (vercel pull/build/deploy --prebuilt). The repo is SHA-256, which Vercel's Git integration cannot clone, so the Git integration is disconnected. Needs repo secrets VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
   dependabot.yml        weekly npm and GitHub Actions updates
 ```
 
