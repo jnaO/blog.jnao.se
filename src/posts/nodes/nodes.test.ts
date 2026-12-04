@@ -541,8 +541,8 @@ describe('footnotes', () => {
       )
     ).toBe(
       '<section class="footnotes" aria-label="Footnotes"><ol>' +
-        '<li id="fn-1"><p>Note <em>one</em></p><a class="footnote-backref" href="#fnref-1" aria-label="Back to reference 1">\u21A9\uFE0E</a></li>' +
-        '<li id="fn-2"><p>Two.</p><a class="footnote-backref" href="#fnref-2" aria-label="Back to reference 2">\u21A9\uFE0E</a></li>' +
+        '<li id="fn-1"><p>Note <em>one</em></p><a class="footnote-backref" href="#fnref-1" aria-label="Back to reference 1"></a></li>' +
+        '<li id="fn-2"><p>Two.</p><a class="footnote-backref" href="#fnref-2" aria-label="Back to reference 2"></a></li>' +
         '</ol></section>'
     )
   })

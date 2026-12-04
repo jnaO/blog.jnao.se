@@ -289,7 +289,7 @@ A sentence with a note.[^1] And another.[^source]
 | SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
 | FootnoteReference | `[^label]` in inline text | `<sup class="footnote-ref"><a href="#fn-N" id="fnref-N" aria-label="Footnote N">N</a></sup>` |
 | Footnotes | a run of definitions, written one per line with a blank line between them | `<section class="footnotes" aria-label="Footnotes"><ol>…</ol></section>` |
-| Footnote | `[^label]: text`, one line | `<li id="fn-N"><p>…</p><a class="footnote-backref" href="#fnref-N" aria-label="Back to reference N">↩︎</a></li>` (U+21A9 U+FE0E) |
+| Footnote | `[^label]: text`, one line | `<li id="fn-N"><p>…</p><a class="footnote-backref" href="#fnref-N" aria-label="Back to reference N"></a></li>` (no text; the icon is a CSS mask on `.footnote-backref` in `post.scss`) |
 
 - Figure attrs: `src`, `alt`, `size` (`column` \| `wide` \| `full`, default `column`), `float` (`none` \| `left` \| `right`, default `none`), `width`, `height`. Defaults are omitted from the open line; unknown words on it are ignored. `width`/`height` are never written to Markdown; they render on the `<img>` only when set.
 - Figure and PullQuote content is `text*` with `bold`, `italic`, `link` and `code` marks (no hard breaks). Captions are inline Markdown and need no escaping of `"`. In the alt, `\` and `]` are backslash-escaped, and line breaks are written as a space.

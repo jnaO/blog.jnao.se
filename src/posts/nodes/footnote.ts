@@ -24,9 +24,6 @@ const REFERENCE = /^\[\^([^\s[\]]+)\](?!\()/
 
 const LABEL = /^[^\s[\]]+$/
 
-// U+21A9 followed by U+FE0E, the text presentation selector.
-const BACKLINK = '\u21A9\uFE0E'
-
 const numberFrom = (value: string | null | undefined) => {
   const number = Number.parseInt(value ?? '', 10)
   return Number.isNaN(number) ? null : number
@@ -242,8 +239,7 @@ export const Footnote = Node.create({
           class: 'footnote-backref',
           href: `#fnref-${number}`,
           'aria-label': `Back to reference ${number}`
-        },
-        BACKLINK
+        }
       ]
     ]
   },
