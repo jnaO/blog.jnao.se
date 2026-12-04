@@ -11,13 +11,13 @@ src/
     globals.scss        box-sizing reset, body margin 0
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
-    markdown.ts         parseMarkdown(md) → Tiptap JSON, serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
+    markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
     render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react
     nodes/
       figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
       pullQuote.ts      PullQuote node
       sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
-      container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer
+      container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer; assertSingleLine for container content on write
       nodes.test.ts     round trips, edge cases and HTML for the three nodes
     postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
@@ -27,7 +27,8 @@ src/
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, and uses every block, size and float
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
-    markdown.test.ts    round trips for the standard blocks, no-DOM check, H1 and raw HTML pins, link HTML
+    supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for
+    markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
@@ -48,17 +49,17 @@ pnpm blocks dependency build scripts unless listed in `allowBuilds` in `pnpm-wor
 
 ## Posts
 
-Posts are Markdown. `postExtensions` is StarterKit with `code`, `codeBlock`, `strike`, `underline` and `horizontalRule` off, headings limited to H2 and H3, and Link without `target`/`rel`. The Markdown side is `@tiptap/markdown` (on `marked` 17); rendering is `@tiptap/static-renderer`. Both run in Node with no DOM.
+Posts are Markdown. `postExtensions` is StarterKit with `codeBlock`, `strike`, `underline` and `horizontalRule` off, headings limited to H2 and H3, and Link without `target`/`rel`. The Markdown side is `@tiptap/markdown` (on `marked` 17); rendering is `@tiptap/static-renderer`. Both run in Node with no DOM.
 
 - All `@tiptap/*` packages are pinned to one exact version: their peer dependencies on `@tiptap/core`/`@tiptap/pm` are exact.
 - `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
-- `# H1` and `####`+ headings parse as paragraphs. Raw HTML parses as literal text on the server (the browser editor would parse it), so posts contain no raw HTML.
-- Inline code spans (`` `x` ``) are dropped, text included: the `code` mark is off.
+- Inline code (`` `x` ``) is a `code` mark rendered as `<code>`.
+- `parseMarkdown` lexes with the same Marked instance and throws `UnsupportedMarkdownError` (`src/posts/supported.ts`) on the first construct the renderer cannot render: code blocks, strikethrough, tables, raw HTML (block or inline), task lists, headings other than H2/H3, images outside `:::figure`, and any `:::` line left in a paragraph or list item text (a malformed figure or pull quote, or an unknown container). The message quotes the line; the loader prefixes `Post "<slug>": `. Reference-style links are accepted. A new supported token type needs an entry in `SUPPORTED` there.
 - Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
 
 ### Post files
 
-A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a blank line, the Markdown body, and a final newline. CRLF is read as LF. The slug is the file name; `isValidSlug` requires `^[a-z0-9]+(?:-[a-z0-9]+)*$` and rejects the reserved `admin`.
+A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a blank line, the Markdown body, and a final newline. A leading BOM is stripped, CRLF is read as LF, and the fences may carry trailing spaces or tabs. A YAML error is reported as `Post "<slug>": frontmatter is not valid YAML: …`. The slug is the file name; `isValidSlug` requires `^[a-z0-9]+(?:-[a-z0-9]+)*$` and rejects the reserved `admin`.
 
 | Key | Type | Default |
 |---|---|---|
@@ -78,7 +79,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - `getPosts()` → `PostMeta[]`, newest first, ties by slug ascending (`newestFirst`). Skips non-`.md` files, throws on a file name that is not a valid slug. Image dimensions are not measured here.
 - `getPostSlugs()` → slugs for `generateStaticParams`.
 - `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
-- An image `src` must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
+- An image `src` is measured by its URL path: `?query` and `#fragment` removed, percent-encoding decoded (malformed encoding throws). That path must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
 
 ### Post page
 
@@ -124,13 +125,15 @@ Pull quote text with *inline* marks.
 
 | Block | Markdown | HTML |
 |---|---|---|
-| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>` |
+| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption |
 | PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
 | SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
 
 - Figure attrs: `src`, `alt`, `size` (`column` \| `wide` \| `full`, default `column`), `float` (`none` \| `left` \| `right`, default `none`), `width`, `height`. Defaults are omitted from the open line; unknown words on it are ignored. `width`/`height` are never written to Markdown; they render on the `<img>` only when set.
-- Figure and PullQuote content is `text*` with `bold`, `italic` and `link` marks (no hard breaks). Captions are inline Markdown and need no escaping of `"`. In the alt, `\` and `]` are backslash-escaped. The image `src` contains no whitespace and no `)`.
-- `<figcaption>` is always rendered, empty when there is no caption. Every size × float pair parses.
+- Figure and PullQuote content is `text*` with `bold`, `italic`, `link` and `code` marks (no hard breaks). Captions are inline Markdown and need no escaping of `"`. In the alt, `\` and `]` are backslash-escaped, and line breaks are written as a space.
+- The image destination is `src`, or `<src>` when the src contains whitespace or parentheses. A src that is empty or contains `<`, `>` or a line break cannot be written.
+- Writing a caption or pull quote whose Markdown spans more than one line throws.
+- Every size × float pair parses.
 - A `:::figure` or `:::pullquote` line ends a paragraph even with no blank line before it (`containerStart`).
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.
