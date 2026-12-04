@@ -1,17 +1,17 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { cache } from 'react'
 import { formatPostDate } from '@/posts/date'
-import { getPost, getPostSlugs } from '@/posts/loader'
+import { getPostSlugs } from '@/posts/loader'
 import { renderPostBody } from '@/posts/render'
+import { loadPost } from './loadPost'
 
 type Props = { params: Promise<{ slug: string }> }
 
-const loadPost = cache(async (slug: string) => {
-  const post = await getPost(slug)
+const loadPostOr404 = async (slug: string) => {
+  const post = await loadPost(slug)
   if (!post) notFound()
   return post
-})
+}
 
 export const dynamicParams = false
 
@@ -22,12 +22,14 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params
 }: Props): Promise<Metadata> {
-  const { meta } = await loadPost((await params).slug)
+  const { meta } = await loadPostOr404((await params).slug)
   return { title: meta.title, description: meta.standfirst }
 }
 
 export default async function PostPage({ params }: Props) {
-  const { meta, doc } = await loadPost((await params).slug)
+  const { meta, doc } = await loadPostOr404(
+    (await params).slug
+  )
   const { image } = meta
   return (
     <main>

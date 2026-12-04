@@ -8,19 +8,21 @@ import {
 } from '@/constants'
 import './globals.scss'
 
-export const metadata: Metadata = {
+export const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_NAME,
   description: SITE_DESCRIPTION
 }
 
-export default function RootLayout({
+export function Document({
+  lang,
   children
 }: {
+  lang: string
   children: ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang={lang}>
       <body>
         {children}
         <Analytics />
