@@ -8,6 +8,7 @@ src/
     Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables()>, <body>, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
     page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
+    not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
     pageMetadata.test.ts
@@ -38,6 +39,7 @@ src/
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Instrument Serif, Libre Franklin
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
+    _link.scss          text-link mixin (underline, hover, focus outline), used by post.scss and not-found.module.scss
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
