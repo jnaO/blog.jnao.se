@@ -18,6 +18,8 @@ src/
     Masthead.module.scss  its styles; height var(--chrome-height)
     ThemeSwitch.tsx     'use client'; the light / auto / dark switch in the controls group (see Theme)
     ThemeSwitch.module.scss  its styles; the pressed segment follows html[data-theme]
+    visibility.ts       nextChrome(state, event, top): the pure show/hide reducer for the bar; initialChrome, IDLE_MS (2000), SCROLL_SLOP (8) (see Chrome)
+    visibility.test.ts  every show/hide rule in cursor and touch mode
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
     markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
