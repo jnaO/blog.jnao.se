@@ -10,8 +10,8 @@ import {
 import { FEED_ALTERNATES } from '@/feeds/feedAlternate'
 import { PAPER, themeVariables } from '@/theme/colours'
 import { fontVariables } from '@/theme/fonts'
-import { themeScript } from '@/theme/themeChoice'
 import './globals.scss'
+import { headScript } from './headScript'
 
 export const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -49,8 +49,8 @@ export function Document({
     >
       <head>
         <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: themeScript is a constant built from themeChoice.ts.
-          dangerouslySetInnerHTML={{ __html: themeScript }}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: headScript is a constant built from themeChoice.ts and printChoice.ts.
+          dangerouslySetInnerHTML={{ __html: headScript }}
         />
       </head>
       <body>
