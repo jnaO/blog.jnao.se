@@ -1,6 +1,6 @@
 import { parse, stringify } from 'yaml'
 
-// Imported by the admin API and the editor: no fs or Tiptap imports.
+// This module has no fs or Tiptap imports.
 
 export type PostImage = {
   src: string
