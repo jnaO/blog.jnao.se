@@ -1,4 +1,4 @@
-import { createChoiceStore } from '@/chrome/choiceStore'
+import { createChoiceStore } from '@/lib/choiceStore'
 import {
   applyPrintChoice,
   type PrintChoice,

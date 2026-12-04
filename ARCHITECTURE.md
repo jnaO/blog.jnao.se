@@ -42,8 +42,6 @@ src/
     PrintSwitch.tsx     'use client'; the newspaper print on/off button in the controls group (see Print switch)
     PrintSwitch.module.scss  its styles; pressed while html has no data-print
     PrintSwitch.test.ts the server render: pressed, named "Newspaper print"
-    choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
-    choiceStore.test.ts with the theme's read and write, including storage that throws on every call
     visibility.ts       nextChrome(state, event, top): the pure show/hide reducer for the bar; initialChrome, IDLE_MS (2000), SCROLL_SLOP (8) (see Chrome)
     visibility.test.ts  every show/hide rule in cursor and touch mode
   posts/
@@ -90,6 +88,9 @@ src/
     printChoice.ts      PRINT_KEY, PrintChoice ('on' | 'off'), parsePrintChoice, readPrintChoice, storePrintChoice, applyPrintChoice, printScript (see Print switch)
     printChoice.test.ts runs printScript against a fake document and checks it matches applyPrintChoice
     printStore.ts       printStore (createChoiceStore over printChoice.ts), getPrintServerSnapshot ('on'); the one instance PrintSwitch and every PrintedImage read
+  lib/
+    choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
+    choiceStore.test.ts with the theme's read and write, including storage that throws on every call
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
@@ -160,7 +161,7 @@ The reader picks light, auto or dark with the switch in the masthead; auto, the 
 - **Switch:** `src/chrome/ThemeSwitch.tsx`, a `role="group"` (`aria-label="Colour theme"`) of three `aria-pressed` icon buttons: Light (sun), Match system (half circle), Dark (moon). The choice is `localStorage.theme` (`THEME_KEY`): `light` or `dark`; auto removes the key, and any other value reads as auto. It is applied as `<html data-theme="light|dark">`, absent for auto. The server never renders `data-theme`, so every page stays static.
   - **Blocked storage:** `readThemeChoice` and `storeThemeChoice` touch `localStorage` only inside `try/catch`, because reading `window.localStorage` throws where storage is blocked; a blocked read is auto and a blocked write is ignored.
   - **Before paint:** `themeScript` (`src/theme/themeChoice.ts`) runs in `Document`'s one inline `<head>` `<script>`, `headScript` (`src/app/headScript.ts`: `themeScript;printScript`; the `;` keeps the second IIFE from being called on the first's result); it sets `data-theme` for a stored `light` or `dark`, inside `try/catch`. `<html>` has `suppressHydrationWarning`.
-  - **After hydration:** the switch reads the choice with `useSyncExternalStore` (server snapshot `auto`) from a `createChoiceStore` (`src/chrome/choiceStore.ts`) over `readThemeChoice`, `storeThemeChoice` and `applyThemeChoice`. The store keeps the choice in memory: read from storage on first use, set on click whether or not storage accepts the write, so the pressed button matches `data-theme` where storage is blocked. A click stores, applies and notifies; a `storage` event from another tab re-reads (`sync()`). The switch re-applies `data-theme` in a `useLayoutEffect`, because next dev's Strict Mode remount clears `<html>` attributes.
+  - **After hydration:** the switch reads the choice with `useSyncExternalStore` (server snapshot `auto`) from a `createChoiceStore` (`src/lib/choiceStore.ts`) over `readThemeChoice`, `storeThemeChoice` and `applyThemeChoice`. The store keeps the choice in memory: read from storage on first use, set on click whether or not storage accepts the write, so the pressed button matches `data-theme` where storage is blocked. A click stores, applies and notifies; a `storage` event from another tab re-reads (`sync()`). The switch re-applies `data-theme` in a `useLayoutEffect`, because next dev's Strict Mode remount clears `<html>` attributes.
   - **CSS:** `:root[data-theme="light"|"dark"]` sets `color-scheme`, which `light-dark()` resolves against. The no-`light-dark()` fallback maps `--dark-*` under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for `:root:not([data-theme="light"])`. The pressed segment is styled from `html[data-theme]`, so it is right before hydration. Each segment's `background-color` and `color` transition over `--fade-duration` with `--ease-in-out`, as the print switch's do.
   - **theme-color:** the metas stay keyed by the system theme; a forced choice does not change the browser UI colour. React 19 inserts a duplicate of a hoisted `<meta>` whose `content` changed before hydration, so neither `themeScript` nor `applyThemeChoice` touches them (`themeChoice.test.ts` checks this).
 - **Print switch:** `src/chrome/PrintSwitch.tsx`, an `aria-pressed` icon button (halftone dots) after `ThemeSwitch`, with `aria-label` and `title` "Newspaper print"; pressed means print on. The choice is `localStorage.print` (`PRINT_KEY`): `off`; on removes the key, and any other value reads as on. It is applied as `<html data-print="off">`, absent for on; the server never renders it.
