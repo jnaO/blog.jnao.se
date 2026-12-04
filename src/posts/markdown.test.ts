@@ -1,35 +1,13 @@
 import type { JSONContent } from '@tiptap/core'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import {
   parseMarkdown,
   serializeMarkdown
 } from './markdown'
-import { renderPostBody } from './render'
-
-const text = (
-  value: string,
-  marks?: JSONContent['marks']
-) =>
-  marks
-    ? { type: 'text', text: value, marks }
-    : { type: 'text', text: value }
-
-const paragraph = (...content: JSONContent[]) => ({
-  type: 'paragraph',
-  content
-})
-
-const doc = (...content: JSONContent[]): JSONContent => ({
-  type: 'doc',
-  content
-})
+import { doc, paragraph, renderHtml, text } from './testing'
 
 const roundTrip = (json: JSONContent) =>
   parseMarkdown(serializeMarkdown(json))
-
-const renderHtml = (json: JSONContent) =>
-  renderToStaticMarkup(renderPostBody(json))
 
 // Fixtures are in the parser's output shape: default attrs are omitted.
 const standardBlocks: Record<string, JSONContent> = {

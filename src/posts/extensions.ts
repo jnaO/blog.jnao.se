@@ -1,5 +1,8 @@
 import type { Extensions } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
+import { Figure } from './nodes/figure'
+import { PullQuote } from './nodes/pullQuote'
+import { SectionBreak } from './nodes/sectionBreak'
 
 // Imported by markdown.ts and render.ts; parsing, writing and rendering share this list.
 export const postExtensions: Extensions = [
@@ -14,5 +17,8 @@ export const postExtensions: Extensions = [
       openOnClick: false,
       HTMLAttributes: { target: null, rel: null }
     }
-  })
+  }),
+  Figure,
+  PullQuote,
+  SectionBreak
 ]
