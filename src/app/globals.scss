@@ -1,3 +1,44 @@
+$tokens:
+  paper,
+  ink,
+  ink-dim,
+  rule,
+  code-bg,
+  cyan,
+  magenta,
+  yellow;
+
+// Document.tsx sets --light-* and --dark-* on <html> from
+// src/theme/colours.ts.
+:root {
+  color-scheme: light dark;
+  @each $token in $tokens {
+    --#{$token}: var(--light-#{$token});
+  }
+
+  --font-serif: var(
+    --font-libre-caslon-text
+  ), Georgia, serif;
+  --font-condensed: var(
+    --font-instrument-serif
+  ), Georgia, serif;
+  --font-sans: var(
+    --font-libre-franklin
+  ), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  :root {
+    @each $token in $tokens {
+      --#{$token}: light-dark(
+        var(--light-#{$token}),
+        var(--dark-#{$token})
+      );
+    }
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -6,4 +47,7 @@
 
 body {
   margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
 }

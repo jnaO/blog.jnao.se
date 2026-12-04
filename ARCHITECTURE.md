@@ -5,7 +5,7 @@ Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a pla
 ```
 src/
   app/
-    Document.tsx        Document({ lang }): <html lang>, <body>, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts). Rendered by both root layouts
+    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables()>, <body>, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by both root layouts
     (site)/layout.tsx   root layout for every page that is not a post: Document with lang DEFAULT_LANG
     (site)/page.tsx     placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
     [slug]/layout.tsx   root layout for posts: Document with the post's lang, or DEFAULT_LANG when the slug has no post
@@ -13,7 +13,7 @@ src/
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
     pageMetadata.test.ts
-    globals.scss        box-sizing reset, body margin 0
+    globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
     markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
@@ -34,6 +34,10 @@ src/
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
     supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for
     markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
+  theme/
+    colours.ts          lightColours, darkColours, PAPER, themeVariables(), contrast(); derived from the source paper and ink (see Theme)
+    colours.test.ts     pins the derived palette; 4.5:1 checks
+    fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Instrument Serif, Libre Franklin
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
@@ -59,6 +63,24 @@ There is no `src/app/layout.tsx`. `src/app/(site)/layout.tsx` and `src/app/[slug
 - Navigating between `/` and a post is a full page load (different root layouts).
 - The post layout never calls `notFound()`: it also renders for an unknown slug. The page does.
 - Unmatched URLs get Next's default 404 page, built with Next's own layout: unthemed, `<html>` with no `lang`. `experimental.globalNotFound` is off.
+
+## Theme
+
+The system theme picks light or dark; there is no switch.
+
+| Token | Use | Light | Dark |
+|---|---|---|---|
+| `--paper` | background | `#efeadf` | `#212120` |
+| `--ink` | text | `#161616` | `#cdcac3` |
+| `--ink-dim` | meta, captions, standfirst | `#575652` | `#999792` |
+| `--rule` | hairlines | `#c4c0b7` | `#434341` |
+| `--code-bg` | inline code | `#e0dbd1` | `#2d2d2b` |
+| `--cyan`, `--magenta`, `--yellow` | accents | `#0b5f82`, `#a01563`, `#686113` | `#48b4de`, `#e1549f`, `#eee14d` |
+
+- **Source:** `src/theme/colours.ts` derives every value from paper `#efeadf`, ink `#161616` and the CMYK plates `#00a8ed`, `#eb148c`, `#ffed0d`, with newspaper-image's `pageColours.ts` algorithm and constants. Dark swaps paper and ink, lifts the paper towards the text, desaturates the text and softens it to at most 10:1. Each accent is the plate moved towards the ink until it reads at 4.5:1 on the paper. `colours.test.ts` pins the values and checks 4.5:1 for every token but `rule` and `code-bg`.
+- **Wiring:** `Document` sets `--light-<token>` and `--dark-<token>` inline on `<html>`; `globals.scss` maps each `--<token>` to the light value, then to `light-dark()` under `@supports`. `color-scheme: light dark` is on `:root`. `siteViewport.themeColor` uses `PAPER`.
+- **Changing the palette:** edit `SOURCE` or `PLATES` in `colours.ts` and update the pinned values in `colours.test.ts`. No colour literal lives in SCSS.
+- **Fonts:** `--font-serif` (Libre Caslon Text 400/700, italics; body), `--font-condensed` (Instrument Serif 400 and italic only; headlines), `--font-sans` (Libre Franklin, variable; meta and captions), `--font-mono` (system monospace stack, no web font). `next/font/google` downloads the fonts at `next dev` and `next build`, so a sandboxed run needs `fonts.googleapis.com` and `fonts.gstatic.com`.
 
 pnpm blocks dependency build scripts unless listed in `allowBuilds` in `pnpm-workspace.yaml`. A new dependency with a build script needs an entry there (`true` to run it, `false` to skip it), or `pnpm install --frozen-lockfile` reports an ignored build script.
 
