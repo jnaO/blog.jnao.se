@@ -48,17 +48,21 @@ const pullQuote = (...content: JSONContent[]) => ({
 
 const sectionBreak = { type: 'sectionBreak' }
 
-const footnoteReference = (label: string): JSONContent => ({
+const footnoteReference = (
+  label: string,
+  number: number
+): JSONContent => ({
   type: 'footnoteReference',
-  attrs: { label }
+  attrs: { label, number }
 })
 
 const footnote = (
   label: string,
+  number: number,
   ...content: JSONContent[]
 ): JSONContent => ({
   type: 'footnote',
-  attrs: { label },
+  attrs: { label, number },
   ...(content.length > 0 ? { content } : {})
 })
 
@@ -316,14 +320,14 @@ describe('footnotes', () => {
       doc(
         paragraph(
           text('One'),
-          footnoteReference('1'),
+          footnoteReference('1', 1),
           text(' and two'),
-          footnoteReference('note-b'),
+          footnoteReference('note-b', 2),
           text('.')
         ),
         footnotes(
-          footnote('1', text('First note.')),
-          footnote('note-b', text('Second note.'))
+          footnote('1', 1, text('First note.')),
+          footnote('note-b', 2, text('Second note.'))
         )
       )
     )
@@ -333,8 +337,11 @@ describe('footnotes', () => {
     expect(
       expectRoundTrip(
         doc(
-          paragraph(text('Words'), footnoteReference('a')),
-          footnotes(footnote('a', text('Note.')))
+          paragraph(
+            text('Words'),
+            footnoteReference('a', 1)
+          ),
+          footnotes(footnote('a', 1, text('Note.')))
         )
       )
     ).toBe('Words[^a]\n\n[^a]: Note.')
@@ -347,10 +354,11 @@ describe('footnotes', () => {
       )
     ).toEqual(
       doc(
-        paragraph(text('Words'), footnoteReference('3')),
+        paragraph(text('Words'), footnoteReference('3', 1)),
         footnotes(
           footnote(
             '3',
+            1,
             text('https://example.com/a', [
               link('https://example.com/a')
             ])
@@ -363,8 +371,8 @@ describe('footnotes', () => {
   it('starts the notes directly under a paragraph line', () => {
     expect(parseMarkdown('Words[^1]\n[^1]: Note.')).toEqual(
       doc(
-        paragraph(text('Words'), footnoteReference('1')),
-        footnotes(footnote('1', text('Note.')))
+        paragraph(text('Words'), footnoteReference('1', 1)),
+        footnotes(footnote('1', 1, text('Note.')))
       )
     )
   })
@@ -383,10 +391,11 @@ describe('footnotes', () => {
 
   it('keeps italic and link marks in a note', () => {
     const json = doc(
-      paragraph(text('Words'), footnoteReference('1')),
+      paragraph(text('Words'), footnoteReference('1', 1)),
       footnotes(
         footnote(
           '1',
+          1,
           text('See '),
           text('this', [{ type: 'italic' }]),
           text(' at '),
@@ -405,16 +414,98 @@ describe('footnotes', () => {
     (label) => {
       expect(() =>
         serializeMarkdown(
-          doc(paragraph(footnoteReference(label)))
+          doc(paragraph(footnoteReference(label, 1)))
         )
       ).toThrow(/footnote label/)
     }
   )
 
+  it('numbers notes by first reference and sorts them into that order', () => {
+    const parsed = parseMarkdown(
+      'A[^z] b[^a] c[^m].\n\n[^a]: Two.\n\n[^m]: Three.\n\n[^z]: One.'
+    )
+    expect(parsed).toEqual(
+      doc(
+        paragraph(
+          text('A'),
+          footnoteReference('z', 1),
+          text(' b'),
+          footnoteReference('a', 2),
+          text(' c'),
+          footnoteReference('m', 3),
+          text('.')
+        ),
+        footnotes(
+          footnote('z', 1, text('One.')),
+          footnote('a', 2, text('Two.')),
+          footnote('m', 3, text('Three.'))
+        )
+      )
+    )
+    expect(serializeMarkdown(parsed)).toBe(
+      'A[^z] b[^a] c[^m].\n\n[^z]: One.\n\n[^a]: Two.\n\n[^m]: Three.'
+    )
+  })
+
+  it('numbers references inside lists and blockquotes in document order', () => {
+    const parsed = parseMarkdown(
+      '> Quoted[^q].\n\n- Item[^i].\n\n[^i]: I.\n\n[^q]: Q.'
+    )
+    const notes = parsed.content?.at(-1)?.content ?? []
+    expect(notes.map((note) => note.attrs)).toEqual([
+      { label: 'q', number: 1 },
+      { label: 'i', number: 2 }
+    ])
+  })
+
+  it('never writes the number', () => {
+    expect(
+      serializeMarkdown(
+        doc(
+          paragraph(text('A'), footnoteReference('x', 7)),
+          footnotes(footnote('x', 7, text('Note.')))
+        )
+      )
+    ).toBe('A[^x]\n\n[^x]: Note.')
+  })
+
+  it('renders a reference as sup.footnote-ref > a', () => {
+    expect(
+      renderHtml(
+        doc(paragraph(text('A'), footnoteReference('x', 2)))
+      )
+    ).toBe(
+      '<p>A<sup class="footnote-ref"><a href="#fn-2" id="fnref-2" aria-label="Footnote 2">2</a></sup></p>'
+    )
+  })
+
+  it('renders the notes as section.footnotes > ol > li with a backlink', () => {
+    expect(
+      renderHtml(
+        doc(
+          footnotes(
+            footnote(
+              'x',
+              1,
+              text('Note '),
+              text('one', [{ type: 'italic' }])
+            ),
+            footnote('y', 2, text('Two.'))
+          )
+        )
+      )
+    ).toBe(
+      '<section class="footnotes" aria-label="Footnotes"><ol>' +
+        '<li id="fn-1"><p>Note <em>one</em></p><a class="footnote-backref" href="#fnref-1" aria-label="Back to reference 1">\u21A9\uFE0E</a></li>' +
+        '<li id="fn-2"><p>Two.</p><a class="footnote-backref" href="#fnref-2" aria-label="Back to reference 2">\u21A9\uFE0E</a></li>' +
+        '</ol></section>'
+    )
+  })
+
   it('refuses to write a note with a line break', () => {
     expect(() =>
       serializeMarkdown(
-        doc(footnotes(footnote('1', text('One\ntwo'))))
+        doc(footnotes(footnote('1', 1, text('One\ntwo'))))
       )
     ).toThrow(/footnote/)
   })

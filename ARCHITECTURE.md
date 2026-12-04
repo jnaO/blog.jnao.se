@@ -41,7 +41,7 @@ src/
     visibility.test.ts  every show/hide rule in cursor and touch mode
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
-    markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
+    markdown.ts         parseMarkdown(md) → Tiptap JSON with footnotes numbered (assertSupported, assertFootnotes, manager.parse, numberFootnotes; throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
     render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react
     nodes/
       figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
@@ -60,7 +60,8 @@ src/
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block, size and float, and floats every size
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
-    supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for
+    supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for; also exports snippet and children for footnotes.ts
+    footnotes.ts        assertFootnotes(tokens): the footnote rejections (see Posts); numberFootnotes(doc): sets `number` on every reference and note by order of first reference, and sorts the notes into that order
     markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
   theme/
     colours.ts          lightColours, darkColours, PAPER, themeVariables(), contrast(); derived from the source paper and ink (see Theme)
@@ -155,7 +156,7 @@ Posts are Markdown. `postExtensions` is StarterKit with `codeBlock`, `strike`, `
 - All `@tiptap/*` packages are pinned to one exact version: their peer dependencies on `@tiptap/core`/`@tiptap/pm` are exact.
 - `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
 - Inline code (`` `x` ``) is a `code` mark rendered as `<code>`.
-- `parseMarkdown` lexes with the same Marked instance and throws `UnsupportedMarkdownError` (`src/posts/supported.ts`) on the first construct the renderer cannot render: code blocks, strikethrough, tables, raw HTML (block or inline), task lists, headings other than H2/H3, images outside `:::figure`, and any `:::` line left in a paragraph or list item text (a malformed figure or pull quote, or an unknown container). The message quotes the line; the loader prefixes `Post "<slug>": `. Reference-style links are accepted. A new supported token type needs an entry in `SUPPORTED` there.
+- `parseMarkdown` lexes with the same Marked instance and throws `UnsupportedMarkdownError` (`src/posts/supported.ts`) on the first construct the renderer cannot render: code blocks, strikethrough, tables, raw HTML (block or inline), task lists, headings other than H2/H3, images outside `:::figure`, and any `:::` line left in a paragraph or list item text (a malformed figure or pull quote, or an unknown container). The message quotes the line; the loader prefixes `Post "<slug>": `. Reference-style links are accepted. A new supported token type needs an entry in `SUPPORTED` there. `assertFootnotes` (`src/posts/footnotes.ts`) then rejects, naming the label or quoting the line: a reference with no definition, a definition with no reference, a label defined twice, a label referenced more than once, definitions anywhere but the last block of the post (including inside a blockquote or list), a definition that continues onto a second line, and a reference inside a figure caption, a pull quote or a note.
 - Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
 
 ### Post files
@@ -285,9 +286,9 @@ A sentence with a note.[^1] And another.[^source]
 | Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption |
 | PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
 | SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
-| FootnoteReference | `[^label]` in inline text | not rendered yet |
-| Footnotes | a run of definitions, written one per line with a blank line between them | not rendered yet |
-| Footnote | `[^label]: text`, one line | not rendered yet |
+| FootnoteReference | `[^label]` in inline text | `<sup class="footnote-ref"><a href="#fn-N" id="fnref-N" aria-label="Footnote N">N</a></sup>` |
+| Footnotes | a run of definitions, written one per line with a blank line between them | `<section class="footnotes" aria-label="Footnotes"><ol>…</ol></section>` |
+| Footnote | `[^label]: text`, one line | `<li id="fn-N"><p>…</p><a class="footnote-backref" href="#fnref-N" aria-label="Back to reference N">↩︎</a></li>` (U+21A9 U+FE0E) |
 
 - Figure attrs: `src`, `alt`, `size` (`column` \| `wide` \| `full`, default `column`), `float` (`none` \| `left` \| `right`, default `none`), `width`, `height`. Defaults are omitted from the open line; unknown words on it are ignored. `width`/`height` are never written to Markdown; they render on the `<img>` only when set.
 - Figure and PullQuote content is `text*` with `bold`, `italic`, `link` and `code` marks (no hard breaks). Captions are inline Markdown and need no escaping of `"`. In the alt, `\` and `]` are backslash-escaped, and line breaks are written as a space.
@@ -296,5 +297,6 @@ A sentence with a note.[^1] And another.[^source]
 - Every size × float pair parses.
 - A `:::figure` or `:::pullquote` line ends a paragraph even with no blank line before it (`containerStart`).
 - Footnote labels are one or more characters other than whitespace, `[` and `]`, written back exactly as read; writing any other label throws. Both footnote tokenizers run before marked's `def` and `reflink`, so `[^3]: https://…` is a note, not a link reference definition. A definition line, indented at most three spaces, ends a paragraph with no blank line before it. A definition's text runs to the next blank line or definition. Text `[^1]` is written `\[^1\]` and reads back as text. `Footnote` has no group and is valid only inside `Footnotes`; its content is `text*` with `bold`, `italic`, `link` and `code` marks, and writing one whose Markdown spans more than one line throws. A bare URL in a note is autolinked, as in a paragraph, and written as `[url](url)`.
+- Footnote attrs: `label` and `number` on both `FootnoteReference` and `Footnote`, neither rendered as an attribute. `number` (N above) is filled by `numberFootnotes` at parse, by order of first reference, and never written to Markdown; ids come from it, never from the label. Notes are sorted into reference order, so the writer emits definitions in that order and the `<ol>`'s numbering equals `number`.
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.
