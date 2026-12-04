@@ -86,6 +86,13 @@ describe('content/posts/sample.md', () => {
       new Set(figures.map((node) => node.attrs?.float))
     ).toEqual(new Set(['none', 'left', 'right']))
     expect(
+      new Set(
+        figures
+          .filter((node) => node.attrs?.float !== 'none')
+          .map((node) => node.attrs?.size)
+      )
+    ).toEqual(new Set(['column', 'wide', 'full']))
+    expect(
       figures.some((node) =>
         walk(node).some((child) =>
           child.text?.includes('"')

@@ -36,7 +36,20 @@ A column figure, the default size, with no float.
 Wide, floated left: a caption with "quotes" and *italic*.
 :::
 
-Text after a floated figure flows beside it on wide screens once the styles land.
+On a wide screen, a floated figure sticks out past the edge of the column and the text wraps beside it. On a phone, the same figure sits at column width between paragraphs, like any other.
+
+The hikers reached the top just as the cloud lifted. One sat down by the post, one bent over the rocks looking for something dropped on the way up, and the other two stood looking out at a view that was, for the moment, still mostly white.
+
+Nobody said much. The wind did most of the talking, and it had been saying the same thing since the tree line.
+
+:::figure right
+![Silhouetted pine trees against a sunset sky](/images/sample/forest.jpg)
+A column figure floated right.
+:::
+
+A column-sized figure can float too, to either side. It takes a smaller share of the column than a wide one, so more of the text runs beside it.
+
+By the time the light went orange, the pines along the ridge had turned into a single black edge. Each tree only came back as a shape of its own where the sky behind it was brightest.
 
 :::pullquote
 A pull quote repeats a line from the post, with *inline* marks.
@@ -46,7 +59,7 @@ A pull quote repeats a line from the post, with *inline* marks.
 
 :::figure full right
 ![Silhouetted pine trees against a sunset sky](/images/sample/forest.jpg)
-Full width, floated right.
+Full width runs edge to edge and ignores its float.
 :::
 
 :::figure
