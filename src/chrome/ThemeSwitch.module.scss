@@ -1,4 +1,4 @@
-@use "../styles/link";
+@use "../styles/toggle";
 
 .switch {
   display: flex;
@@ -8,26 +8,7 @@
 .light,
 .auto,
 .dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: 0;
-  border-radius: 1px;
-  background: none;
-  color: var(--ink-dim);
-  cursor: pointer;
-  transition:
-    background-color var(--fade-duration) var(--ease-in-out),
-    color var(--fade-duration) var(--ease-in-out);
-
-  &:hover {
-    color: var(--ink);
-  }
-
-  @include link.focus-outline;
+  @include toggle.toggle-button;
 }
 
 // The pressed segment follows <html data-theme>, set by themeScript
@@ -35,6 +16,5 @@
 :global(html[data-theme="light"]) .light,
 :global(html:not([data-theme])) .auto,
 :global(html[data-theme="dark"]) .dark {
-  background: var(--code-bg);
-  color: var(--ink);
+  @include toggle.toggle-pressed;
 }

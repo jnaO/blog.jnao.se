@@ -96,6 +96,7 @@ src/
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
     _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
     _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
+    _toggle.scss        toggle-button mixin (the masthead toggle: 1.75rem square icon button, --ink-dim, --ink on hover, background and colour transitions over --fade-duration, focus-outline) and toggle-pressed (--code-bg, --ink); used by ThemeSwitch.module.scss and PrintSwitch.module.scss
   proxy.ts              proxy(request): rewrites a request for / or a slug-shaped path whose Accept prefers text/markdown to its index.md route; config.matcher is a literal (Next reads it statically) that proxy.test.ts checks against SLUG_SOURCE
   feeds/
     accept.ts           prefersMarkdown(accept): true when text/markdown is listed with q > 0 and outranks text/html (higher q, or equal q and listed first; */* and text/* count as html but never select Markdown alone)
