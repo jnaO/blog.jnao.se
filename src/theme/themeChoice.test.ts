@@ -95,6 +95,13 @@ describe('THEME_CHOICES', () => {
 const untouchedMetas = [PAPER.light, PAPER.dark]
 
 describe('themeScript', () => {
+  it('embeds the storage key as a plain string literal', () => {
+    expect(THEME_KEY).toMatch(/^[a-z]+$/)
+    expect(themeScript).toContain(
+      `localStorage.getItem("${THEME_KEY}")`
+    )
+  })
+
   it.each(['light', 'dark'] as const)(
     'sets data-theme for a stored %s and leaves the metas',
     (theme) => {
