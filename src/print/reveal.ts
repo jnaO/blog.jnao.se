@@ -1,8 +1,9 @@
 // Whether a print shows its clean photo. Pure; PrintedImage.tsx feeds
 // it pointer and click events.
 
-// A full fade, 0 → 1 or 1 → 0.
-export const FADE_MS = 450
+// A full fade, 0 → 1 or 1 → 0. Equals --fade-duration in
+// src/app/globals.scss.
+export const FADE_MS = 300
 
 export type RevealState = {
   // A mouse pointer is over the image.
@@ -39,8 +40,8 @@ export const revealTarget = ({
   kept
 }: RevealState) => (kept || over ? 1 : 0)
 
-// Moves current towards target at 1 / FADE_MS per ms, stopping at
-// target.
+// Moves the linear progress current towards target at 1 / FADE_MS
+// per ms, stopping at target.
 export function stepFade(
   current: number,
   target: number,
@@ -51,3 +52,7 @@ export function stepFade(
     ? Math.min(target, current + step)
     : Math.max(target, current - step)
 }
+
+// 3p² − 2p³, which equals cubic-bezier(1/3, 0, 2/3, 1): --ease-in-out
+// in src/app/globals.scss.
+export const easeInOut = (p: number) => p * p * (3 - 2 * p)

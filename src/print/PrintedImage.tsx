@@ -15,6 +15,7 @@ import {
   printStore
 } from './printStore'
 import {
+  easeInOut,
   initialReveal,
   nextReveal,
   revealTarget,
@@ -51,7 +52,7 @@ export function PrintedImage(props: PrintedImageProps) {
     printStore.getSnapshot,
     getPrintServerSnapshot
   )
-  const [fade, setFade] = useState(0)
+  const [progress, setProgress] = useState(0)
   const current = useRef(0)
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export function PrintedImage(props: PrintedImageProps) {
         now - last
       )
       last = now
-      setFade(current.current)
+      setProgress(current.current)
       if (current.current !== target)
         frame = requestAnimationFrame(step)
     })
@@ -94,7 +95,7 @@ export function PrintedImage(props: PrintedImageProps) {
         {...props}
         settings={settings}
         style={BLOCK}
-        fade={fade}
+        fade={easeInOut(progress)}
       />
     </button>
   )

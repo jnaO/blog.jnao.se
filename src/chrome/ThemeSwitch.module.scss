@@ -19,6 +19,9 @@
   background: none;
   color: var(--ink-dim);
   cursor: pointer;
+  transition:
+    background-color var(--fade-duration) var(--ease-in-out),
+    color var(--fade-duration) var(--ease-in-out);
 
   &:hover {
     color: var(--ink);

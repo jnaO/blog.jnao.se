@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  easeInOut,
   FADE_MS,
   initialReveal,
   nextReveal,
@@ -85,5 +86,18 @@ describe('stepFade', () => {
 
   it('does not move backwards on a negative elapsed time', () => {
     expect(stepFade(0.3, 1, -50)).toBe(0.3)
+  })
+})
+
+describe('easeInOut', () => {
+  it('runs from 0 to 1 through 0.5 at the midpoint', () => {
+    expect(easeInOut(0)).toBe(0)
+    expect(easeInOut(0.5)).toBe(0.5)
+    expect(easeInOut(1)).toBe(1)
+  })
+
+  it('starts and ends slowly, symmetric about the midpoint', () => {
+    expect(easeInOut(0.25)).toBeCloseTo(0.15625)
+    expect(easeInOut(0.75)).toBeCloseTo(0.84375)
   })
 })
