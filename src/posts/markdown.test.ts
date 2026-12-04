@@ -134,6 +134,12 @@ describe('markdown', () => {
     )
   })
 
+  it('drops inline code spans, text included', () => {
+    expect(parseMarkdown('Run `next dev` now.')).toEqual(
+      doc(paragraph(text('Run  now.')))
+    )
+  })
+
   it('reads raw HTML as literal text', () => {
     const html = renderHtml(
       parseMarkdown('<div class="x">Hi</div>')
