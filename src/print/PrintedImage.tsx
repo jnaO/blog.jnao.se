@@ -1,6 +1,20 @@
 'use client'
 
 import { NewspaperImage } from 'newspaper-image'
+import {
+  type PointerEvent,
+  useEffect,
+  useReducer,
+  useRef,
+  useState
+} from 'react'
+import styles from './PrintedImage.module.scss'
+import {
+  initialReveal,
+  nextReveal,
+  revealTarget,
+  stepFade
+} from './reveal'
 import settings from './settings.json'
 
 export type PrintedImageProps = {
@@ -15,12 +29,61 @@ export type PrintedImageProps = {
 
 const BLOCK = { display: 'block' } as const
 
+const isMouse = (event: PointerEvent) =>
+  event.pointerType === 'mouse'
+
+// A print that shows its clean photo while a mouse is over it, and
+// keeps it clean while pressed (see reveal.ts).
 export function PrintedImage(props: PrintedImageProps) {
+  const [state, dispatch] = useReducer(
+    nextReveal,
+    initialReveal
+  )
+  const target = revealTarget(state)
+  const [fade, setFade] = useState(0)
+  const current = useRef(0)
+
+  useEffect(() => {
+    if (current.current === target) return
+    let last = performance.now()
+    let frame = requestAnimationFrame(function step(now) {
+      current.current = stepFade(
+        current.current,
+        target,
+        now - last
+      )
+      last = now
+      setFade(current.current)
+      if (current.current !== target)
+        frame = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [target])
+
   return (
-    <NewspaperImage
-      {...props}
-      settings={settings}
-      style={BLOCK}
-    />
+    <button
+      type="button"
+      className={styles.button}
+      aria-pressed={state.kept}
+      aria-label={
+        props.alt
+          ? `Show without print: ${props.alt}`
+          : 'Show without print'
+      }
+      onPointerEnter={(event) => {
+        if (isMouse(event)) dispatch('enter')
+      }}
+      onPointerLeave={(event) => {
+        if (isMouse(event)) dispatch('leave')
+      }}
+      onClick={() => dispatch('toggle')}
+    >
+      <NewspaperImage
+        {...props}
+        settings={settings}
+        style={BLOCK}
+        fade={fade}
+      />
+    </button>
   )
 }
