@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { THEME_KEY, type ThemeChoice } from './themeChoice'
-import { createThemeStore } from './themeStore'
+import {
+  readThemeChoice,
+  storeThemeChoice,
+  THEME_KEY,
+  type ThemeChoice
+} from '@/theme/themeChoice'
+import { createChoiceStore } from './choiceStore'
 
 function blockedStorage() {
   const fail = () => {
@@ -30,8 +35,9 @@ function setup(
   >
 ) {
   const applied: ThemeChoice[] = []
-  const store = createThemeStore({
-    storage,
+  const store = createChoiceStore<ThemeChoice>({
+    read: () => readThemeChoice(storage),
+    write: (choice) => storeThemeChoice(choice, storage),
     apply: (choice) => applied.push(choice)
   })
   const listener = vi.fn()
@@ -39,7 +45,7 @@ function setup(
   return { store, applied, listener }
 }
 
-describe('createThemeStore', () => {
+describe('createChoiceStore', () => {
   it('seeds the snapshot from storage', () => {
     expect(
       setup(memoryStorage('dark')).store.getSnapshot()
