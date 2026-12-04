@@ -5,7 +5,7 @@ Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a pla
 ```
 src/
   app/
-    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables()>, <body>, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
+    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables()>, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
     page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
@@ -13,6 +13,9 @@ src/
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
     pageMetadata.test.ts
     globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
+  chrome/
+    Masthead.tsx        the sticky bar at the top of every page (see Chrome)
+    Masthead.module.scss  its styles; height var(--chrome-height)
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
     markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
@@ -39,8 +42,8 @@ src/
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Instrument Serif, Libre Franklin
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
-    _link.scss          text-link mixin (underline, hover, focus outline), used by post.scss and not-found.module.scss
-  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
+    _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
+  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by #8)
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
   posts/<slug>.md       one Markdown file per post
@@ -56,6 +59,14 @@ pnpm-workspace.yaml     allowBuilds
   workflows/deploy.yml production deploy on pushes to main, preview deploy on same-repo pull requests, via the Vercel CLI (vercel pull/build/deploy --prebuilt). The repo is SHA-256, which Vercel's Git integration cannot clone, so the Git integration is disconnected. Needs repo secrets VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
   dependabot.yml        weekly npm and GitHub Actions updates
 ```
+
+## Chrome
+
+`src/chrome/Masthead.tsx` renders a `<header>` as the first child of `<body>`, so it is on every page. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
+
+- **Order:** the blog name (`SITE_NAME`, Instrument Serif, links to `/`) on the left; on the right the controls group, a `jnao.se` link (`AUTHOR_URL`) and an RSS icon link (`FEED_PATH`, `aria-label="RSS feed"`).
+- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`.
+- Links and controls are Libre Franklin 0.8125rem in `--ink-dim`, `--ink` on hover, with the `focus-outline` mixin; every target is at least 28×28px. The bar is one row at 360px; no link is hidden at narrow widths.
 
 ## Theme
 

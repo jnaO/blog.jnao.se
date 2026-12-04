@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { Masthead } from '@/chrome/Masthead'
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -43,6 +44,7 @@ export function Document({
       style={themeVariables()}
     >
       <body>
+        <Masthead />
         {children}
         <Analytics />
       </body>

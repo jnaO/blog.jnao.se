@@ -26,6 +26,10 @@ $tokens:
     --font-libre-franklin
   ), system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  // The masthead bar's height (src/chrome/Masthead.module.scss).
+  --chrome-height: 2.5rem;
+  scroll-padding-top: var(--chrome-height);
 }
 
 @supports not (color: light-dark(#000, #fff)) {
