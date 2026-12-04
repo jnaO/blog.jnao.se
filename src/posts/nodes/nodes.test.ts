@@ -161,11 +161,11 @@ describe('figure', () => {
     )
   })
 
-  it('renders an empty figcaption and no size attrs when unmeasured', () => {
+  it('renders no figcaption and no size attrs without a caption or measurement', () => {
     expect(renderHtml(doc(figure()))).toBe(
       '<figure class="figure" data-size="column" data-float="none">' +
         `<img src="${SRC}" alt="A photo" loading="lazy"/>` +
-        '<figcaption></figcaption></figure>'
+        '</figure>'
     )
   })
 })

@@ -57,7 +57,9 @@ export const Figure = Node.create({
     return [
       {
         tag: 'figure.figure',
-        contentElement: 'figcaption',
+        contentElement: (element: HTMLElement) =>
+          element.querySelector('figcaption') ??
+          element.ownerDocument.createElement('figcaption'),
         getAttrs: (element) => {
           const img = element.querySelector('img')
           if (!img) return false
@@ -100,7 +102,7 @@ export const Figure = Node.create({
           loading: 'lazy'
         }
       ],
-      ['figcaption', 0]
+      ...(node.childCount > 0 ? [['figcaption', 0]] : [])
     ]
   },
 
