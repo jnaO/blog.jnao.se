@@ -220,6 +220,11 @@ describe('unsupported Markdown', () => {
       /malformed or unknown block: ":::note"/
     ],
     [
+      'a container line in a list item',
+      '- :::note\n- next',
+      /malformed or unknown block: ":::note"/
+    ],
+    [
       'a malformed figure in a blockquote',
       '> :::figure\n> nothing',
       /malformed or unknown block: ":::figure/

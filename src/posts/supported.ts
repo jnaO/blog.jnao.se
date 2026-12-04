@@ -46,7 +46,7 @@ const fail = (problem: string, token: Token): never => {
   )
 }
 
-const check = (token: Token) => {
+const check = (token: Token, parent?: Token) => {
   if (!SUPPORTED.has(token.type)) {
     fail(
       DESCRIPTIONS[token.type] ??
@@ -67,7 +67,10 @@ const check = (token: Token) => {
   if (token.type === 'list_item' && token.task) {
     fail('task lists are not supported', token)
   }
-  if (token.type === 'paragraph' || token.type === 'text') {
+  if (
+    token.type === 'paragraph' ||
+    (token.type === 'text' && parent?.type === 'list_item')
+  ) {
     // A `:::` line left in a paragraph is a container that did not match its strict form.
     const container = CONTAINER_LINE.exec(token.raw)
     if (container) {
@@ -88,9 +91,12 @@ const children = (token: Token): Token[] => [
 ]
 
 // Throws UnsupportedMarkdownError on the first token the post renderer cannot render faithfully.
-export const assertSupported = (tokens: Token[]) => {
+export const assertSupported = (
+  tokens: Token[],
+  parent?: Token
+) => {
   for (const token of tokens) {
-    check(token)
-    assertSupported(children(token))
+    check(token, parent)
+    assertSupported(children(token), token)
   }
 }
