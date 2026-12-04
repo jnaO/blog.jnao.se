@@ -20,10 +20,17 @@ src/
       nodes.test.ts     round trips, edge cases and HTML for the three nodes
     postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
+    loader.ts           getPosts, getPost, getPostSlugs, newestFirst (see Loader below)
+    imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
+    loader.test.ts      temp-directory fixtures with generated PNG headers
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
     markdown.test.ts    round trips for the standard blocks, no-DOM check, H1 and raw HTML pins, link HTML
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
+content/
+  posts/<slug>.md       one Markdown file per post
+public/
+  images/<slug>/        that post's images, referenced as /images/<slug>/<file>
 next.config.ts          allowedDevOrigins for LAN dev access
 pnpm-workspace.yaml     allowBuilds
 .github/
@@ -57,6 +64,15 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 | `image` | `{ src, alt, caption? }` | omitted |
 
 `serializePostFile` writes keys in this order, omits defaults, and does not fold long values. Parse errors name the slug and the field. `PostImage.width`/`height` are filled by the loader and never read from or written to frontmatter.
+
+### Loader
+
+`src/posts/loader.ts`. Every function takes `{ includeDrafts, postsDir, publicDir }`; `includeDrafts` defaults to `NODE_ENV === 'development'`, the directories to `content/posts` and `public` under `process.cwd()`.
+
+- `getPosts()` → `PostMeta[]`, newest first, ties by slug ascending (`newestFirst`). Skips non-`.md` files, throws on a file name that is not a valid slug. Image dimensions are not measured here.
+- `getPostSlugs()` → slugs for `generateStaticParams`.
+- `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
+- An image `src` must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
 
 ### Custom block syntax and HTML hooks
 
