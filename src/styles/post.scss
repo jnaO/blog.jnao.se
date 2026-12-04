@@ -8,12 +8,16 @@
 
 $lists-hang-from: 48rem;
 $floats-from: 60rem;
+// The column (42.5rem) plus two gutters (1.25rem).
+$bleed-below: 45rem;
 
 .post {
   container: post / inline-size;
   --column: 42.5rem;
   --wide: 62.5rem;
   --gutter: 1.25rem;
+  // The space a wide figure keeps from the container edges.
+  --figure-inset: var(--gutter);
   --measure: min(var(--column), 100cqi - 2 * var(--gutter));
   padding-block-end: 6rem;
   overflow-wrap: break-word;
@@ -82,7 +86,10 @@ $floats-from: 60rem;
       [data-float="left"],
       [data-float="right"]
     ) {
-      --w: min(var(--wide), 100cqi - 2 * var(--gutter));
+      --w: min(
+        var(--wide),
+        100cqi - 2 * var(--figure-inset)
+      );
     }
 
     &[data-size="full"] {
@@ -106,6 +113,20 @@ $floats-from: 60rem;
     line-height: 1.45;
     color: var(--ink-dim);
     text-wrap: pretty;
+  }
+}
+
+// Narrower than the column plus both gutters, every figure runs edge
+// to edge and its caption keeps the text's inset.
+@container post (width < #{$bleed-below}) {
+  .post .figure {
+    --figure-inset: 0px;
+    --w: 100cqi;
+
+    figcaption {
+      width: var(--measure);
+      margin-inline: auto;
+    }
   }
 }
 

@@ -176,6 +176,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
   | `full` | `100cqi`, edge to edge | float ignored: as float none | float ignored: as float none |
 
   Floats have a 1.75rem gap on their inner side and `clear` their own side; every non-floated figure, pull quote and section break `clear: both`.
+  Below 45rem (`$bleed-below`: the column plus two gutters) every figure, the lead included, is `100cqi` edge to edge, whatever its size or float, and its caption is column width. The wide size's gutters come from `--figure-inset`, which that query sets to `0px` on the figure.
 - The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
 - Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
