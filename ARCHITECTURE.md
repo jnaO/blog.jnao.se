@@ -35,9 +35,11 @@ src/
       nodes.test.ts     round trips, edge cases and HTML for the three nodes
     postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
-    loader.ts           getPosts, getPost, getPostSlugs, newestFirst (see Loader below)
+    loader.ts           getPosts, getPostSummaries, getPost, getPostSlugs, newestFirst (see Loader below)
     imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
     loader.test.ts      temp-directory fixtures with generated PNG headers
+    excerpt.ts          excerpt(doc, max = 200): the first top-level paragraph as plain text, cut at a word boundary with an ellipsis; undefined without one
+    excerpt.test.ts
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block, size and float, and floats every size
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
@@ -143,6 +145,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 `src/posts/loader.ts`. Every function takes `{ includeDrafts, postsDir, publicDir }`; `includeDrafts` defaults to `NODE_ENV === 'development'`, the directories to `content/posts` and `public` under `process.cwd()`.
 
 - `getPosts()` → `PostMeta[]`, newest first, ties by slug ascending (`newestFirst`). Skips non-`.md` files, throws on a file name that is not a valid slug. Image dimensions are not measured here.
+- `getPostSummaries()` → `{ meta, summary? }[]` in `getPosts` order; `summary` is the standfirst, else `excerpt` of the parsed body. It parses a body only when there is no standfirst, and measures no images. A parse error names the slug, as in `getPost`.
 - `getPostSlugs()` → slugs for `generateStaticParams`.
 - `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
 - An image `src` is measured by its URL path: `?query` and `#fragment` removed, percent-encoding decoded (malformed encoding throws). That path must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
