@@ -50,8 +50,36 @@ describe('parsePostFile', () => {
     ).toEqual({ meta: minimal, markdown: 'One\ntwo' })
   })
 
+  it('strips a leading byte order mark', () => {
+    expect(
+      parsePostFile(
+        `﻿${file('title: Hello\ndate: 2026-12-04')}`,
+        'hello'
+      )
+    ).toEqual({ meta: minimal, markdown: 'Body.' })
+  })
+
+  it('allows trailing spaces and tabs on both fences', () => {
+    expect(
+      parsePostFile(
+        '--- \t\ntitle: Hello\ndate: 2026-12-04\n---  \n\nBody.\n',
+        'hello'
+      )
+    ).toEqual({ meta: minimal, markdown: 'Body.' })
+  })
+
   it.each([
     ['missing frontmatter', 'Body only.', /frontmatter/],
+    [
+      'invalid YAML',
+      file('title: [unclosed\ndate: 2026-12-04'),
+      /frontmatter is not valid YAML/
+    ],
+    [
+      'a duplicate key',
+      file('title: A\ntitle: B\ndate: 2026-12-04'),
+      /frontmatter is not valid YAML/
+    ],
     ['missing title', file('date: 2026-12-04'), /title/],
     [
       'empty title',

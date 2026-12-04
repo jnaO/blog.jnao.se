@@ -29,7 +29,8 @@ const RESERVED_SLUGS = new Set(['admin'])
 export const isValidSlug = (slug: string) =>
   SLUG_PATTERN.test(slug) && !RESERVED_SLUGS.has(slug)
 
-const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---(?:\n|$)/
+const FRONTMATTER_PATTERN =
+  /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 
 const isCalendarDate = (value: string) => {
@@ -93,11 +94,21 @@ export const parsePostFile = (
   const fail = (field: string, problem: string): never => {
     throw new Error(`Post "${slug}": ${field} ${problem}`)
   }
-  const normalised = source.replace(/\r\n/g, '\n')
+  const normalised = source
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n')
   const match = FRONTMATTER_PATTERN.exec(normalised)
   if (!match) fail('frontmatter', 'is missing')
   const [block, yamlSource] = match as RegExpExecArray
-  const data: unknown = parse(yamlSource) ?? {}
+  let data: unknown
+  try {
+    data = parse(yamlSource) ?? {}
+  } catch (error) {
+    fail(
+      'frontmatter',
+      `is not valid YAML: ${(error as Error).message}`
+    )
+  }
   if (typeof data !== 'object' || Array.isArray(data)) {
     fail('frontmatter', 'must be a mapping')
   }
