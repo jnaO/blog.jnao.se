@@ -237,6 +237,17 @@ describe('getPost', () => {
     }
   )
 
+  it('names the post in an unsupported Markdown error', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01',
+      '# Level one'
+    )
+    const load = getPost('p', options())
+    await expect(load).rejects.toThrow(/^Post "p": /)
+    await expect(load).rejects.toThrow(/heading level 1/)
+  })
+
   it('throws on a lead image outside public', async () => {
     await writeFile(
       path.join(root, 'outside.png'),

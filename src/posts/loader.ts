@@ -100,9 +100,18 @@ export const getPost = async (
     throw error
   }
   if (file.meta.draft && !includeDrafts) return undefined
+  let parsed: JSONContent
+  try {
+    parsed = parseMarkdown(file.markdown)
+  } catch (error) {
+    throw new Error(
+      `Post "${slug}": ${(error as Error).message}`,
+      { cause: error }
+    )
+  }
   const { meta, doc } = await measurePostImages(
     file.meta,
-    parseMarkdown(file.markdown),
+    parsed,
     publicDir
   )
   return { meta, markdown: file.markdown, doc }
