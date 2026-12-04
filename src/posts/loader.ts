@@ -1,10 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { JSONContent } from '@tiptap/core'
-import {
-  measureLeadImage,
-  measurePostImages
-} from './imageDimensions'
+import { measurePostImages } from './imageDimensions'
 import { parseMarkdown } from './markdown'
 import {
   isValidSlug,
@@ -56,8 +53,8 @@ export const newestFirst = (a: PostMeta, b: PostMeta) =>
   b.date.localeCompare(a.date) ||
   a.slug.localeCompare(b.slug)
 
-const readPostMetas = async (
-  options: LoaderOptions
+export const getPosts = async (
+  options: LoaderOptions = {}
 ): Promise<PostMeta[]> => {
   const { includeDrafts, postsDir } =
     resolveOptions(options)
@@ -81,20 +78,9 @@ const readPostMetas = async (
     .sort(newestFirst)
 }
 
-export const getPosts = async (
-  options: LoaderOptions = {}
-): Promise<PostMeta[]> => {
-  const { publicDir } = resolveOptions(options)
-  return Promise.all(
-    (await readPostMetas(options)).map((meta) =>
-      measureLeadImage(meta, publicDir)
-    )
-  )
-}
-
 export const getPostSlugs = async (
   options: LoaderOptions = {}
-) => (await readPostMetas(options)).map((meta) => meta.slug)
+) => (await getPosts(options)).map((meta) => meta.slug)
 
 const isMissingFile = (error: unknown) =>
   (error as { code?: unknown }).code === 'ENOENT'

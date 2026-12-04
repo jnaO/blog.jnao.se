@@ -97,29 +97,23 @@ const measureNode = async (
   return measured
 }
 
-// Returns a copy of meta with width/height set on meta.image.
-export const measureLeadImage = async (
-  meta: PostMeta,
-  publicDir: string
-): Promise<PostMeta> => {
-  const { image } = meta
-  if (!image) return meta
-  const size = await measure(image.src, {
-    slug: meta.slug,
-    publicDir
-  })
-  return { ...meta, image: { ...image, ...size } }
-}
-
 // Returns copies of meta and doc with width/height set on meta.image and every figure node.
 export const measurePostImages = async (
   meta: PostMeta,
   doc: JSONContent,
   publicDir: string
 ): Promise<{ meta: PostMeta; doc: JSONContent }> => {
-  const [measuredMeta, measuredDoc] = await Promise.all([
-    measureLeadImage(meta, publicDir),
-    measureNode(doc, { slug: meta.slug, publicDir })
+  const context = { slug: meta.slug, publicDir }
+  const { image } = meta
+  const [measuredDoc, imageSize] = await Promise.all([
+    measureNode(doc, context),
+    image ? measure(image.src, context) : undefined
   ])
-  return { meta: measuredMeta, doc: measuredDoc }
+  return {
+    meta:
+      image && imageSize
+        ? { ...meta, image: { ...image, ...imageSize } }
+        : meta,
+    doc: measuredDoc
+  }
 }
