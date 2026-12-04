@@ -81,7 +81,7 @@ src/
     settings.json       the newspaper-image print settings, in the settings tool's export format (JSON.stringify(DEFAULT_SETTINGS, null, 2)); paper and ink are the light theme's in both themes
     settings.test.ts    pins paper and ink to lightColours
     PrintedImage.tsx    'use client'; PrintedImage({ src, alt, width?, height?, loading?, fetchPriority?, printIn? }): a <button aria-pressed> around NewspaperImage (settings.json, style display: block, fade from the reveal), disabled while print is off; see Post page and Print switch
-    PrintedImage.module.scss  the button: block, full width, unstyled, pointer cursor, focus-outline mixin with outline-offset -2px; hides the canvas under html[data-print="off"]
+    PrintedImage.module.scss  the button: block, full width, unstyled, pointer cursor, focus-ring-inset mixin (the focus ring on a ::after above the print, so it shows with print on, off and without WebGL2); hides the canvas under html[data-print="off"]
     PrintedImage.test.ts  the button's name, state and markup
     reveal.ts           nextReveal(state, 'enter' | 'leave' | 'toggle'), revealTarget(state), stepFade(current, target, elapsedMs), initialReveal, FADE_MS (150), easeInOut(p) (3p² − 2p³): the pure reveal rules
     reveal.test.ts
@@ -95,7 +95,7 @@ src/
     post.scss           post content styles, shared with the editor (see Post page)
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
     _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
-    _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
+    _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); focus-ring-inset mixin (the same ring as an inset box-shadow on a z-index 1 ::after over the element's content, for elements whose positioned children would paint over an outline); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
     _toggle.scss        toggle-button mixin (the masthead toggle: 1.75rem square icon button, --ink-dim, --ink on hover, background and colour transitions over --fade-duration, focus-outline) and toggle-pressed (--code-bg, --ink); used by ThemeSwitch.module.scss and PrintSwitch.module.scss
   proxy.ts              proxy(request): rewrites a request for / or a slug-shaped path whose Accept prefers text/markdown to its index.md route; config.matcher is a literal (Next reads it statically) that proxy.test.ts checks against SLUG_SOURCE
   feeds/

@@ -10,12 +10,7 @@
   color: inherit;
   cursor: pointer;
 
-  @include link.focus-outline;
-
-  // The outline sits inside the image edge.
-  &:focus-visible {
-    outline-offset: -2px;
-  }
+  @include link.focus-ring-inset;
 }
 
 // printScript (printChoice.ts) sets data-print="off" for a stored off.
