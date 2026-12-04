@@ -62,4 +62,40 @@ describe('excerpt', () => {
     expect(result.length - 1).toBeLessThanOrEqual(200)
     expect(result.length - 1).toBeGreaterThan(190)
   })
+
+  it('skips a first paragraph with no text', () => {
+    expect(
+      excerpt({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'hardBreak' }]
+          },
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Real intro.' }]
+          }
+        ]
+      })
+    ).toBe('Real intro.')
+  })
+
+  it('cuts hard when the last word boundary keeps under half the length', () => {
+    expect(from(`A ${'x'.repeat(30)}`, 10)).toBe(
+      `A ${'x'.repeat(8)}…`
+    )
+  })
+
+  it('never ends the excerpt in half an emoji', () => {
+    expect(from(`${'x'.repeat(9)}😀more`, 10)).toBe(
+      `${'x'.repeat(9)}😀…`
+    )
+  })
+
+  it('never returns a bare ellipsis', () => {
+    expect(from(`— ${'x'.repeat(30)}`, 10)).toBe(
+      `— ${'x'.repeat(8)}…`
+    )
+  })
 })

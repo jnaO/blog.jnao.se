@@ -184,6 +184,16 @@ describe('getPostSummaries', () => {
     ])
   })
 
+  it('falls back to the excerpt when the standfirst is blank', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01\nstandfirst: "  "',
+      'The first paragraph.'
+    )
+    const [{ summary }] = await getPostSummaries(options())
+    expect(summary).toBe('The first paragraph.')
+  })
+
   it('has no summary without a standfirst or a paragraph', async () => {
     await writePost(
       'p',

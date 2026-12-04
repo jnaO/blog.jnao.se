@@ -105,7 +105,7 @@ export const getPostSummaries = async (
   (await readPosts(options)).map(({ meta, markdown }) => ({
     meta,
     summary:
-      meta.standfirst ??
+      meta.standfirst?.trim() ||
       excerpt(parseBody(meta.slug, markdown))
   }))
 
