@@ -3,6 +3,7 @@ import { PAPER } from './colours'
 import {
   applyThemeChoice,
   parseThemeChoice,
+  readThemeChoice,
   storeThemeChoice,
   THEME_CHOICES,
   THEME_KEY,
@@ -91,16 +92,21 @@ describe('THEME_CHOICES', () => {
   })
 })
 
+// React inserts a duplicate of a hoisted meta whose content changed
+// before hydration.
+const untouchedMetas = [PAPER.light, PAPER.dark]
+
 describe('themeScript', () => {
   it.each(['light', 'dark'] as const)(
-    'sets data-theme and both theme-color metas for a stored %s',
+    'sets data-theme for a stored %s and leaves the metas',
     (theme) => {
       const doc = runScript(theme)
-      expect(doc.attrs.get('data-theme')).toBe(theme)
-      expect(doc.metas.map((m) => m.content)).toEqual([
-        PAPER[theme],
-        PAPER[theme]
+      expect([...doc.attrs]).toEqual([
+        ['data-theme', theme]
       ])
+      expect(doc.metas.map((m) => m.content)).toEqual(
+        untouchedMetas
+      )
     }
   )
 
@@ -108,11 +114,10 @@ describe('themeScript', () => {
     'leaves the document alone for a stored %s',
     (stored) => {
       const doc = runScript(stored)
-      expect(doc.attrs.has('data-theme')).toBe(false)
-      expect(doc.metas.map((m) => m.content)).toEqual([
-        PAPER.light,
-        PAPER.dark
-      ])
+      expect(doc.attrs.size).toBe(0)
+      expect(doc.metas.map((m) => m.content)).toEqual(
+        untouchedMetas
+      )
     }
   )
 
@@ -128,27 +133,23 @@ describe('themeScript', () => {
 
 describe('applyThemeChoice', () => {
   it.each(['light', 'dark'] as const)(
-    'forces %s on the attribute and both metas',
+    'sets data-theme to %s and leaves the metas',
     (theme) => {
       const doc = fakeDocument()
       applyThemeChoice(theme, doc as unknown as Document)
-      expect(doc.attrs.get('data-theme')).toBe(theme)
-      expect(doc.metas.map((m) => m.content)).toEqual([
-        PAPER[theme],
-        PAPER[theme]
+      expect([...doc.attrs]).toEqual([
+        ['data-theme', theme]
       ])
+      expect(doc.metas.map((m) => m.content)).toEqual(
+        untouchedMetas
+      )
     }
   )
 
-  it('auto removes the attribute and restores each meta to its media', () => {
+  it('auto removes data-theme', () => {
     const doc = fakeDocument('dark')
-    applyThemeChoice('dark', doc as unknown as Document)
     applyThemeChoice('auto', doc as unknown as Document)
-    expect(doc.attrs.has('data-theme')).toBe(false)
-    expect(doc.metas.map((m) => m.content)).toEqual([
-      PAPER.light,
-      PAPER.dark
-    ])
+    expect(doc.attrs.size).toBe(0)
   })
 
   it.each(['light', 'dark', null, 'blue'])(
@@ -161,9 +162,6 @@ describe('applyThemeChoice', () => {
       )
       const scripted = runScript(stored)
       expect([...doc.attrs]).toEqual([...scripted.attrs])
-      expect(doc.metas.map((m) => m.content)).toEqual(
-        scripted.metas.map((m) => m.content)
-      )
     }
   )
 })
@@ -189,9 +187,46 @@ describe('storeThemeChoice', () => {
     }
   )
 
+  it('does not throw when storage throws', () => {
+    const blocked = {
+      setItem() {
+        throw new Error('QuotaExceededError')
+      },
+      removeItem() {
+        throw new Error('SecurityError')
+      }
+    }
+    expect(() =>
+      storeThemeChoice('dark', blocked)
+    ).not.toThrow()
+    expect(() =>
+      storeThemeChoice('auto', blocked)
+    ).not.toThrow()
+  })
+
   it('removes the key for auto', () => {
     const s = storage()
     storeThemeChoice('auto', s)
     expect(s.items.size).toBe(0)
+  })
+})
+
+describe('readThemeChoice', () => {
+  it('parses the stored value', () => {
+    expect(readThemeChoice(fakeStorage('dark'))).toBe(
+      'dark'
+    )
+    expect(readThemeChoice(fakeStorage('blue'))).toBe(
+      'auto'
+    )
+  })
+
+  it('is auto when storage throws', () => {
+    const storage = {
+      getItem(): string | null {
+        throw new Error('SecurityError')
+      }
+    }
+    expect(readThemeChoice(storage)).toBe('auto')
   })
 })
