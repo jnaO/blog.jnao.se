@@ -82,6 +82,8 @@ src/
     siteSummary.test.ts
     negotiation.ts      negotiationHeaders(): the Link and Vary headers for / and Vary for `/:slug(SLUG_SOURCE)`; markdownDestination(pathname, accept): the index.md path a Markdown request maps to, none for HTML-preferring requests, NON_POST_ROUTES (opengraph-image, admin) and paths that are not slug-shaped; relative imports only because next.config.ts imports it
     negotiation.test.ts pins the header and rewrite objects
+    markdownText.ts     escapeMarkdown(text): backslash-escapes \ [ ] ( ) * _ ` < > in titles used as link text and headings
+    markdownText.test.ts
     postMarkdown.ts     postMarkdown(meta, markdown): "# title", standfirst, "YYYY-MM-DD · <post URL>", then the source body unchanged
     postMarkdown.test.ts
     feedAlternate.ts    FEED_ALTERNATES: the alternates.types value that links the feed; used by pageMetadata and siteMetadata

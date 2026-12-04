@@ -49,4 +49,16 @@ describe('siteSummary', () => {
     expect(text.endsWith('jnao.se)\n')).toBe(true)
     expect(text.endsWith('\n\n')).toBe(false)
   })
+
+  it('escapes Markdown in a title used as link text', () => {
+    const text = siteSummary([
+      {
+        ...post('a'),
+        meta: { ...post('a').meta, title: '[x](y) *z*' }
+      }
+    ])
+    expect(text).toContain(
+      '- [\\[x\\]\\(y\\) \\*z\\*](https://blog.jnao.se/a)'
+    )
+  })
 })

@@ -6,9 +6,10 @@ import {
 } from '@/constants'
 import type { PostSummary } from '@/posts/loader'
 import { absoluteUrl } from './absoluteUrl'
+import { escapeMarkdown } from './markdownText'
 
 const entry = ({ meta, summary }: PostSummary) =>
-  `- [${meta.title}](${absoluteUrl(`/${meta.slug}`)})${summary ? `: ${summary}` : ''} (${meta.date})`
+  `- [${escapeMarkdown(meta.title)}](${absoluteUrl(`/${meta.slug}`)})${summary ? `: ${summary}` : ''} (${meta.date})`
 
 export const siteSummary = (posts: PostSummary[]) =>
   [

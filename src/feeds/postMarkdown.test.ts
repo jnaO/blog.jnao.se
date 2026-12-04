@@ -34,4 +34,13 @@ describe('postMarkdown', () => {
       postMarkdown(meta, body).endsWith(`\n\n${body}`)
     ).toBe(true)
   })
+
+  it('escapes Markdown in the title heading', () => {
+    expect(
+      postMarkdown(
+        { ...meta, title: 'A [post] *x*' },
+        'B\n'
+      )
+    ).toMatch(/^# A \\\[post\\\] \\\*x\\\*\n/)
+  })
 })
