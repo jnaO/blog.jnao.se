@@ -16,6 +16,7 @@ $floats-from: 60rem;
   --gutter: 1.25rem;
   --measure: min(var(--column), 100cqi - 2 * var(--gutter));
   padding-block-end: 6rem;
+  overflow-wrap: break-word;
 
   // .post-body stays in block flow: floats do not apply to grid or
   // flex items.
