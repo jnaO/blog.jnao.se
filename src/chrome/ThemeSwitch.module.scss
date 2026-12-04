@@ -1,0 +1,37 @@
+@use "../styles/link";
+
+.switch {
+  display: flex;
+  gap: 0.125rem;
+}
+
+.light,
+.auto,
+.dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: none;
+  color: var(--ink-dim);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  @include link.focus-outline;
+}
+
+// The pressed segment follows <html data-theme>, which themeScript
+// sets before hydration.
+:global(html[data-theme="light"]) .light,
+:global(html:not([data-theme])) .auto,
+:global(html[data-theme="dark"]) .dark {
+  background: var(--code-bg);
+  color: var(--ink);
+}

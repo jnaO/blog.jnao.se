@@ -5,6 +5,7 @@ import {
   SITE_NAME
 } from '@/constants'
 import styles from './Masthead.module.scss'
+import { ThemeSwitch } from './ThemeSwitch'
 
 function FeedIcon() {
   return (
@@ -29,7 +30,9 @@ export function Masthead() {
         {SITE_NAME}
       </Link>
       <div className={styles.end}>
-        <div className={styles.controls} />
+        <div className={styles.controls}>
+          <ThemeSwitch />
+        </div>
         <a href={AUTHOR_URL} className={styles.link}>
           jnao.se
         </a>

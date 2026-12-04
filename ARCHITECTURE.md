@@ -5,7 +5,7 @@ Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a pla
 ```
 src/
   app/
-    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables()>, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
+    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline themeScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
     page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
@@ -16,6 +16,8 @@ src/
   chrome/
     Masthead.tsx        the sticky bar at the top of every page (see Chrome)
     Masthead.module.scss  its styles; height var(--chrome-height)
+    ThemeSwitch.tsx     'use client'; the light / auto / dark switch in the controls group (see Theme)
+    ThemeSwitch.module.scss  its styles; the pressed segment follows html[data-theme]
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
     markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
@@ -39,6 +41,8 @@ src/
   theme/
     colours.ts          lightColours, darkColours, PAPER, themeVariables(), contrast(); derived from the source paper and ink (see Theme)
     colours.test.ts     pins the derived palette; 4.5:1 checks
+    themeChoice.ts      THEME_KEY, THEME_CHOICES, parseThemeChoice, readThemeChoice, storeThemeChoice, applyThemeChoice, themeScript (see Theme)
+    themeChoice.test.ts runs themeScript against a fake document and checks it matches applyThemeChoice
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Instrument Serif, Libre Franklin
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
@@ -65,12 +69,12 @@ pnpm-workspace.yaml     allowBuilds
 `src/chrome/Masthead.tsx` renders a `<header>` as the first child of `<body>`, so it is on every page. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
 - **Order:** the blog name (`SITE_NAME`, Instrument Serif, links to `/`) on the left; on the right the controls group, a `jnao.se` link (`AUTHOR_URL`) and an RSS icon link (`FEED_PATH`, `aria-label="RSS feed"`).
-- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`.
+- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 49px free at 360px.
 - Links and controls are Libre Franklin 0.8125rem in `--ink-dim`, `--ink` on hover, with the `focus-outline` mixin; every target is at least 28×28px. The bar is one row at 360px; no link is hidden at narrow widths.
 
 ## Theme
 
-The system theme picks light or dark; there is no switch.
+The reader picks light, auto or dark with the switch in the masthead; auto, the default, follows the system theme.
 
 | Token | Use | Light | Dark |
 |---|---|---|---|
@@ -82,7 +86,12 @@ The system theme picks light or dark; there is no switch.
 | `--cyan`, `--magenta`, `--yellow` | accents | `#0b5f82`, `#a01563`, `#686113` | `#48b4de`, `#e1549f`, `#eee14d` |
 
 - **Source:** `src/theme/colours.ts` derives every value from paper `#efeadf`, ink `#161616` and the CMYK plates `#00a8ed`, `#eb148c`, `#ffed0d`, with newspaper-image's `pageColours.ts` algorithm and constants. Dark swaps paper and ink, lifts the paper towards the text, desaturates the text and softens it to at most 10:1. Each accent is the plate moved towards the ink until it reads at 4.5:1 on the paper. `colours.test.ts` pins the values and checks 4.5:1 for every token but `rule` and `code-bg`.
-- **Wiring:** `Document` sets `--light-<token>` and `--dark-<token>` inline on `<html>`; `globals.scss` maps each `--<token>` to the light value, then to `light-dark()` under `@supports`; a browser without `light-dark()` gets the dark values under `@media (prefers-color-scheme: dark)`. `color-scheme: light dark` is on `:root`. `siteViewport.themeColor` uses `PAPER`.
+- **Wiring:** `Document` sets `--light-<token>` and `--dark-<token>` inline on `<html>`; `globals.scss` maps each `--<token>` to the light value, then to `light-dark()` under `@supports`; a browser without `light-dark()` gets the dark values under `@media (prefers-color-scheme: dark)`. `color-scheme: light dark` is on `:root`. `siteViewport.themeColor` uses `PAPER`, keyed by `prefers-color-scheme`.
+- **Switch:** `src/chrome/ThemeSwitch.tsx`, a `role="group"` (`aria-label="Colour theme"`) of three `aria-pressed` icon buttons: Light (sun), Match system (half circle), Dark (moon). The choice is `localStorage.theme` (`THEME_KEY`): `light` or `dark`; auto removes the key, and any other value reads as auto. It is applied as `<html data-theme="light|dark">`, absent for auto. The server never renders `data-theme`, so every page stays static.
+  - **Before paint:** `themeScript` (`src/theme/themeChoice.ts`) is an inline `<script>` in `Document`'s `<head>`; it sets `data-theme` for a stored `light` or `dark`, inside `try/catch`. `<html>` has `suppressHydrationWarning`.
+  - **After hydration:** the switch reads the choice with `useSyncExternalStore` (server snapshot `auto`), re-applies `data-theme` in a `useLayoutEffect` (next dev's Strict Mode remount clears `<html>` attributes), and on click stores and applies the choice together. A `storage` event from another tab re-applies it.
+  - **CSS:** `:root[data-theme="light"|"dark"]` sets `color-scheme`, which `light-dark()` resolves against. The no-`light-dark()` fallback maps `--dark-*` under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for `:root:not([data-theme="light"])`. The pressed segment is styled from `html[data-theme]`, so it is right before hydration.
+  - **theme-color:** the metas stay keyed by the system theme; a forced choice does not change the browser UI colour. React 19 inserts a duplicate of a hoisted `<meta>` whose `content` changed before hydration, so neither `themeScript` nor `applyThemeChoice` touches them (`themeChoice.test.ts` checks this).
 - **Changing the palette:** edit `SOURCE` or `PLATES` in `colours.ts` and update the pinned values in `colours.test.ts`. No colour literal lives in SCSS.
 - **Fonts:** `--font-serif` (Libre Caslon Text 400/700, italics; body), `--font-condensed` (Instrument Serif 400 and italic only; headlines), `--font-sans` (Libre Franklin, variable; meta and captions), `--font-mono` (system monospace stack, no web font). `next/font/google` downloads the fonts at `next dev` and `next build`, so a sandboxed run needs `fonts.googleapis.com` and `fonts.gstatic.com`.
 

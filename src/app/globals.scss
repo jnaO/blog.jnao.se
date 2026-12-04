@@ -32,13 +32,31 @@ $tokens:
   scroll-padding-top: var(--chrome-height);
 }
 
+// <html data-theme> is set by themeScript and ThemeSwitch
+// (src/theme/themeChoice.ts); no attribute means the system theme.
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@mixin dark-tokens {
+  @each $token in $tokens {
+    --#{$token}: var(--dark-#{$token});
+  }
+}
+
 @supports not (color: light-dark(#000, #fff)) {
   @media (prefers-color-scheme: dark) {
-    :root {
-      @each $token in $tokens {
-        --#{$token}: var(--dark-#{$token});
-      }
+    :root:not([data-theme="light"]) {
+      @include dark-tokens;
     }
+  }
+
+  :root[data-theme="dark"] {
+    @include dark-tokens;
   }
 }
 

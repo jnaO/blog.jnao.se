@@ -9,6 +9,7 @@ import {
 } from '@/constants'
 import { PAPER, themeVariables } from '@/theme/colours'
 import { fontVariables } from '@/theme/fonts'
+import { themeScript } from '@/theme/themeChoice'
 import './globals.scss'
 
 export const siteMetadata: Metadata = {
@@ -42,7 +43,14 @@ export function Document({
       lang={lang}
       className={fontVariables}
       style={themeVariables()}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: themeScript is a constant built from themeChoice.ts.
+          dangerouslySetInnerHTML={{ __html: themeScript }}
+        />
+      </head>
       <body>
         <Masthead />
         {children}
