@@ -43,4 +43,16 @@ describe('postMarkdown', () => {
       )
     ).toMatch(/^# A \\\[post\\\] \\\*x\\\*\n/)
   })
+
+  it('trims the standfirst and omits a blank one', () => {
+    expect(
+      postMarkdown(
+        { ...meta, standfirst: '  Why.  ' },
+        'B\n'
+      )
+    ).toContain('# A post\n\nWhy.\n\n2026')
+    expect(
+      postMarkdown({ ...meta, standfirst: '   ' }, 'B\n')
+    ).toBe(postMarkdown(meta, 'B\n'))
+  })
 })
