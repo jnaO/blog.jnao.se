@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { SITE_NAME } from '@/constants'
+import { FEED_ALTERNATES } from '@/feeds/feedAlternate'
 import type { PostImage } from '@/posts/postFile'
 
 type PageMetadataInput = {
@@ -43,7 +44,10 @@ export function pageMetadata(
   return {
     title,
     ...(description !== undefined && { description }),
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      types: FEED_ALTERNATES
+    },
     openGraph:
       input.type === 'article'
         ? {

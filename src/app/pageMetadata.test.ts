@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { SITE_NAME } from '@/constants'
+import { FEED_PATH, SITE_NAME } from '@/constants'
 import { pageMetadata } from './pageMetadata'
+
+const types = {
+  'application/rss+xml': [
+    { url: FEED_PATH, title: SITE_NAME }
+  ]
+}
 
 const image = {
   src: '/images/a-post/photo.jpg',
@@ -21,7 +27,7 @@ describe('pageMetadata', () => {
     ).toStrictEqual({
       title: 'About',
       description: 'Who writes here',
-      alternates: { canonical: '/about' },
+      alternates: { canonical: '/about', types },
       openGraph: {
         type: 'website',
         url: '/about',
@@ -45,7 +51,7 @@ describe('pageMetadata', () => {
       pageMetadata({ path: '/bare', title: 'Bare' })
     ).toStrictEqual({
       title: 'Bare',
-      alternates: { canonical: '/bare' },
+      alternates: { canonical: '/bare', types },
       openGraph: {
         type: 'website',
         url: '/bare',

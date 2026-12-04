@@ -7,6 +7,7 @@ import {
   SITE_NAME,
   SITE_URL
 } from '@/constants'
+import { FEED_ALTERNATES } from '@/feeds/feedAlternate'
 import { PAPER, themeVariables } from '@/theme/colours'
 import { fontVariables } from '@/theme/fonts'
 import { themeScript } from '@/theme/themeChoice'
@@ -15,7 +16,8 @@ import './globals.scss'
 export const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_NAME,
-  description: SITE_DESCRIPTION
+  description: SITE_DESCRIPTION,
+  alternates: { types: FEED_ALTERNATES }
 }
 
 export const siteViewport: Viewport = {

@@ -12,7 +12,8 @@ src/
     page.test.ts        renders the page with getPostSummaries mocked: order, links, lang, entry order, no images, empty state, metadata
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
-    pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
+    feed.xml/route.ts   GET /feed.xml: rssFeed(getPostSummaries()), application/rss+xml, force-static (see Feeds and discovery)
+    pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates (canonical and the feed's FEED_ALTERNATES types) and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
     pageMetadata.test.ts
     globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
   chrome/
@@ -60,7 +61,12 @@ src/
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
     _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
     _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
-  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml; no route serves it yet, and nothing links to it)
+  feeds/
+    absoluteUrl.ts      absoluteUrl(path) = new URL(path, SITE_URL).href
+    rss.ts              rssFeed(posts: PostSummary[]) → RSS 2.0 string (summaries only)
+    rss.test.ts         empty channel, order, URLs, pubDate, dc:language, escaping, no summary
+    feedAlternate.ts    FEED_ALTERNATES: the alternates.types value that links the feed; used by pageMetadata and siteMetadata
+  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by app/feed.xml/route.ts and linked from the masthead and every page's head)
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
   posts/<slug>.md       one Markdown file per post
@@ -81,8 +87,8 @@ pnpm-workspace.yaml     allowBuilds
 
 `src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
-- **Order:** the blog name (`HomeLink`: `SITE_NAME`, Niconne, links to `/`, `aria-current="page"` on `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
-- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 89px free at 360px.
+- **Order:** the blog name (`HomeLink`: `SITE_NAME`, Niconne, links to `/`, `aria-current="page"` on `/`) on the left; on the right the controls group, a `jnao.se` link (`AUTHOR_URL`) and the RSS icon link (`FEED_PATH`, `aria-label="RSS feed"`, 28px square like `.link`).
+- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has about 49px free at 360px (89px before the RSS icon, less its 28px and a 12px gap; derived, not measured in a browser).
 - **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
   - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
   - Inputs: passive `scroll`, read in a `requestAnimationFrame` and clamped to `[0, max scroll]` (iOS reports overscroll outside it); `pointermove` with `pointerType === 'mouse'`, no button held (`buttons === 0`, so a scrollbar drag does not flicker the bar) and a `screenX`/`screenY` different from the last one (a browser may send a pointermove at an unchanged position while the page scrolls), with `overBar` = the event target is inside the bar; a mouse `pointerout` with a null `relatedTarget` (the pointer left the document) dispatches `leave`, which clears `overBar`; an `IDLE_MS` timer restarted on each pointer and leave event. A mode change also clears `overBar`.
@@ -215,6 +221,13 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - **Look:** `.front` is an inline-size container; widths use `cqi` against it. The list and the empty state are `min($column, 100cqi − 2 × $gutter)`, centred, one column. Entries have 1.75rem block padding and a `--rule` hairline between them. Headline Niconne 400 `clamp(1.875rem, 1.5rem + 1.4cqi, 2.5rem)`, never italic, no letter-spacing, no underline until hover, plus the `focus-outline` mixin; date in the `dateline` mixin; summary Caslon `clamp(1rem, 0.95rem + 0.3cqi, 1.125rem)` in `--ink-dim`. Empty state: Caslon italic 1.125rem in `--ink-dim`, centred. No transitions or animations.
 - The page never uses the `post` class: `post.scss` is global and every rule in it is under `.post`.
 - Drafts are listed only under `next dev`, so a production build without published posts shows the empty state.
+
+## Feeds and discovery
+
+Built from the loader at build time; every route handler is `force-static`. Under `next dev` the draft sample is included; a production build with no published posts ships an empty feed.
+
+- **RSS:** `/feed.xml` (`src/app/feed.xml/route.ts`) serves `rssFeed(getPostSummaries())`: hand-written RSS 2.0 with `atom:link rel="self"`, no `lastBuildDate`, and per item `title`, `link`, a permalink `guid`, `pubDate` (midnight UTC of the post date), `dc:language`, and `description` (the summary) when there is one. Summaries only, no full text.
+- **Feed link in `<head>`:** a page's `alternates` replaces the layout's wholesale, so `FEED_ALTERNATES` (`src/feeds/feedAlternate.ts`) is set both by `pageMetadata` and by `siteMetadata` (for `not-found.tsx`, which has no `pageMetadata`).
 
 ### Custom block syntax and HTML hooks
 
