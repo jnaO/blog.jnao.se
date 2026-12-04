@@ -1,15 +1,13 @@
 # Architecture
 
-Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a placeholder `/` and posts at `/<slug>`, under two root layouts (see Root layouts). `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
+Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a placeholder `/` and posts at `/<slug>`. `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
 
 ```
 src/
   app/
-    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables()>, <body>, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by both root layouts
-    (site)/layout.tsx   root layout for every page that is not a post: Document with lang DEFAULT_LANG
-    (site)/page.tsx     placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
-    [slug]/layout.tsx   root layout for posts: Document with the post's lang, or DEFAULT_LANG when the slug has no post
-    [slug]/loadPost.ts  loadPost: getPost wrapped in React cache, shared by the post layout and page
+    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables()>, <body>, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
+    layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
+    page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
     pageMetadata.test.ts
@@ -56,15 +54,6 @@ pnpm-workspace.yaml     allowBuilds
   workflows/deploy.yml production deploy on pushes to main, preview deploy on same-repo pull requests, via the Vercel CLI (vercel pull/build/deploy --prebuilt). The repo is SHA-256, which Vercel's Git integration cannot clone, so the Git integration is disconnected. Needs repo secrets VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
   dependabot.yml        weekly npm and GitHub Actions updates
 ```
-
-### Root layouts
-
-There is no `src/app/layout.tsx`. `src/app/(site)/layout.tsx` and `src/app/[slug]/layout.tsx` are both root layouts, so the post layout gets `slug` from its own `params` and sets `<html lang>` from the post.
-
-- Every page route lives under a root layout: `(site)` for anything that is not a post. Route handlers and metadata files at the `app/` root need none.
-- Navigating between `/` and a post is a full page load (different root layouts).
-- The post layout never calls `notFound()`: it also renders for an unknown slug. The page does.
-- Unmatched URLs get Next's default 404 page, built with Next's own layout: unthemed, `<html>` with no `lang`. `experimental.globalNotFound` is off.
 
 ## Theme
 
@@ -157,7 +146,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
 - The loader's `readdir`/`readFile` calls carry `turbopackIgnore`; without it `next build` traces the whole project into the server output. The route's trace still includes `content/posts` and `public/images` through the default paths.
-- `<html lang>` and `<article lang>` both carry the post's `lang`.
+- `<html lang>` is always `en` (`DEFAULT_LANG`) from the root layout; the post's `lang` is on `<article lang>`.
 
 ### Custom block syntax and HTML hooks
 

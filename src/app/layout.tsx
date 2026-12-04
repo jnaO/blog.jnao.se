@@ -4,12 +4,12 @@ import {
   Document,
   siteMetadata,
   siteViewport
-} from '../Document'
+} from './Document'
 
 export const metadata = siteMetadata
 export const viewport = siteViewport
 
-export default function SiteLayout({
+export default function RootLayout({
   children
 }: {
   children: ReactNode
