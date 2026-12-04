@@ -149,6 +149,70 @@ describe('getPosts', () => {
   })
 })
 
+describe('getPosts lead images', () => {
+  const options = (includeDrafts = false) => ({
+    includeDrafts,
+    postsDir,
+    publicDir
+  })
+
+  it('fills width and height on a lead image', async () => {
+    await writeImage('/images/p/lead.png', 40, 30)
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01\nimage:\n  src: /images/p/lead.png\n  alt: Lead'
+    )
+    const [post] = await getPosts(options())
+    expect(post.image).toEqual({
+      src: '/images/p/lead.png',
+      alt: 'Lead',
+      width: 40,
+      height: 30
+    })
+  })
+
+  it('leaves a post without an image unchanged', async () => {
+    await writePost('p', 'title: P\ndate: 2026-01-01')
+    const [post] = await getPosts(options())
+    expect(post).toEqual({
+      slug: 'p',
+      title: 'P',
+      date: '2026-01-01',
+      lang: 'en',
+      draft: false
+    })
+  })
+
+  it('throws on a lead image it cannot measure, naming the slug', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01\nimage:\n  src: /images/p/none.png\n  alt: X'
+    )
+    const load = getPosts(options())
+    await expect(load).rejects.toThrow(/^Post "p": /)
+    await expect(load).rejects.toThrow('/images/p/none.png')
+  })
+
+  it('does not measure an excluded draft', async () => {
+    await writePost(
+      'd',
+      'title: D\ndate: 2026-01-01\ndraft: true\nimage:\n  src: /images/d/none.png\n  alt: X'
+    )
+    expect(await getPosts(options())).toEqual([])
+    await expect(getPosts(options(true))).rejects.toThrow(
+      '/images/d/none.png'
+    )
+  })
+
+  it('getPostSlugs does not measure', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01\nimage:\n  src: /images/p/none.png\n  alt: X'
+    )
+    expect(await getPostSlugs(options())).toEqual(['p'])
+  })
+})
+
 describe('getPost', () => {
   const options = () => ({
     includeDrafts: false,
