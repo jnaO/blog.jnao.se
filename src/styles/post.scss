@@ -215,6 +215,13 @@ $floats-from: 60rem;
     padding-inline-start: 1.25em;
   }
 
+  // Beside a float, the box narrows to the space left of it.
+  blockquote,
+  ul,
+  ol {
+    display: flow-root;
+  }
+
   @container post (min-width: #{$lists-hang-from}) {
     ul,
     ol {
