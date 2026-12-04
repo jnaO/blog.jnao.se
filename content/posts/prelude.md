@@ -29,7 +29,7 @@ There was nothing in particular *wrong* with my life, it was a good life. I was 
 
 My life up until that point had been, and still was, giving me a lot of experiences most people won’t have the chance to live to, but even so I started to get tired of it all. Prior to the steady gig at the Royal Theatre I had been on tour for the better part of seven years. Over those years I had worked on quite an array of different shows and events. When I started off I was turning knobs on a mixing console at not to well attended fares, and before I took on a steady employment I had risen in the show biz hierarchy to the point where I went on tour with what is probably the biggest rock act in Sweden.
 
-By far my favourite, as well as most consistent, gig during this period was working as head of stage for a drag show group called *After Dark*. One of the best gigs I have ever had. The atmosphere within the ensemble was fantastic, and I was well appreciated and had a very good time for the most part. While the label *head of stage* sounds kind of posh, the fancyness mostly consisted of responsibility, the crew was not big enough for my job description to change, it was still very much *“push case stage left [or right]”* before the show, *“pull tross to open [or close] main curtain”* during, and *“push case onto trailer”* after. Sleep on the bus\[1\], wake up in a different city, and start all over again. Rewarding as it was, there’s only so much you can evolve on a personal level pushing cases around.
+By far my favourite, as well as most consistent, gig during this period was working as head of stage for a drag show group called *After Dark*. One of the best gigs I have ever had. The atmosphere within the ensemble was fantastic, and I was well appreciated and had a very good time for the most part. While the label *head of stage* sounds kind of posh, the fancyness mostly consisted of responsibility, the crew was not big enough for my job description to change, it was still very much *“push case stage left [or right]”* before the show, *“pull tross to open [or close] main curtain”* during, and *“push case onto trailer”* after. Sleep on the bus[^1], wake up in a different city, and start all over again. Rewarding as it was, there’s only so much you can evolve on a personal level pushing cases around.
 
 Ten years was enough. I felt I had mastered the case pushing as much as I cared to.
 
@@ -43,11 +43,11 @@ Musician went out the window for another reason as well. On top of the list I ca
 
 So the one solution I saw was to become a web developer.
 
-“Eeh?” one might ask. Well, I had always made simple websites to provide my different bands\[2\] with a home on the internet, and I liked it well enough. So I applied, and got accepted, to a two year web development course.
+“Eeh?” one might ask. Well, I had always made simple websites to provide my different bands[^2] with a home on the internet, and I liked it well enough. So I applied, and got accepted, to a two year web development course.
 
 The education itself was probably the worst excuse for one that I have ever experienced. Lectures decayed from a brief introductory talk on any given topic in the early stages of the education, to less “technical” because a lot of the students didn’t understand, or rather didn’t care, for even the very basics of what we were there to learn. In the end most of the students still “attending” actually resolved to spending most of the lecture time playing counter strike. Being that the school received money for all students that graduated, everyone who just didn’t leave and resign did. With full grades. Amazing.
 
-For me all this meant, given the benefit of having Aspergers, was that I gave myself two whole years of quite hard studies, more or less on my own\[3\], to learn something new, and learn it well. And I am really happy I did and grateful that I could.
+For me all this meant, given the benefit of having Aspergers, was that I gave myself two whole years of quite hard studies, more or less on my own[^3], to learn something new, and learn it well. And I am really happy I did and grateful that I could.
 
 * * *
 
@@ -81,13 +81,13 @@ I still have some things left, but the selection process was hard on the stuffs.
 
 So, back in August 2014, I left Sweden for Costa Rica, with one week in New York in between.
 
-After five months in Costa Rica I felt it was not “all that”, so I left my car in the river\[4\] and went on my way. That’s about one and a half month ago. Hardly remember that far back, need to have look in my journal\[5\] to freshen up before that entry I suppose.
+After five months in Costa Rica I felt it was not “all that”, so I left my car in the river[^4] and went on my way. That’s about one and a half month ago. Hardly remember that far back, need to have look in my journal[^5] to freshen up before that entry I suppose.
 
 Once again, the way I envision my future has taken a turn. Can’t say that I have much of a plan anymore. I will most likely just keep on moving on.
 
 At least that’s what I’ve told my tenants.
 
-I have a ticket out of here\[6\], I had to have one to get in, so I know I’ll be in Sydney three months from now. And I hope to go to Ghana after that. And I will be back in Sweden mid August, I’ve made reservations for a guest room, all-inclusive, in Stockholm already.
+I have a ticket out of here[^6], I had to have one to get in, so I know I’ll be in Sydney three months from now. And I hope to go to Ghana after that. And I will be back in Sweden mid August, I’ve made reservations for a guest room, all-inclusive, in Stockholm already.
 
 After that? Well, there’s a wedding and a birthday back in Sweden, and after that I’ll be on my way again.
 
@@ -111,16 +111,14 @@ Crosswalk New York
 > Next stop: One week in the big apple.  
 > New York, September 3, 2014
 
-* * *
+[^1]: Sometimes the best part of it all, I really liked sleeping on the bus.
 
-\[1\] Sometimes the best part of it all, I really liked sleeping on the bus.
+[^2]: I actually found one of the sites while moving from one server to another, if you’re interested you can listen and marvel here http://mileofsolace.jnao.me
 
-\[2\] I actually found one of the sites while moving from one server to another, if you’re interested you can listen and marvel here http://mileofsolace.jnao.me
+[^3]: I think we were 4–5 in total that actually studied and managed to learn what we were there for.
 
-\[3\] I think we were 4–5 in total that actually studied and managed to learn what we were there for.
+[^4]: Ok, so I didn’t leave it there. After I put it there, I got towed and a lot of other things happened. But that’s kind of the stuff I’ll write about later… This would drag on forever if I was to mention every little detail here!
 
-\[4\] Ok, so I didn’t leave it there. After I put it there, I got towed and a lot of other things happened. But that’s kind of the stuff I’ll write about later… This would drag on forever if I was to mention every little detail here!
+[^5]: Pronounced [gee:mäil]…
 
-\[5\] Pronounced [gee:mäil]…
-
-\[6\] Here being the French Polynesia.
+[^6]: Here being the French Polynesia.

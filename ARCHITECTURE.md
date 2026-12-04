@@ -58,6 +58,7 @@ src/
     excerpt.ts          excerpt(doc, max = 200): the first top-level paragraph with text, as plain text; over max code points it is cut at the last word boundary if that keeps more than half of max, else hard at max, then trailing punctuation is dropped and an ellipsis added; undefined without one
     excerpt.test.ts
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
+    content.test.ts     every post in content/posts (drafts included) loads, and no summary contains a footnote marker
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block (footnotes included), size and float, and floats every size
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
     supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for; also exports snippet and children for footnotes.ts

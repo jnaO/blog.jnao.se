@@ -11,7 +11,7 @@ image:
 > “Man, you don’t stand a chance”  
 > “if you go down in chinatown”
 
-I enjoy passing the Atlantic, especially up north over Greenland. It reminds me about a lecture by a former member of “Slædepatruljen Sirius”\[1\] that I listened to some 20 years ago. Four months on skis behind a pack of dogs, in an environment that at times is so inhospitable that you cant even relieve yourself outside of the layered apparel you wear. Gross but interesting.
+I enjoy passing the Atlantic, especially up north over Greenland. It reminds me about a lecture by a former member of “Slædepatruljen Sirius”[^1] that I listened to some 20 years ago. Four months on skis behind a pack of dogs, in an environment that at times is so inhospitable that you cant even relieve yourself outside of the layered apparel you wear. Gross but interesting.
 
 Given I’ve only seen this vast nothingness from an aeroplane filled with people I probably shouldn’t say too much, but I do think I would appreciate going out there behind a span of dogs for a week or so. I think it’s one of these experiences you can’t really fathom, and probably grossly romanticize while trying, until you’re there.
 
@@ -43,7 +43,7 @@ I arrived at my airbnb room late and hungry and decided to have a look around th
 
 Ducking into one of the latter under a half closed metal jalousie I quietly asked myself if it really was open despite the guy by the door ushering me inside. And I asked the same question again when I realized that some seven buddies were having a take away pasta dinner on the cash counter, chattering away in Hindi.
 
-Sure enough, one of the guys got up and provided me with the sim card I was looking for, and I could once again connect to life as I knew it\[2\].
+Sure enough, one of the guys got up and provided me with the sim card I was looking for, and I could once again connect to life as I knew it[^2].
 
 After that I got an apple, yoghurt and some juice at an old-school looking grocery store with fruit and vegetable filled wood crates decorating the entire exterior of the building on the corner of Church Ave and Beverly Rd.
 
@@ -75,7 +75,7 @@ Farther down Bowery I ran into what since has become one of my favourite buildin
 
 Built in 1898–1899, it used to be a bank, but in 1966, the photographer Jay Maisel bought it for $102.000, and has been living there since. The interior has remained the same throughout the history of the building, intact with the original vault in the basement.
 
-What I just found out though, is that in November 2014, just two months after this image was taken, it was sold for a meagre $55.000.000 and in February the facade begun to be cleaned from graffiti, as part of being remodeled for condos and stores\[3\].
+What I just found out though, is that in November 2014, just two months after this image was taken, it was sold for a meagre $55.000.000 and in February the facade begun to be cleaned from graffiti, as part of being remodeled for condos and stores[^3].
 
 :::figure
 ![190 Bowery (a.k.a Germania Bank Building), August 31, 2014](/images/new-york/190-bowery.jpeg)
@@ -97,10 +97,8 @@ Mal Pais, CR
 
 *Mal Pais, September 6, 2014.*
 
-* * *
+[^1]: “Slædepatruljen Sirius”, the Danish dog sled patrol on Greenland who “enforces Danish sovereignty in the Arctic wilderness of Northern and Eastern Greenland”
 
-\[1\] “Slædepatruljen Sirius”, the Danish dog sled patrol on Greenland who “enforces Danish sovereignty in the Arctic wilderness of Northern and Eastern Greenland”
+[^2]: _Internet_ people – I could receive data on my phone again. Oxygen. Life.
 
-\[2\] _Internet_ people – I could receive data on my phone again. Oxygen. Life.
-
-\[3\] Update a few years later, seems like the exterior is touched up a bit, and interior wise quite a lot has happened: https://www.interiordesign.net/projects/14117-matei-renovates-nyc-s-historic-germania-bank-building/
+[^3]: Update a few years later, seems like the exterior is touched up a bit, and interior wise quite a lot has happened: https://www.interiordesign.net/projects/14117-matei-renovates-nyc-s-historic-germania-bank-building/
