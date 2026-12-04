@@ -192,33 +192,37 @@ describe('unsupported Markdown', () => {
     [
       'a two-line caption',
       ':::figure\n![A](/a.jpg)\nOne\nTwo\n:::',
-      /:::figure/
+      /malformed or unknown block: ":::figure/
     ],
     [
       'a blank line inside a figure',
       ':::figure\n\n![A](/a.jpg)\n:::',
-      /:::figure/
+      /malformed or unknown block: ":::figure/
     ],
     [
       'an unclosed figure',
       ':::figure\n![A](/a.jpg)',
-      /:::figure/
+      /malformed or unknown block: ":::figure/
     ],
     [
       'extra words on a pull quote',
       ':::pullquote extra\nWords.\n:::',
-      /:::pullquote extra/
+      /malformed or unknown block: ":::pullquote extra/
     ],
     [
       'a two-line pull quote',
       ':::pullquote\nOne\nTwo\n:::',
-      /:::pullquote/
+      /malformed or unknown block: ":::pullquote"/
     ],
-    ['an unknown container', ':::note\nHi\n:::', /:::note/],
+    [
+      'an unknown container',
+      ':::note\nHi\n:::',
+      /malformed or unknown block: ":::note"/
+    ],
     [
       'a malformed figure in a blockquote',
       '> :::figure\n> nothing',
-      /:::figure/
+      /malformed or unknown block: ":::figure/
     ]
   ])('throws on %s', (_case, markdown, message) => {
     expect(() => parseMarkdown(markdown)).toThrow(message)
