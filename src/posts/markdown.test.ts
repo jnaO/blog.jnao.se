@@ -1,0 +1,259 @@
+import type { JSONContent } from '@tiptap/core'
+import { describe, expect, it } from 'vitest'
+import {
+  parseMarkdown,
+  serializeMarkdown
+} from './markdown'
+import { doc, paragraph, renderHtml, text } from './testing'
+
+const roundTrip = (json: JSONContent) =>
+  parseMarkdown(serializeMarkdown(json))
+
+// Fixtures are in the parser's output shape: default attrs are omitted.
+const standardBlocks: Record<string, JSONContent> = {
+  paragraph: doc(paragraph(text('Plain paragraph.'))),
+  h2: doc({
+    type: 'heading',
+    attrs: { level: 2 },
+    content: [text('Second level')]
+  }),
+  h3: doc({
+    type: 'heading',
+    attrs: { level: 3 },
+    content: [text('Third level')]
+  }),
+  bold: doc(
+    paragraph(
+      text('Some '),
+      text('bold', [{ type: 'bold' }]),
+      text(' text.')
+    )
+  ),
+  italic: doc(
+    paragraph(
+      text('Some '),
+      text('italic', [{ type: 'italic' }]),
+      text(' text.')
+    )
+  ),
+  link: doc(
+    paragraph(
+      text('A '),
+      text('link', [
+        {
+          type: 'link',
+          attrs: {
+            href: 'https://example.com/',
+            title: null
+          }
+        }
+      ]),
+      text('.')
+    )
+  ),
+  blockquote: doc({
+    type: 'blockquote',
+    content: [paragraph(text('Quoted words.'))]
+  }),
+  bulletList: doc({
+    type: 'bulletList',
+    content: [
+      {
+        type: 'listItem',
+        content: [paragraph(text('One'))]
+      },
+      {
+        type: 'listItem',
+        content: [paragraph(text('Two'))]
+      }
+    ]
+  }),
+  orderedList: doc({
+    type: 'orderedList',
+    content: [
+      {
+        type: 'listItem',
+        content: [paragraph(text('First'))]
+      },
+      {
+        type: 'listItem',
+        content: [paragraph(text('Second'))]
+      }
+    ]
+  }),
+  orderedListFromThree: doc({
+    type: 'orderedList',
+    attrs: { start: 3 },
+    content: [
+      {
+        type: 'listItem',
+        content: [paragraph(text('Third'))]
+      }
+    ]
+  }),
+  inlineCode: doc(
+    paragraph(
+      text('Run '),
+      text('next dev', [{ type: 'code' }]),
+      text(' now.')
+    )
+  ),
+  hardBreak: doc(
+    paragraph(
+      text('Line one'),
+      { type: 'hardBreak' },
+      text('line two')
+    )
+  )
+}
+
+describe('markdown', () => {
+  it('runs without a DOM', () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+  })
+
+  describe.each(Object.entries(standardBlocks))(
+    '%s',
+    (_name, json) => {
+      it('round-trips JSON → Markdown → JSON', () => {
+        expect(roundTrip(json)).toEqual(json)
+      })
+
+      it('round-trips canonical Markdown → Markdown', () => {
+        const canonical = serializeMarkdown(json)
+        expect(
+          serializeMarkdown(parseMarkdown(canonical))
+        ).toBe(canonical)
+      })
+    }
+  )
+
+  it('writes a hard break as two trailing spaces', () => {
+    expect(
+      serializeMarkdown(standardBlocks.hardBreak)
+    ).toBe('Line one  \nline two')
+  })
+
+  it('renders inline code as <code>', () => {
+    expect(renderHtml(standardBlocks.inlineCode)).toBe(
+      '<p>Run <code>next dev</code> now.</p>'
+    )
+  })
+
+  it('renders a link as a plain <a href>', () => {
+    expect(renderHtml(standardBlocks.link)).toBe(
+      '<p>A <a href="https://example.com/">link</a>.</p>'
+    )
+  })
+})
+
+describe('unsupported Markdown', () => {
+  it.each([
+    ['an H1', '# Top', /heading level 1/],
+    ['a setext H1', 'Top\n===', /heading level 1/],
+    ['an H4', '#### Deep', /heading level 4/],
+    ['an H6', '###### Deepest', /heading level 6/],
+    [
+      'a fenced code block',
+      '```js\nx()\n```',
+      /code block/
+    ],
+    ['an indented code block', '    x()', /code block/],
+    [
+      'strikethrough',
+      'A ~~struck~~ word.',
+      /strikethrough/
+    ],
+    ['a table', '| a | b |\n|---|---|\n| 1 | 2 |', /table/],
+    ['a task list', '- [ ] todo', /task list/],
+    ['block HTML', '<div class="x">Hi</div>', /HTML/],
+    ['inline HTML', 'A <span>word</span>.', /HTML/],
+    [
+      'a bare image',
+      '![Alt](/images/a.jpg)',
+      /inside :::figure/
+    ],
+    [
+      'an inline image',
+      'Text ![Alt](/images/a.jpg) text.',
+      /inside :::figure/
+    ],
+    [
+      'an image in a link',
+      '[![Alt](/a.jpg)](https://example.com/)',
+      /inside :::figure/
+    ],
+    [
+      'an image in a caption',
+      ':::figure\n![A](/a.jpg)\nSee ![B](/b.jpg)\n:::',
+      /inside :::figure/
+    ],
+    [
+      'a two-line caption',
+      ':::figure\n![A](/a.jpg)\nOne\nTwo\n:::',
+      /malformed or unknown block: ":::figure/
+    ],
+    [
+      'a blank line inside a figure',
+      ':::figure\n\n![A](/a.jpg)\n:::',
+      /malformed or unknown block: ":::figure/
+    ],
+    [
+      'an unclosed figure',
+      ':::figure\n![A](/a.jpg)',
+      /malformed or unknown block: ":::figure/
+    ],
+    [
+      'extra words on a pull quote',
+      ':::pullquote extra\nWords.\n:::',
+      /malformed or unknown block: ":::pullquote extra/
+    ],
+    [
+      'a two-line pull quote',
+      ':::pullquote\nOne\nTwo\n:::',
+      /malformed or unknown block: ":::pullquote"/
+    ],
+    [
+      'an unknown container',
+      ':::note\nHi\n:::',
+      /malformed or unknown block: ":::note"/
+    ],
+    [
+      'a container line in a list item',
+      '- :::note\n- next',
+      /malformed or unknown block: ":::note"/
+    ],
+    [
+      'a malformed figure in a blockquote',
+      '> :::figure\n> nothing',
+      /malformed or unknown block: ":::figure/
+    ]
+  ])('throws on %s', (_case, markdown, message) => {
+    expect(() => parseMarkdown(markdown)).toThrow(message)
+  })
+
+  it('accepts reference-style links', () => {
+    expect(
+      parseMarkdown(
+        'A [link][x].\n\n[x]: https://example.com/'
+      )
+    ).toEqual(
+      doc(
+        paragraph(
+          text('A '),
+          text('link', [
+            {
+              type: 'link',
+              attrs: {
+                href: 'https://example.com/',
+                title: null
+              }
+            }
+          ]),
+          text('.')
+        )
+      )
+    )
+  })
+})

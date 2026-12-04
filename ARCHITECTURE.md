@@ -1,16 +1,67 @@
 # Architecture
 
-Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. One placeholder route (`/`). `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
+Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a placeholder `/` and posts at `/<slug>`. `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
 
 ```
 src/
   app/
-    layout.tsx          root layout: <html lang="en">, site metadata from constants.ts, globals.scss, Vercel <Analytics />
+    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline themeScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
+    layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
     page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
-    globals.scss        box-sizing reset, body margin 0
-  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
+    not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
+    [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
+    pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
+    pageMetadata.test.ts
+    globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
+  chrome/
+    Masthead.tsx        the sticky bar at the top of every page (see Chrome); server component, its <header> is ChromeBar
+    ChromeBar.tsx       'use client'; the bar's <header data-shown>, driven by nextChrome from scroll, mouse pointermove, an idle timer and the cursor/touch media query
+    Masthead.module.scss  its styles; height var(--chrome-height)
+    ThemeSwitch.tsx     'use client'; the light / auto / dark switch in the controls group (see Theme)
+    ThemeSwitch.module.scss  its styles; the pressed segment follows html[data-theme]
+    visibility.ts       nextChrome(state, event, top): the pure show/hide reducer for the bar; initialChrome, IDLE_MS (2000), SCROLL_SLOP (8) (see Chrome)
+    visibility.test.ts  every show/hide rule in cursor and touch mode
+  posts/
+    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
+    markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
+    render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react
+    nodes/
+      figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
+      pullQuote.ts      PullQuote node
+      sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
+      container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer; assertSingleLine for container content on write
+      nodes.test.ts     round trips, edge cases and HTML for the three nodes
+    postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
+    postFile.test.ts    defaults, write order, round trips, validation errors, slugs
+    loader.ts           getPosts, getPost, getPostSlugs, newestFirst (see Loader below)
+    imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
+    loader.test.ts      temp-directory fixtures with generated PNG headers
+    date.ts             formatPostDate(date, lang): Intl long date, in UTC
+    sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block, size and float, and floats every size
+    testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
+    supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for
+    markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
+  theme/
+    colours.ts          lightColours, darkColours, PAPER, themeVariables(), contrast(); derived from the source paper and ink (see Theme)
+    colours.test.ts     pins the derived palette; 4.5:1 checks
+    themeChoice.ts      THEME_KEY, THEME_CHOICES, parseThemeChoice, readThemeChoice, storeThemeChoice, applyThemeChoice, themeScript (see Theme)
+    themeChoice.test.ts runs themeScript against a fake document and checks it matches applyThemeChoice
+    themeStore.ts       createThemeStore({ storage?, apply }): subscribe, getSnapshot, choose, sync; the ThemeSwitch's external store, with the choice held in memory
+    themeStore.test.ts  includes storage that throws on every call
+    fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Instrument Serif, Libre Franklin
+  styles/
+    post.scss           post content styles, shared with the editor (see Post page)
+    _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
+  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml; no route serves it yet, and nothing links to it)
   constants.test.ts     asserts SITE_URL is a bare https origin
-next.config.ts          allowedDevOrigins for LAN dev access
+content/
+  posts/<slug>.md       one Markdown file per post
+  posts/sample.md       draft sample post using every block type; renders under next dev only
+public/
+  images/<slug>/        that post's images, referenced as /images/<slug>/<file>
+  images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)
+next.config.ts          allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
+LICENSE                 MIT, for the code; the sample photos are excluded (public/images/sample/NOTICE.txt)
 pnpm-workspace.yaml     allowBuilds
 .github/
   workflows/ci.yml     lint, test, tsc, build on pull requests and pushes to main
@@ -18,6 +69,145 @@ pnpm-workspace.yaml     allowBuilds
   dependabot.yml        weekly npm and GitHub Actions updates
 ```
 
+## Chrome
+
+`src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
+
+- **Order:** the blog name (`SITE_NAME`, Instrument Serif, links to `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
+- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 89px free at 360px.
+- **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
+  - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
+  - Inputs: passive `scroll`, read in a `requestAnimationFrame` and clamped to `[0, max scroll]` (iOS reports overscroll outside it); `pointermove` with `pointerType === 'mouse'`, no button held (`buttons === 0`, so a scrollbar drag does not flicker the bar) and a `screenX`/`screenY` different from the last one (a browser may send a pointermove at an unchanged position while the page scrolls), with `overBar` = the event target is inside the bar; a mouse `pointerout` with a null `relatedTarget` (the pointer left the document) dispatches `leave`, which clears `overBar`; an `IDLE_MS` timer restarted on each pointer and leave event. A mode change also clears `overBar`.
+  - Rules: at `y <= top` it is shown. Cursor: a scroll past `top` hides it unless the pointer is over the bar, pointer movement shows it, idle hides it unless over the bar. Touch: 8px (`SCROLL_SLOP`) of travel up since the last direction change shows it, 8px down hides it.
+  - CSS: hidden is `opacity: 0; pointer-events: none` with a 200ms opacity transition; the bar stays sticky and keeps its height. `:has(:focus-visible)` overrides hidden, so keyboard focus shows the bar and a control focused by a mouse click does not. There is no `prefers-reduced-motion` branch (Epic decision 14).
+  - The bar's descendants have `scroll-margin-top: calc(-1 * var(--chrome-height))`, which cancels `html`'s `scroll-padding-top` for them; without it, focusing a bar control scrolls the page.
+- Links and controls are Libre Franklin 0.8125rem in `--ink-dim`, `--ink` on hover, with the `focus-outline` mixin; every target is at least 28×28px. The bar is one row at 360px; no link is hidden at narrow widths.
+
+## Theme
+
+The reader picks light, auto or dark with the switch in the masthead; auto, the default, follows the system theme.
+
+| Token | Use | Light | Dark |
+|---|---|---|---|
+| `--paper` | background | `#efeadf` | `#212120` |
+| `--ink` | text | `#161616` | `#cdcac3` |
+| `--ink-dim` | meta, captions, standfirst | `#575652` | `#999792` |
+| `--rule` | hairlines | `#c4c0b7` | `#434341` |
+| `--code-bg` | inline code | `#e0dbd1` | `#2d2d2b` |
+| `--cyan`, `--magenta`, `--yellow` | accents | `#0b5f82`, `#a01563`, `#686113` | `#48b4de`, `#e1549f`, `#eee14d` |
+
+- **Source:** `src/theme/colours.ts` derives every value from paper `#efeadf`, ink `#161616` and the CMYK plates `#00a8ed`, `#eb148c`, `#ffed0d`, with newspaper-image's `pageColours.ts` algorithm and constants. Dark swaps paper and ink, lifts the paper towards the text, desaturates the text and softens it to at most 10:1. Each accent is the plate moved towards the ink until it reads at 4.5:1 on the paper. `colours.test.ts` pins the values and checks 4.5:1 for every token but `rule` and `code-bg`.
+- **Wiring:** `Document` sets `--light-<token>` and `--dark-<token>` inline on `<html>`; `globals.scss` maps each `--<token>` to the light value, then to `light-dark()` under `@supports`; a browser without `light-dark()` gets the dark values under `@media (prefers-color-scheme: dark)`. `color-scheme: light dark` is on `:root`. `siteViewport.themeColor` uses `PAPER`, keyed by `prefers-color-scheme`.
+- **Switch:** `src/chrome/ThemeSwitch.tsx`, a `role="group"` (`aria-label="Colour theme"`) of three `aria-pressed` icon buttons: Light (sun), Match system (half circle), Dark (moon). The choice is `localStorage.theme` (`THEME_KEY`): `light` or `dark`; auto removes the key, and any other value reads as auto. It is applied as `<html data-theme="light|dark">`, absent for auto. The server never renders `data-theme`, so every page stays static.
+  - **Blocked storage:** `readThemeChoice` and `storeThemeChoice` touch `localStorage` only inside `try/catch`, because reading `window.localStorage` throws where storage is blocked; a blocked read is auto and a blocked write is ignored.
+  - **Before paint:** `themeScript` (`src/theme/themeChoice.ts`) is an inline `<script>` in `Document`'s `<head>`; it sets `data-theme` for a stored `light` or `dark`, inside `try/catch`. `<html>` has `suppressHydrationWarning`.
+  - **After hydration:** the switch reads the choice with `useSyncExternalStore` (server snapshot `auto`) from `createThemeStore` (`src/theme/themeStore.ts`). The store keeps the choice in memory: read from storage on first use, set on click whether or not storage accepts the write, so the pressed button matches `data-theme` where storage is blocked. A click stores, applies and notifies; a `storage` event from another tab re-reads (`sync()`). The switch re-applies `data-theme` in a `useLayoutEffect`, because next dev's Strict Mode remount clears `<html>` attributes.
+  - **CSS:** `:root[data-theme="light"|"dark"]` sets `color-scheme`, which `light-dark()` resolves against. The no-`light-dark()` fallback maps `--dark-*` under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for `:root:not([data-theme="light"])`. The pressed segment is styled from `html[data-theme]`, so it is right before hydration.
+  - **theme-color:** the metas stay keyed by the system theme; a forced choice does not change the browser UI colour. React 19 inserts a duplicate of a hoisted `<meta>` whose `content` changed before hydration, so neither `themeScript` nor `applyThemeChoice` touches them (`themeChoice.test.ts` checks this).
+- **Changing the palette:** edit `SOURCE` or `PLATES` in `colours.ts` and update the pinned values in `colours.test.ts`. No colour literal lives in SCSS.
+- **Fonts:** `--font-serif` (Libre Caslon Text 400/700, italics; body), `--font-condensed` (Instrument Serif 400 and italic only; headlines), `--font-sans` (Libre Franklin, variable; meta and captions), `--font-mono` (system monospace stack, no web font). `next/font/google` downloads the fonts at `next dev` and `next build`, so a sandboxed run needs `fonts.googleapis.com` and `fonts.gstatic.com`.
+
 pnpm blocks dependency build scripts unless listed in `allowBuilds` in `pnpm-workspace.yaml`. A new dependency with a build script needs an entry there (`true` to run it, `false` to skip it), or `pnpm install --frozen-lockfile` reports an ignored build script.
+
+## Posts
+
+Posts are Markdown. `postExtensions` is StarterKit with `codeBlock`, `strike`, `underline` and `horizontalRule` off, headings limited to H2 and H3, and Link without `target`/`rel`. The Markdown side is `@tiptap/markdown` (on `marked` 17); rendering is `@tiptap/static-renderer`. Both run in Node with no DOM.
+
+- All `@tiptap/*` packages are pinned to one exact version: their peer dependencies on `@tiptap/core`/`@tiptap/pm` are exact.
+- `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
+- Inline code (`` `x` ``) is a `code` mark rendered as `<code>`.
+- `parseMarkdown` lexes with the same Marked instance and throws `UnsupportedMarkdownError` (`src/posts/supported.ts`) on the first construct the renderer cannot render: code blocks, strikethrough, tables, raw HTML (block or inline), task lists, headings other than H2/H3, images outside `:::figure`, and any `:::` line left in a paragraph or list item text (a malformed figure or pull quote, or an unknown container). The message quotes the line; the loader prefixes `Post "<slug>": `. Reference-style links are accepted. A new supported token type needs an entry in `SUPPORTED` there.
+- Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
+
+### Post files
+
+A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a blank line, the Markdown body, and a final newline. A leading BOM is stripped, CRLF is read as LF, and the fences may carry trailing spaces or tabs. A YAML error is reported as `Post "<slug>": frontmatter is not valid YAML: …`. The slug is the file name; `isValidSlug` requires `^[a-z0-9]+(?:-[a-z0-9]+)*$` and rejects the reserved `admin`.
+
+| Key | Type | Default |
+|---|---|---|
+| `title` | non-empty string | required |
+| `standfirst` | string | omitted |
+| `date` | `YYYY-MM-DD`, a real calendar date | required |
+| `lang` | BCP 47 tag accepted by `Intl.getCanonicalLocales` | `en` |
+| `draft` | boolean | `false` |
+| `image` | `{ src, alt, caption? }` | omitted |
+
+`serializePostFile` writes keys in this order, omits defaults, and does not fold long values. Parse errors name the slug and the field. `PostImage.width`/`height` are filled by the loader and never read from or written to frontmatter.
+
+### Loader
+
+`src/posts/loader.ts`. Every function takes `{ includeDrafts, postsDir, publicDir }`; `includeDrafts` defaults to `NODE_ENV === 'development'`, the directories to `content/posts` and `public` under `process.cwd()`.
+
+- `getPosts()` → `PostMeta[]`, newest first, ties by slug ascending (`newestFirst`). Skips non-`.md` files, throws on a file name that is not a valid slug. Image dimensions are not measured here.
+- `getPostSlugs()` → slugs for `generateStaticParams`.
+- `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
+- An image `src` is measured by its URL path: `?query` and `#fragment` removed, percent-encoding decoded (malformed encoding throws). That path must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
+
+### Post page
+
+`src/app/[slug]/page.tsx` renders, styled by `src/styles/post.scss`:
+
+```html
+<main>
+  <article class="post" lang>
+    <header>
+      <h1>…</h1>
+      <p class="standfirst">…</p>          <!-- only with a standfirst -->
+      <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate -->
+    </header>
+    <figure class="figure lead" data-size="wide">  <!-- only with an image -->
+      <img src alt width height fetchpriority="high">
+      <figcaption>…</figcaption>            <!-- only with a caption -->
+    </figure>
+    <div class="post-body">…</div>          <!-- renderPostBody(doc) -->
+  </article>
+</main>
+```
+
+- **Stylesheet:** `src/styles/post.scss` is a global stylesheet imported by the post page; the editor (#11) imports the same file. Its contract: content inside `article.post` > `.post-body`, with every selector under `.post`. `.post` is an `inline-size` container named `post` with `--column: 42.5rem`, `--wide: 62.5rem`, `--gutter: 1.25rem`; the header and `.post-body` are `min(--column, 100cqi − 2 gutters)` wide and centred. Width-dependent sizes use `cqi` on descendants of `.post` (never `vw`), and breakpoints are `@container post` queries, so a pane lays out like the page at its own width. `.post-body` is `display: flow-root` and must stay in block flow for floats to wrap.
+- **Type:** body Libre Caslon Text, `clamp(1.125rem, 1rem + 0.6cqi, 1.3125rem)` (18–21px), line-height 1.6; h1 Instrument Serif `clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem)`; standfirst Caslon italic in `--ink-dim`; `.dateline` Libre Franklin 0.75rem uppercase, tracked, between `--rule` hairlines; h2 Instrument Serif 1.9em; h3 Libre Franklin 700. Instrument Serif is set to `font-weight: 400` wherever used (one weight only).
+- **Blocks:** drop cap on `.post-body > p:first-child::first-letter` (`initial-letter: 3`, float fallback under `@supports not`); pull quote Instrument Serif italic between hairlines; section break: three CSS-drawn lozenges in `--cyan`, `--magenta`, `--yellow` between hairlines; both `clear: both`. Lists indent 1.25em and hang their markers in containers ≥ 48rem. Inline code uses `--font-mono` on `--code-bg`. No transitions or animations.
+- **Figures** (the editor toolbar's contract: offer a float only for `column` and `wide`). Each size sets `--w`, and a figure is `width: var(--w); margin-inline: calc((100% − var(--w)) / 2)`, which centres a figure wider than its parent. Images are `width: 100%; height: auto`, so their `width`/`height` attributes reserve the space. Captions are Libre Franklin 0.8125rem in `--ink-dim`; under a full figure the caption is column width. The lead figure is `data-size="wide"`. `--outdent` is `clamp(0px, (100cqi − column)/2 − gutter, (wide − column)/2)`, at most 160px.
+
+  | size | float none | float left / right, container ≥ 60rem (`$floats-from`) | float left / right, below 60rem |
+  |---|---|---|---|
+  | `column` | the column | 40% of the column + `--outdent`, pulled `--outdent` past the column edge | the column |
+  | `wide` | `min(1000px, 100cqi − 2 gutters)`, centred | 50% of the column + `--outdent`, pulled `--outdent` past the column edge | the column |
+  | `full` | `100cqi`, edge to edge | float ignored: as float none | float ignored: as float none |
+
+  Floats have a 1.75rem gap on their inner side and `clear` their own side; every non-floated figure, pull quote and section break `clear: both`.
+- The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
+- Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
+- `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
+- The loader's `readdir`/`readFile` calls carry `turbopackIgnore`; without it `next build` traces the whole project into the server output. The route's trace still includes `content/posts` and `public/images` through the default paths.
+- `<html lang>` is always `en` (`DEFAULT_LANG`) from the root layout; the post's `lang` is on `<article lang>`.
+
+### Custom block syntax and HTML hooks
+
+```
+:::figure wide left
+![Alt text, with \] escaped](/images/<slug>/photo.jpg)
+Caption with "quotes", *italic* and a [link](https://…).
+:::
+
+:::pullquote
+Pull quote text with *inline* marks.
+:::
+
+* * *
+```
+
+| Block | Markdown | HTML |
+|---|---|---|
+| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption |
+| PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
+| SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
+
+- Figure attrs: `src`, `alt`, `size` (`column` \| `wide` \| `full`, default `column`), `float` (`none` \| `left` \| `right`, default `none`), `width`, `height`. Defaults are omitted from the open line; unknown words on it are ignored. `width`/`height` are never written to Markdown; they render on the `<img>` only when set.
+- Figure and PullQuote content is `text*` with `bold`, `italic`, `link` and `code` marks (no hard breaks). Captions are inline Markdown and need no escaping of `"`. In the alt, `\` and `]` are backslash-escaped, and line breaks are written as a space.
+- The image destination is `src`, or `<src>` when the src contains whitespace or parentheses. A src that is empty or contains `<`, `>` or a line break cannot be written.
+- Writing a caption or pull quote whose Markdown spans more than one line throws.
+- Every size × float pair parses.
+- A `:::figure` or `:::pullquote` line ends a paragraph even with no blank line before it (`containerStart`).
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.

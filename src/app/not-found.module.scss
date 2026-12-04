@@ -1,0 +1,25 @@
+@use "../styles/link";
+
+.notFound {
+  width: min(42.5rem, 100% - 2.5rem);
+  margin-inline: auto;
+  padding-block: clamp(2.5rem, 8vw, 6rem);
+  font-size: 1.125rem;
+  line-height: 1.6;
+
+  h1 {
+    margin: 0 0 0.5em;
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 2rem + 3vw, 4rem);
+    line-height: 1;
+  }
+
+  p {
+    margin: 0 0 1em;
+  }
+
+  a {
+    @include link.text-link;
+  }
+}

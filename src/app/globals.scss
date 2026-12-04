@@ -1,3 +1,76 @@
+$tokens:
+  "paper",
+  "ink",
+  "ink-dim",
+  "rule",
+  "code-bg",
+  "cyan",
+  "magenta",
+  "yellow";
+
+// Document.tsx sets --light-* and --dark-* on <html> from
+// src/theme/colours.ts.
+:root {
+  color-scheme: light dark;
+  @each $token in $tokens {
+    --#{$token}: var(--light-#{$token});
+  }
+
+  --font-serif: var(
+    --font-libre-caslon-text
+  ), Georgia, serif;
+  --font-condensed: var(
+    --font-instrument-serif
+  ), Georgia, serif;
+  --font-sans: var(
+    --font-libre-franklin
+  ), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  // The masthead bar's height (src/chrome/Masthead.module.scss).
+  --chrome-height: 2.5rem;
+  scroll-padding-top: var(--chrome-height);
+}
+
+// <html data-theme> is set by themeScript and ThemeSwitch
+// (src/theme/themeChoice.ts); no attribute means the system theme.
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@mixin dark-tokens {
+  @each $token in $tokens {
+    --#{$token}: var(--dark-#{$token});
+  }
+}
+
+@supports not (color: light-dark(#000, #fff)) {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      @include dark-tokens;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    @include dark-tokens;
+  }
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  :root {
+    @each $token in $tokens {
+      --#{$token}: light-dark(
+        var(--light-#{$token}),
+        var(--dark-#{$token})
+      );
+    }
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -6,4 +79,7 @@
 
 body {
   margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
 }

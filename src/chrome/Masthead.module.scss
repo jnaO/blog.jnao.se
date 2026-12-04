@@ -1,0 +1,79 @@
+@use "../styles/link";
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: var(--chrome-height);
+  padding-inline: max(1.25rem, (100% - 62.5rem) / 2);
+  background: var(--paper);
+  border-block-end: 1px solid var(--rule);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1;
+  transition: opacity 200ms ease;
+
+  // data-shown is set by ChromeBar.tsx.
+  &[data-shown="false"]:not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  // Cancels html's scroll-padding-top (globals.scss) for the bar's
+  // descendants.
+  * {
+    scroll-margin-top: calc(-1 * var(--chrome-height));
+  }
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  font-family: var(--font-condensed);
+  font-weight: 400;
+  font-size: 1.375rem;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  @include link.focus-outline;
+}
+
+.end,
+.controls {
+  display: flex;
+  align-items: center;
+}
+
+.end {
+  gap: 0.75rem;
+}
+
+.controls {
+  gap: 0.25rem;
+}
+
+.controls:empty {
+  display: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  color: var(--ink-dim);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  @include link.focus-outline;
+}

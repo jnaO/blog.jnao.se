@@ -1,30 +1,18 @@
-import { Analytics } from '@vercel/analytics/next'
-import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { DEFAULT_LANG } from '@/posts/postFile'
 import {
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SITE_URL
-} from '@/constants'
-import './globals.scss'
+  Document,
+  siteMetadata,
+  siteViewport
+} from './Document'
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: SITE_NAME,
-  description: SITE_DESCRIPTION
-}
+export const metadata = siteMetadata
+export const viewport = siteViewport
 
 export default function RootLayout({
   children
 }: {
   children: ReactNode
 }) {
-  return (
-    <html lang="en">
-      <body>
-        {children}
-        <Analytics />
-      </body>
-    </html>
-  )
+  return <Document lang={DEFAULT_LANG}>{children}</Document>
 }
