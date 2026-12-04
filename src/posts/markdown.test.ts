@@ -135,22 +135,6 @@ describe('markdown', () => {
     ).toBe('Line one  \nline two')
   })
 
-  it('reads # H1 and #### H4 as paragraphs', () => {
-    expect(parseMarkdown('# Top\n\n#### Deep')).toEqual(
-      doc(paragraph(text('Top')), paragraph(text('Deep')))
-    )
-  })
-
-  it('reads raw HTML as literal text', () => {
-    const html = renderHtml(
-      parseMarkdown('<div class="x">Hi</div>')
-    )
-    expect(html).toContain(
-      '&lt;div class=&quot;x&quot;&gt;'
-    )
-    expect(html).not.toContain('<div')
-  })
-
   it('renders inline code as <code>', () => {
     expect(renderHtml(standardBlocks.inlineCode)).toBe(
       '<p>Run <code>next dev</code> now.</p>'
@@ -160,6 +144,107 @@ describe('markdown', () => {
   it('renders a link as a plain <a href>', () => {
     expect(renderHtml(standardBlocks.link)).toBe(
       '<p>A <a href="https://example.com/">link</a>.</p>'
+    )
+  })
+})
+
+describe('unsupported Markdown', () => {
+  it.each([
+    ['an H1', '# Top', /heading level 1/],
+    ['a setext H1', 'Top\n===', /heading level 1/],
+    ['an H4', '#### Deep', /heading level 4/],
+    ['an H6', '###### Deepest', /heading level 6/],
+    [
+      'a fenced code block',
+      '```js\nx()\n```',
+      /code block/
+    ],
+    ['an indented code block', '    x()', /code block/],
+    [
+      'strikethrough',
+      'A ~~struck~~ word.',
+      /strikethrough/
+    ],
+    ['a table', '| a | b |\n|---|---|\n| 1 | 2 |', /table/],
+    ['a task list', '- [ ] todo', /task list/],
+    ['block HTML', '<div class="x">Hi</div>', /HTML/],
+    ['inline HTML', 'A <span>word</span>.', /HTML/],
+    [
+      'a bare image',
+      '![Alt](/images/a.jpg)',
+      /inside :::figure/
+    ],
+    [
+      'an inline image',
+      'Text ![Alt](/images/a.jpg) text.',
+      /inside :::figure/
+    ],
+    [
+      'an image in a link',
+      '[![Alt](/a.jpg)](https://example.com/)',
+      /inside :::figure/
+    ],
+    [
+      'an image in a caption',
+      ':::figure\n![A](/a.jpg)\nSee ![B](/b.jpg)\n:::',
+      /inside :::figure/
+    ],
+    [
+      'a two-line caption',
+      ':::figure\n![A](/a.jpg)\nOne\nTwo\n:::',
+      /:::figure/
+    ],
+    [
+      'a blank line inside a figure',
+      ':::figure\n\n![A](/a.jpg)\n:::',
+      /:::figure/
+    ],
+    [
+      'an unclosed figure',
+      ':::figure\n![A](/a.jpg)',
+      /:::figure/
+    ],
+    [
+      'extra words on a pull quote',
+      ':::pullquote extra\nWords.\n:::',
+      /:::pullquote extra/
+    ],
+    [
+      'a two-line pull quote',
+      ':::pullquote\nOne\nTwo\n:::',
+      /:::pullquote/
+    ],
+    ['an unknown container', ':::note\nHi\n:::', /:::note/],
+    [
+      'a malformed figure in a blockquote',
+      '> :::figure\n> nothing',
+      /:::figure/
+    ]
+  ])('throws on %s', (_case, markdown, message) => {
+    expect(() => parseMarkdown(markdown)).toThrow(message)
+  })
+
+  it('accepts reference-style links', () => {
+    expect(
+      parseMarkdown(
+        'A [link][x].\n\n[x]: https://example.com/'
+      )
+    ).toEqual(
+      doc(
+        paragraph(
+          text('A '),
+          text('link', [
+            {
+              type: 'link',
+              attrs: {
+                href: 'https://example.com/',
+                title: null
+              }
+            }
+          ]),
+          text('.')
+        )
+      )
     )
   })
 })
