@@ -75,6 +75,7 @@ describe('content/posts/sample.md', () => {
     ).toEqual(new Set([2, 3]))
     expect([...marks].sort()).toEqual([
       'bold',
+      'code',
       'italic',
       'link'
     ])

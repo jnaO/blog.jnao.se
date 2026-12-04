@@ -9,7 +9,7 @@ image:
   caption: Pines at dusk, "just as the light went".
 ---
 
-This is a sample post. It is a **draft**, so it renders in development and is left out of production builds. It uses *every* block type, and links to [the Tiptap documentation](https://tiptap.dev/docs).
+This is a sample post. It is a **draft**, so it renders under `next dev` and is left out of production builds. It uses *every* block type, and links to [the Tiptap documentation](https://tiptap.dev/docs).
 
 ## A second-level heading
 
