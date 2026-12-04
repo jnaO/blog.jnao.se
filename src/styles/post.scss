@@ -33,11 +33,10 @@ $floats-from: 60rem;
 
   h1 {
     margin: 0;
-    font-family: var(--font-condensed);
+    font-family: var(--font-display);
     font-weight: 400;
     font-size: clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem);
     line-height: 1;
-    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
@@ -169,7 +168,7 @@ $floats-from: 60rem;
     initial-letter: 3;
     -webkit-initial-letter: 3;
     margin-inline-end: 0.1em;
-    font-family: var(--font-condensed);
+    font-family: var(--font-display);
     font-weight: 400;
   }
 
@@ -192,7 +191,7 @@ $floats-from: 60rem;
 
   h2 {
     margin: 1.75em 0 0.5em;
-    font-family: var(--font-condensed);
+    font-family: var(--font-display);
     font-weight: 400;
     font-size: 1.9em;
     line-height: 1.1;
@@ -268,9 +267,8 @@ $floats-from: 60rem;
     margin-block: 2em;
     padding-block: 0.7em;
     border-block: 1px solid var(--rule);
-    font-family: var(--font-condensed);
+    font-family: var(--font-display);
     font-weight: 400;
-    font-style: italic;
     font-size: 1.75em;
     line-height: 1.15;
     text-align: center;
