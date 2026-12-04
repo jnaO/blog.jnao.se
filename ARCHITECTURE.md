@@ -30,7 +30,7 @@ src/
     imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
     loader.test.ts      temp-directory fixtures with generated PNG headers
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
-    sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, and uses every block, size and float
+    sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block, size and float, and floats every size
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
     supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for
     markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
@@ -144,6 +144,15 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - **Stylesheet:** `src/styles/post.scss` is a global stylesheet imported by the post page; the editor (#11) imports the same file. Its contract: content inside `article.post` > `.post-body`, with every selector under `.post`. `.post` is an `inline-size` container named `post` with `--column: 42.5rem`, `--wide: 62.5rem`, `--gutter: 1.25rem`; the header and `.post-body` are `min(--column, 100cqi − 2 gutters)` wide and centred. Width-dependent sizes use `cqi` on descendants of `.post` (never `vw`), and breakpoints are `@container post` queries, so a pane lays out like the page at its own width. `.post-body` is `display: flow-root` and must stay in block flow for floats to wrap.
 - **Type:** body Libre Caslon Text, `clamp(1.125rem, 1rem + 0.6cqi, 1.3125rem)` (18–21px), line-height 1.6; h1 Instrument Serif `clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem)`; standfirst Caslon italic in `--ink-dim`; `.dateline` Libre Franklin 0.75rem uppercase, tracked, between `--rule` hairlines; h2 Instrument Serif 1.9em; h3 Libre Franklin 700. Instrument Serif is set to `font-weight: 400` wherever used (one weight only).
 - **Blocks:** drop cap on `.post-body > p:first-child::first-letter` (`initial-letter: 3`, float fallback under `@supports not`); pull quote Instrument Serif italic between hairlines; section break: three CSS-drawn lozenges in `--cyan`, `--magenta`, `--yellow` between hairlines; both `clear: both`. Lists indent 1.25em and hang their markers in containers ≥ 48rem. Inline code uses `--font-mono` on `--code-bg`. No transitions or animations.
+- **Figures** (the editor toolbar's contract: offer a float only for `column` and `wide`). Each size sets `--w`, and a figure is `width: var(--w); margin-inline: calc((100% − var(--w)) / 2)`, which centres a figure wider than its parent. Images are `width: 100%; height: auto`, so their `width`/`height` attributes reserve the space. Captions are Libre Franklin 0.8125rem in `--ink-dim`; under a full figure the caption is column width. The lead figure is `data-size="wide"`. `--outdent` is `clamp(0px, (100cqi − column)/2 − gutter, (wide − column)/2)`, at most 160px.
+
+  | size | float none | float left / right, container ≥ 60rem (`$floats-from`) | float left / right, below 60rem |
+  |---|---|---|---|
+  | `column` | the column | 40% of the column + `--outdent`, pulled `--outdent` past the column edge | the column |
+  | `wide` | `min(1000px, 100cqi − 2 gutters)`, centred | 50% of the column + `--outdent`, pulled `--outdent` past the column edge | the column |
+  | `full` | `100cqi`, edge to edge | float ignored: as float none | float ignored: as float none |
+
+  Floats have a 1.75rem gap on their inner side and `clear` their own side; every non-floated figure, pull quote and section break `clear: both`.
 - The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
 - Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.

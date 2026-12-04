@@ -5,6 +5,7 @@
 // container.
 
 $lists-hang-from: 48rem;
+$floats-from: 60rem;
 
 .post {
   container: post / inline-size;
@@ -59,14 +60,86 @@ $lists-hang-from: 48rem;
     color: var(--ink-dim);
   }
 
-  figure {
-    margin: 0;
-  }
-
   img {
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  // A figure wider than its parent is centred on the parent by the
+  // negative inline margins.
+  .figure {
+    --w: 100%;
+    clear: both;
+    width: var(--w);
+    margin-block: 2em;
+    margin-inline: calc((100% - var(--w)) / 2);
+
+    // A floated wide figure is column width until floats apply.
+    &[data-size="wide"]:not(
+      [data-float="left"],
+      [data-float="right"]
+    ) {
+      --w: min(var(--wide), 100cqi - 2 * var(--gutter));
+    }
+
+    // Container units exclude the scrollbar.
+    &[data-size="full"] {
+      --w: 100cqi;
+
+      figcaption {
+        width: var(--measure);
+        margin-inline: auto;
+      }
+    }
+  }
+
+  .lead {
+    margin-block: 0 2.5rem;
+  }
+
+  figcaption {
+    margin-block-start: 0.65rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--ink-dim);
+    text-wrap: pretty;
+  }
+}
+
+// --outdent: how far a float sticks out past the column edge.
+@container post (min-width: #{$floats-from}) {
+  .post
+    .post-body
+    .figure:is(
+      [data-float="left"],
+      [data-float="right"]
+    ):not([data-size="full"]) {
+    --share: 40%;
+    --outdent: clamp(
+      0px,
+      (100cqi - var(--column)) / 2 - var(--gutter),
+      (var(--wide) - var(--column)) / 2
+    );
+    width: calc(var(--share) + var(--outdent));
+    margin-block: 0.35em 1em;
+
+    &[data-size="wide"] {
+      --share: 50%;
+    }
+
+    &[data-float="left"] {
+      float: left;
+      clear: left;
+      margin-inline: calc(-1 * var(--outdent)) 1.75rem;
+    }
+
+    &[data-float="right"] {
+      float: right;
+      clear: right;
+      margin-inline: 1.75rem calc(-1 * var(--outdent));
+    }
   }
 }
 

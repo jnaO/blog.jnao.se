@@ -53,7 +53,7 @@ export default async function PostPage({ params }: Props) {
           </time>
         </header>
         {image && (
-          <figure className="figure lead">
+          <figure className="figure lead" data-size="wide">
             {/* biome-ignore lint/performance/noImgElement: same <img> markup as the Figure node's renderHTML in src/posts/nodes/figure.ts */}
             <img
               src={image.src}
