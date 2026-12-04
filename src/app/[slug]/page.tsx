@@ -5,6 +5,7 @@ import { getPostSlugs } from '@/posts/loader'
 import { renderPostBody } from '@/posts/render'
 import { pageMetadata } from '../pageMetadata'
 import { loadPost } from './loadPost'
+import '@/styles/post.scss'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -41,13 +42,13 @@ export default async function PostPage({ params }: Props) {
   const { image } = meta
   return (
     <main>
-      <article lang={meta.lang}>
+      <article className="post" lang={meta.lang}>
         <header>
           <h1>{meta.title}</h1>
           {meta.standfirst && (
             <p className="standfirst">{meta.standfirst}</p>
           )}
-          <time dateTime={meta.date}>
+          <time className="dateline" dateTime={meta.date}>
             {formatPostDate(meta.date, meta.lang)}
           </time>
         </header>

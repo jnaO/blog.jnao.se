@@ -38,6 +38,8 @@ src/
     colours.ts          lightColours, darkColours, PAPER, themeVariables(), contrast(); derived from the source paper and ink (see Theme)
     colours.test.ts     pins the derived palette; 4.5:1 checks
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Instrument Serif, Libre Franklin
+  styles/
+    post.scss           post content styles, shared with the editor (see Post page)
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
@@ -120,15 +122,15 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 
 ### Post page
 
-`src/app/[slug]/page.tsx` renders, unstyled:
+`src/app/[slug]/page.tsx` renders, styled by `src/styles/post.scss`:
 
 ```html
 <main>
-  <article lang>
+  <article class="post" lang>
     <header>
       <h1>…</h1>
       <p class="standfirst">…</p>          <!-- only with a standfirst -->
-      <time datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate -->
+      <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate -->
     </header>
     <figure class="figure lead">            <!-- only with an image -->
       <img src alt width height fetchpriority="high">
@@ -139,6 +141,9 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 </main>
 ```
 
+- **Stylesheet:** `src/styles/post.scss` is a global stylesheet imported by the post page; the editor (#11) imports the same file. Its contract: content inside `article.post` > `.post-body`, with every selector under `.post`. `.post` is an `inline-size` container named `post` with `--column: 42.5rem`, `--wide: 62.5rem`, `--gutter: 1.25rem`; the header and `.post-body` are `min(--column, 100cqi − 2 gutters)` wide and centred. Width-dependent sizes use `cqi` on descendants of `.post` (never `vw`), and breakpoints are `@container post` queries, so a pane lays out like the page at its own width. `.post-body` is `display: flow-root` and must stay in block flow for floats to wrap.
+- **Type:** body Libre Caslon Text, `clamp(1.125rem, 1rem + 0.6cqi, 1.3125rem)` (18–21px), line-height 1.6; h1 Instrument Serif `clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem)`; standfirst Caslon italic in `--ink-dim`; `.dateline` Libre Franklin 0.75rem uppercase, tracked, between `--rule` hairlines; h2 Instrument Serif 1.9em; h3 Libre Franklin 700. Instrument Serif is set to `font-weight: 400` wherever used (one weight only).
+- **Blocks:** drop cap on `.post-body > p:first-child::first-letter` (`initial-letter: 3`, float fallback under `@supports not`); pull quote Instrument Serif italic between hairlines; section break: three CSS-drawn lozenges in `--cyan`, `--magenta`, `--yellow` between hairlines; both `clear: both`. Lists indent 1.25em and hang their markers in containers ≥ 48rem. Inline code uses `--font-mono` on `--code-bg`. No transitions or animations.
 - The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
 - Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
