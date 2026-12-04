@@ -18,6 +18,8 @@ src/
       sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
       container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer
       nodes.test.ts     round trips, edge cases and HTML for the three nodes
+    postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
+    postFile.test.ts    defaults, write order, round trips, validation errors, slugs
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
     markdown.test.ts    round trips for the standard blocks, no-DOM check, H1 and raw HTML pins, link HTML
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
@@ -40,6 +42,21 @@ Posts are Markdown. `postExtensions` is StarterKit with `code`, `codeBlock`, `st
 - `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
 - `# H1` and `####`+ headings parse as paragraphs. Raw HTML parses as literal text on the server (the browser editor would parse it), so posts contain no raw HTML.
 - Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
+
+### Post files
+
+A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a blank line, the Markdown body, and a final newline. CRLF is read as LF. The slug is the file name; `isValidSlug` requires `^[a-z0-9]+(?:-[a-z0-9]+)*$` and rejects the reserved `admin`.
+
+| Key | Type | Default |
+|---|---|---|
+| `title` | non-empty string | required |
+| `standfirst` | string | omitted |
+| `date` | `YYYY-MM-DD`, a real calendar date | required |
+| `lang` | BCP 47 tag accepted by `Intl.getCanonicalLocales` | `en` |
+| `draft` | boolean | `false` |
+| `image` | `{ src, alt, caption? }` | omitted |
+
+`serializePostFile` writes keys in this order, omits defaults, and does not fold long values. Parse errors name the slug and the field. `PostImage.width`/`height` are filled by the loader and never read from or written to frontmatter.
 
 ### Custom block syntax and HTML hooks
 
