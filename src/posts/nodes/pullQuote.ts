@@ -8,7 +8,7 @@ export const PullQuote = Node.create({
   name: 'pullQuote',
   group: 'block',
   content: 'text*',
-  marks: 'bold italic link',
+  marks: 'bold italic link code',
 
   parseHTML() {
     return [

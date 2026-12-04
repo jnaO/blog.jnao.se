@@ -40,7 +40,7 @@ export const Figure = Node.create({
   name: 'figure',
   group: 'block',
   content: 'text*',
-  marks: 'bold italic link',
+  marks: 'bold italic link code',
 
   addAttributes() {
     return {

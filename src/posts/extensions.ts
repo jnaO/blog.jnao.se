@@ -7,7 +7,6 @@ import { SectionBreak } from './nodes/sectionBreak'
 // Imported by markdown.ts and render.ts; parsing, writing and rendering share this list.
 export const postExtensions: Extensions = [
   StarterKit.configure({
-    code: false,
     codeBlock: false,
     strike: false,
     underline: false,

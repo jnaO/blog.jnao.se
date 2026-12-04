@@ -91,6 +91,13 @@ const standardBlocks: Record<string, JSONContent> = {
       }
     ]
   }),
+  inlineCode: doc(
+    paragraph(
+      text('Run '),
+      text('next dev', [{ type: 'code' }]),
+      text(' now.')
+    )
+  ),
   hardBreak: doc(
     paragraph(
       text('Line one'),
@@ -134,12 +141,6 @@ describe('markdown', () => {
     )
   })
 
-  it('drops inline code spans, text included', () => {
-    expect(parseMarkdown('Run `next dev` now.')).toEqual(
-      doc(paragraph(text('Run  now.')))
-    )
-  })
-
   it('reads raw HTML as literal text', () => {
     const html = renderHtml(
       parseMarkdown('<div class="x">Hi</div>')
@@ -148,6 +149,12 @@ describe('markdown', () => {
       '&lt;div class=&quot;x&quot;&gt;'
     )
     expect(html).not.toContain('<div')
+  })
+
+  it('renders inline code as <code>', () => {
+    expect(renderHtml(standardBlocks.inlineCode)).toBe(
+      '<p>Run <code>next dev</code> now.</p>'
+    )
   })
 
   it('renders a link as a plain <a href>', () => {
