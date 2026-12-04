@@ -1,4 +1,5 @@
-// localStorage key holding 'light' or 'dark'; auto is no key.
+// localStorage key holding 'light' or 'dark'; auto is no key. Lowercase
+// letters only: themeScript inlines it in a string literal unescaped.
 export const THEME_KEY = 'theme'
 
 export const THEME_CHOICES = [
@@ -53,6 +54,4 @@ export function storeThemeChoice(
 
 // Inline <head> script for Document.tsx. For a stored light or dark
 // it does what applyThemeChoice does; themeChoice.test.ts runs both.
-export const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
-  THEME_KEY
-)});if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`
+export const themeScript = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`
