@@ -15,8 +15,14 @@ const ESCAPES: Record<string, string> = {
   "'": '&apos;'
 }
 
+const FORBIDDEN =
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern matches the control characters XML 1.0 forbids.
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g
+
 const escapeXml = (text: string) =>
-  text.replace(/[&<>"']/g, (char) => ESCAPES[char])
+  text
+    .replace(FORBIDDEN, '')
+    .replace(/[&<>"']/g, (char) => ESCAPES[char])
 
 const tag = (name: string, text: string) =>
   `<${name}>${escapeXml(text)}</${name}>`

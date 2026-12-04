@@ -110,4 +110,16 @@ describe('rssFeed', () => {
     const [item] = items(rssFeed([post('a')]))
     expect(item).not.toContain('<description>')
   })
+
+  it('drops characters XML 1.0 forbids and keeps tab and newline', () => {
+    const [item] = items(
+      rssFeed([
+        post('a', {
+          title:
+            'a\u0000b\u0008c\u000bd\u000ce\u001ff\tg\nh'
+        })
+      ])
+    )
+    expect(item).toContain('<title>abcdef\tg\nh</title>')
+  })
 })
