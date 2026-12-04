@@ -23,7 +23,8 @@ export type PostMeta = {
 
 export const DEFAULT_LANG = 'en'
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+export const SLUG_SOURCE = '[a-z0-9]+(?:-[a-z0-9]+)*'
+const SLUG_PATTERN = new RegExp(`^${SLUG_SOURCE}$`)
 const RESERVED_SLUGS = new Set(['admin'])
 
 export const isValidSlug = (slug: string) =>

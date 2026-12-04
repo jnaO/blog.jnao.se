@@ -16,6 +16,7 @@ src/
     sitemap.test.ts     with getPosts mocked
     robots.ts           /robots.txt: allow all, Content-Signal "ai-train=no, search=yes, ai-input=yes" (Epic decision 10) via rules.other, Sitemap line
     robots.test.ts
+    [slug]/index.md/route.ts  GET /<slug>/index.md (a post as Markdown): generateStaticParams from getPostSlugs, dynamicParams = false, postMarkdown(getPost(slug)), 404 for an unknown slug; params typed by hand
     llms.txt/route.ts   GET /llms.txt: siteSummary(getPostSummaries()), text/plain, force-static
     index.md/route.ts   GET /index.md (the front page as Markdown): the same siteSummary, text/markdown, force-static
     feed.xml/route.ts   GET /feed.xml: rssFeed(getPostSummaries()), application/rss+xml, force-static (see Feeds and discovery)
@@ -42,7 +43,7 @@ src/
       sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
       container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer; assertSingleLine for container content on write
       nodes.test.ts     round trips, edge cases and HTML for the three nodes
-    postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
+    postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug), SLUG_SOURCE (the slug regex source, also used by feeds/negotiation.ts). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
     loader.ts           getPosts, getPostSummaries, getPost, getPostSlugs, newestFirst (see Loader below)
     imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
@@ -73,8 +74,10 @@ src/
     rss.test.ts         empty channel, order, URLs, pubDate, dc:language, escaping, no summary
     siteSummary.ts      siteSummary(posts) → llms.txt / front-page Markdown: title, description, "## Posts" list (link, summary, ISO date) or "No posts yet.", "## Elsewhere" (feed, author)
     siteSummary.test.ts
-    negotiation.ts      negotiationHeaders(), negotiationRewrites(): the Link and Vary headers and the Markdown rewrite for /; relative imports only because next.config.ts imports it
+    negotiation.ts      negotiationHeaders(), negotiationRewrites(): for / the Link and Vary headers and the Markdown rewrite to /index.md, and for `/:slug(SLUG_SOURCE)` Vary and a rewrite to `/:slug/index.md`; relative imports only because next.config.ts imports it
     negotiation.test.ts pins the header and rewrite objects
+    postMarkdown.ts     postMarkdown(meta, markdown): "# title", standfirst, "YYYY-MM-DD · <post URL>", then the source body unchanged
+    postMarkdown.test.ts
     feedAlternate.ts    FEED_ALTERNATES: the alternates.types value that links the feed; used by pageMetadata and siteMetadata
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by app/feed.xml/route.ts and linked from the masthead and every page's head)
   constants.test.ts     asserts SITE_URL is a bare https origin
@@ -240,6 +243,7 @@ Built from the loader at build time; every route handler is `force-static`. Unde
 - **Feed link in `<head>`:** a page's `alternates` replaces the layout's wholesale, so `FEED_ALTERNATES` (`src/feeds/feedAlternate.ts`) is set both by `pageMetadata` and by `siteMetadata` (for `not-found.tsx`, which has no `pageMetadata`).
 - **Sitemap and robots:** native `sitemap.ts` and `robots.ts`, both `force-static`. `robots.ts` relies on `rules.other` (Next 16.3+), which writes `Content-Signal: ...` as-is after `Allow: /`.
 - **Front page for agents:** `/llms.txt` and `/index.md` both return `siteSummary`. `next.config.ts` adds, for `/`, a `Link` header (`describedby` llms.txt and sitemap, `alternate` feed) and `Vary: Accept`, and a `beforeFiles` rewrite of `Accept: text/markdown` requests to `/index.md`. Config changes need a `next dev` restart.
+- **Posts as Markdown:** a `Accept: text/markdown` request to `/<slug>` is rewritten to `/<slug>/index.md`, which serves `# title`, the standfirst, a date and URL line, and the post's source Markdown (root-relative image paths resolve against the request URL). The slug pattern has no `.`, so `/robots.txt`, `/llms.txt` and `/feed.xml` are never rewritten. Any other top-level route whose name fits the pattern (for example `/admin`) is rewritten too and answers 404 to a Markdown request. Drafts have no `index.md` outside `next dev`.
 - **Known issue:** `next start` drops `Vary: Accept` from the HTML response (the Markdown response keeps it). The recipe is jnaose `.agent-docs/ai-discoverability.md`.
 
 ### Custom block syntax and HTML hooks

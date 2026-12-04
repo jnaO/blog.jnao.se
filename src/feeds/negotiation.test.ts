@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SLUG_SOURCE } from '../posts/postFile'
 import {
   negotiationHeaders,
   negotiationRewrites
@@ -25,6 +26,10 @@ describe('negotiation', () => {
           },
           { key: 'Vary', value: 'Accept' }
         ]
+      },
+      {
+        source: `/:slug(${SLUG_SOURCE})`,
+        headers: [{ key: 'Vary', value: 'Accept' }]
       }
     ])
   })
@@ -36,6 +41,11 @@ describe('negotiation', () => {
           source: '/',
           has: markdownRequest,
           destination: '/index.md'
+        },
+        {
+          source: `/:slug(${SLUG_SOURCE})`,
+          has: markdownRequest,
+          destination: '/:slug/index.md'
         }
       ]
     })
