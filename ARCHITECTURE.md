@@ -1,12 +1,13 @@
 # Architecture
 
-Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. One placeholder route (`/`). `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
+Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a placeholder `/` and posts at `/<slug>`. `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
 
 ```
 src/
   app/
     layout.tsx          root layout: <html lang="en">, site metadata from constants.ts, globals.scss, Vercel <Analytics />
     page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
+    [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata (title, description = standfirst), unstyled article markup (see Post page below)
     globals.scss        box-sizing reset, body margin 0
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
@@ -23,14 +24,18 @@ src/
     loader.ts           getPosts, getPost, getPostSlugs, newestFirst (see Loader below)
     imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
     loader.test.ts      temp-directory fixtures with generated PNG headers
+    date.ts             formatPostDate(date, lang): Intl long date, in UTC
+    sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, and uses every block, size and float
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
     markdown.test.ts    round trips for the standard blocks, no-DOM check, H1 and raw HTML pins, link HTML
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
   posts/<slug>.md       one Markdown file per post
+  posts/sample.md       draft sample post using every block type; renders under next dev only
 public/
   images/<slug>/        that post's images, referenced as /images/<slug>/<file>
+  images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, see NOTICE.txt there)
 next.config.ts          allowedDevOrigins for LAN dev access
 pnpm-workspace.yaml     allowBuilds
 .github/
@@ -48,6 +53,7 @@ Posts are Markdown. `postExtensions` is StarterKit with `code`, `codeBlock`, `st
 - All `@tiptap/*` packages are pinned to one exact version: their peer dependencies on `@tiptap/core`/`@tiptap/pm` are exact.
 - `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
 - `# H1` and `####`+ headings parse as paragraphs. Raw HTML parses as literal text on the server (the browser editor would parse it), so posts contain no raw HTML.
+- Inline code spans (`` `x` ``) are dropped, text included: the `code` mark is off.
 - Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
 
 ### Post files
@@ -73,6 +79,33 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - `getPostSlugs()` → slugs for `generateStaticParams`.
 - `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
 - An image `src` must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
+
+### Post page
+
+`src/app/[slug]/page.tsx` renders, unstyled:
+
+```html
+<main>
+  <article lang>
+    <header>
+      <h1>…</h1>
+      <p class="standfirst">…</p>          <!-- only with a standfirst -->
+      <time datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate -->
+    </header>
+    <figure class="figure lead">            <!-- only with an image -->
+      <img src alt width height fetchpriority="high">
+      <figcaption>…</figcaption>            <!-- only with a caption -->
+    </figure>
+    <div class="post-body">…</div>          <!-- renderPostBody(doc) -->
+  </article>
+</main>
+```
+
+- The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
+- Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
+- `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
+- The loader's `readdir`/`readFile` calls carry `turbopackIgnore`; without it `next build` traces the whole project into the server output. The route's trace still includes `content/posts` and `public/images` through the default paths.
+- `<html lang>` stays `en` from the root layout; the post's `lang` is on `<article>`.
 
 ### Custom block syntax and HTML hooks
 
