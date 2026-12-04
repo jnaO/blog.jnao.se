@@ -40,15 +40,16 @@ src/
     visibility.ts       nextChrome(state, event, top): the pure show/hide reducer for the bar; initialChrome, IDLE_MS (2000), SCROLL_SLOP (8) (see Chrome)
     visibility.test.ts  every show/hide rule in cursor and touch mode
   posts/
-    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
+    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
     markdown.ts         parseMarkdown(md) → Tiptap JSON (throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
     render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react
     nodes/
       figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
       pullQuote.ts      PullQuote node
       sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
+      footnote.ts       FootnoteReference (inline `[^label]`), Footnotes (the block of definitions) and Footnote (one definition) nodes, with their inline and block tokenizers
       container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer; assertSingleLine for container content on write
-      nodes.test.ts     round trips, edge cases and HTML for the three nodes
+      nodes.test.ts     round trips, edge cases and HTML for the custom nodes
     postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug), SLUG_SOURCE (the slug regex source, also used by feeds/negotiation.ts). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
     loader.ts           getPosts, getPostSummaries, getPost, getPostSlugs, newestFirst (see Loader below)
@@ -271,6 +272,12 @@ Pull quote text with *inline* marks.
 :::
 
 * * *
+
+A sentence with a note.[^1] And another.[^source]
+
+[^1]: The first note, on one line, with *inline* marks.
+
+[^source]: https://example.com/
 ```
 
 | Block | Markdown | HTML |
@@ -278,6 +285,9 @@ Pull quote text with *inline* marks.
 | Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption |
 | PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
 | SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
+| FootnoteReference | `[^label]` in inline text | not rendered yet |
+| Footnotes | a run of definitions, written one per line with a blank line between them | not rendered yet |
+| Footnote | `[^label]: text`, one line | not rendered yet |
 
 - Figure attrs: `src`, `alt`, `size` (`column` \| `wide` \| `full`, default `column`), `float` (`none` \| `left` \| `right`, default `none`), `width`, `height`. Defaults are omitted from the open line; unknown words on it are ignored. `width`/`height` are never written to Markdown; they render on the `<img>` only when set.
 - Figure and PullQuote content is `text*` with `bold`, `italic`, `link` and `code` marks (no hard breaks). Captions are inline Markdown and need no escaping of `"`. In the alt, `\` and `]` are backslash-escaped, and line breaks are written as a space.
@@ -285,5 +295,6 @@ Pull quote text with *inline* marks.
 - Writing a caption or pull quote whose Markdown spans more than one line throws.
 - Every size × float pair parses.
 - A `:::figure` or `:::pullquote` line ends a paragraph even with no blank line before it (`containerStart`).
+- Footnote labels are one or more characters other than whitespace, `[` and `]`, written back exactly as read; writing any other label throws. Both footnote tokenizers run before marked's `def` and `reflink`, so `[^3]: https://…` is a note, not a link reference definition. A definition line, indented at most three spaces, ends a paragraph with no blank line before it. A definition's text runs to the next blank line or definition. Text `[^1]` is written `\[^1\]` and reads back as text. `Footnote` has no group and is valid only inside `Footnotes`; its content is `text*` with `bold`, `italic`, `link` and `code` marks, and writing one whose Markdown spans more than one line throws. A bare URL in a note is autolinked, as in a paragraph, and written as `[url](url)`.
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.

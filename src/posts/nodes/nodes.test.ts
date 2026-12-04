@@ -48,6 +48,27 @@ const pullQuote = (...content: JSONContent[]) => ({
 
 const sectionBreak = { type: 'sectionBreak' }
 
+const footnoteReference = (label: string): JSONContent => ({
+  type: 'footnoteReference',
+  attrs: { label }
+})
+
+const footnote = (
+  label: string,
+  ...content: JSONContent[]
+): JSONContent => ({
+  type: 'footnote',
+  attrs: { label },
+  ...(content.length > 0 ? { content } : {})
+})
+
+const footnotes = (
+  ...notes: JSONContent[]
+): JSONContent => ({
+  type: 'footnotes',
+  content: notes
+})
+
 const expectRoundTrip = (json: JSONContent) => {
   const markdown = serializeMarkdown(json)
   expect(parseMarkdown(markdown)).toEqual(json)
@@ -281,6 +302,121 @@ describe('sectionBreak', () => {
     expect(renderHtml(doc(sectionBreak))).toBe(
       '<hr class="section-break"/>'
     )
+  })
+})
+
+describe('footnotes', () => {
+  it('round-trips canonical Markdown byte for byte', () => {
+    const markdown =
+      'One[^1] and two[^note-b].\n\n[^1]: First note.\n\n[^note-b]: Second note.'
+    expect(serializeMarkdown(parseMarkdown(markdown))).toBe(
+      markdown
+    )
+    expect(parseMarkdown(markdown)).toEqual(
+      doc(
+        paragraph(
+          text('One'),
+          footnoteReference('1'),
+          text(' and two'),
+          footnoteReference('note-b'),
+          text('.')
+        ),
+        footnotes(
+          footnote('1', text('First note.')),
+          footnote('note-b', text('Second note.'))
+        )
+      )
+    )
+  })
+
+  it('round-trips from JSON', () => {
+    expect(
+      expectRoundTrip(
+        doc(
+          paragraph(text('Words'), footnoteReference('a')),
+          footnotes(footnote('a', text('Note.')))
+        )
+      )
+    ).toBe('Words[^a]\n\n[^a]: Note.')
+  })
+
+  it('keeps a note whose text is only a URL', () => {
+    expect(
+      parseMarkdown(
+        'Words[^3]\n\n[^3]: https://example.com/a'
+      )
+    ).toEqual(
+      doc(
+        paragraph(text('Words'), footnoteReference('3')),
+        footnotes(
+          footnote(
+            '3',
+            text('https://example.com/a', [
+              link('https://example.com/a')
+            ])
+          )
+        )
+      )
+    )
+  })
+
+  it('starts the notes directly under a paragraph line', () => {
+    expect(parseMarkdown('Words[^1]\n[^1]: Note.')).toEqual(
+      doc(
+        paragraph(text('Words'), footnoteReference('1')),
+        footnotes(footnote('1', text('Note.')))
+      )
+    )
+  })
+
+  it('reads an escaped \\[^1\\] as text and writes it back escaped', () => {
+    const markdown = 'Not a note \\[^1\\].'
+    expect(parseMarkdown(markdown)).toEqual(
+      doc(paragraph(text('Not a note [^1].')))
+    )
+    expect(
+      serializeMarkdown(
+        doc(paragraph(text('Not a note [^1].')))
+      )
+    ).toBe(markdown)
+  })
+
+  it('keeps italic and link marks in a note', () => {
+    const json = doc(
+      paragraph(text('Words'), footnoteReference('1')),
+      footnotes(
+        footnote(
+          '1',
+          text('See '),
+          text('this', [{ type: 'italic' }]),
+          text(' at '),
+          text('home', [link('https://example.com/')]),
+          text('.')
+        )
+      )
+    )
+    expect(expectRoundTrip(json)).toBe(
+      'Words[^1]\n\n[^1]: See *this* at [home](https://example.com/).'
+    )
+  })
+
+  it.each(['a b', 'a]b', 'a[b', ''])(
+    'refuses to write the label %j',
+    (label) => {
+      expect(() =>
+        serializeMarkdown(
+          doc(paragraph(footnoteReference(label)))
+        )
+      ).toThrow(/footnote label/)
+    }
+  )
+
+  it('refuses to write a note with a line break', () => {
+    expect(() =>
+      serializeMarkdown(
+        doc(footnotes(footnote('1', text('One\ntwo'))))
+      )
+    ).toThrow(/footnote/)
   })
 })
 
