@@ -8,7 +8,7 @@ src/
     Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline themeScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
     page.tsx            the front page: nameplate, then every post from getPosts as a lead story and entries, or an empty state; metadata via pageMetadata (see Front page)
-    page.module.scss    its styles
+    page.module.scss    its styles; an inline-size container named front (see Front page)
     page.test.ts        renders the page with getPosts mocked: order, links, lang, images, empty state, metadata
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
@@ -53,6 +53,8 @@ src/
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Niconne, Libre Franklin
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
+    _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
+    _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
     _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml; no route serves it yet, and nothing links to it)
   constants.test.ts     asserts SITE_URL is a bare https origin
@@ -166,8 +168,8 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 </main>
 ```
 
-- **Stylesheet:** `src/styles/post.scss` is a global stylesheet imported by the post page; the editor (#11) imports the same file. Its contract: content inside `article.post` > `.post-body`, with every selector under `.post`. `.post` is an `inline-size` container named `post` with `--column: 42.5rem`, `--wide: 62.5rem`, `--gutter: 1.25rem`; the header and `.post-body` are `min(--column, 100cqi − 2 gutters)` wide and centred. Width-dependent sizes use `cqi` on descendants of `.post` (never `vw`), and breakpoints are `@container post` queries, so a pane lays out like the page at its own width. `.post-body` is `display: flow-root` and must stay in block flow for floats to wrap.
-- **Type:** body Libre Caslon Text, `clamp(1.125rem, 1rem + 0.6cqi, 1.3125rem)` (18–21px), line-height 1.6; h1 Niconne `clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem)`, no letter-spacing (the script's joins meet only at zero); standfirst Caslon italic in `--ink-dim`; `.dateline` Libre Franklin 0.75rem uppercase, tracked, between `--rule` hairlines; h2 Niconne 1.9em; h3 Libre Franklin 700. Niconne is set to `font-weight: 400` and never italic wherever used (one style only).
+- **Stylesheet:** `src/styles/post.scss` is a global stylesheet imported by the post page; the editor (#11) imports the same file. Its contract: content inside `article.post` > `.post-body`, with every selector under `.post`. `.post` is an `inline-size` container named `post` with `--column`, `--wide`, `--gutter` set from `_measures.scss`; the header and `.post-body` are `min(--column, 100cqi − 2 gutters)` wide and centred. Width-dependent sizes use `cqi` on descendants of `.post` (never `vw`), and breakpoints are `@container post` queries, so a pane lays out like the page at its own width. `.post-body` is `display: flow-root` and must stay in block flow for floats to wrap.
+- **Type:** body Libre Caslon Text, `clamp(1.125rem, 1rem + 0.6cqi, 1.3125rem)` (18–21px), line-height 1.6; h1 Niconne `clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem)`, no letter-spacing (the script's joins meet only at zero); standfirst Caslon italic in `--ink-dim`; `.dateline` in the `dateline` mixin's type, between `--rule` hairlines; h2 Niconne 1.9em; h3 Libre Franklin 700. Niconne is set to `font-weight: 400` and never italic wherever used (one style only).
 - **Blocks:** drop cap on `.post-body > p:first-child::first-letter` (`initial-letter: 3`, float fallback under `@supports not`); pull quote Niconne between hairlines; section break: three CSS-drawn lozenges in `--cyan`, `--magenta`, `--yellow` between hairlines; both `clear: both`. Lists indent 1.25em and hang their markers in containers ≥ 48rem. Inline code uses `--font-mono` on `--code-bg`. No transitions or animations.
 - **Figures** (the editor toolbar's contract: offer a float only for `column` and `wide`). Each size sets `--w`, and a figure is `width: var(--w); margin-inline: calc((100% − var(--w)) / 2)`, which centres a figure wider than its parent. Images are `width: 100%; height: auto`, so their `width`/`height` attributes reserve the space. Captions are Libre Franklin 0.8125rem in `--ink-dim`; under a full figure the caption is column width. The lead figure is `data-size="wide"`. `--outdent` is `clamp(0px, (100cqi − column)/2 − gutter, (wide − column)/2)`, at most 160px.
 
@@ -215,6 +217,12 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 
 - The headline `next/link` is each entry's only link; images are not links and have no caption.
 - Image hook (#9): each `<article>` has at most one `<img>`, the post's lead image, with `width`/`height` from `getPosts`.
+- **Look:** `.front` is an inline-size container; widths use `cqi` against it. The nameplate and the lead image are `min($wide, 100cqi − 2 × $gutter)`, centred; the lead text, entries and empty state are `min($column, 100cqi − 2 × $gutter)`, centred. No transitions or animations.
+  - Nameplate: `SITE_NAME` in Niconne `clamp(3.5rem, 2rem + 8cqi, 7.5rem)`, centred, on a 3px `--ink` rule; then `SITE_DESCRIPTION` in the dateline type between `--rule` hairlines, 3px below the thick rule.
+  - Lead story: image uncropped (`height: auto`); headline Niconne `clamp(2.25rem, 1.4rem + 3.6cqi, 3.75rem)`; standfirst Caslon italic in `--ink-dim`; dateline.
+  - Entries: a `--rule` hairline above each, 1.75rem padding; the first entry is 3rem below the lead. Headline Niconne `clamp(1.75rem, 1.5rem + 1cqi, 2.25rem)`, standfirst Caslon italic 1.0625rem. An entry with an image is a two-column grid: text, then the image at `min(32%, 12rem)`, cropped to 3:2 with `aspect-ratio` and `object-fit: cover`.
+  - Headlines are Niconne 400, never italic, no letter-spacing; the link has no underline until hover, plus the `focus-outline` mixin.
+  - Empty state: Caslon italic 1.125rem in `--ink-dim`, centred.
 - The page never uses the `post` class: `post.scss` is global and every rule in it is under `.post`.
 - `getPosts` includes drafts only under `next dev`, so a production build without published posts shows the empty state.
 
