@@ -42,7 +42,9 @@ src/
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
     markdown.ts         parseMarkdown(md) → Tiptap JSON with footnotes numbered (assertSupported, assertFootnotes, manager.parse, numberFootnotes; throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
-    render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react
+    render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react; nodeMapping renders each figure node as PostFigure with loading="lazy"
+    PostFigure.tsx      PostFigure({ lead?, size?, float?, caption?, ...image }): the published figure (see Post page); server component around PrintedImage. Used by render.ts for body figures and by [slug]/page.tsx for the lead
+    PostFigure.test.ts
     nodes/
       figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
       pullQuote.ts      PullQuote node
@@ -60,7 +62,7 @@ src/
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     content.test.ts     every post in content/posts (drafts included) loads, and no summary contains a footnote marker
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block (footnotes included), size and float, and floats every size
-    testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
+    testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml, attributes(html, tag): the first tag's attributes)
     supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for; also exports snippet and children for footnotes.ts
     footnotes.ts        assertFootnotes(tokens): the footnote rejections (see Posts); numberFootnotes(doc): sets `number` on every reference and note by order of first reference, and sorts the notes into that order
     markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
@@ -72,6 +74,10 @@ src/
     themeStore.ts       createThemeStore({ storage?, apply }): subscribe, getSnapshot, choose, sync; the ThemeSwitch's external store, with the choice held in memory
     themeStore.test.ts  includes storage that throws on every call
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Niconne, Libre Franklin
+  print/
+    settings.json       the newspaper-image print settings, in the settings tool's export format (JSON.stringify(DEFAULT_SETTINGS, null, 2)); paper and ink are the light theme's in both themes
+    settings.test.ts    pins paper and ink to lightColours
+    PrintedImage.tsx    'use client'; PrintedImage({ src, alt, width?, height?, loading?, fetchPriority?, printIn? }): NewspaperImage with settings.json and style display: block
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
@@ -197,8 +203,11 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
       <p class="standfirst">…</p>          <!-- only with a standfirst -->
       <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate -->
     </header>
-    <figure class="figure lead" data-size="wide">  <!-- only with an image -->
-      <img src alt width height fetchpriority="high">
+    <figure class="figure lead" data-size="wide">  <!-- only with an image; PostFigure lead printIn -->
+      <span style="position:relative;display:block">  <!-- NewspaperImage's root -->
+        <img src alt width height fetchpriority="high" style>
+        <canvas aria-hidden="true" style></canvas>  <!-- the print -->
+      </span>
       <figcaption>…</figcaption>            <!-- only with a caption -->
     </figure>
     <div class="post-body">…</div>          <!-- renderPostBody(doc) -->
@@ -220,6 +229,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
   Floats have a 1.75rem gap on their inner side and `clear` their own side; every non-floated figure, pull quote and section break `clear: both`.
   Below 45rem (`$bleed-below`: the column plus two gutters) every figure, the lead included, is `100cqi` edge to edge, whatever its size or float, and its caption is column width. The wide size's gutters come from `--figure-inset`, which that query sets to `0px` on the figure.
 - The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
+- **Print:** every figure on the published page, the lead included, is a `PostFigure` (`src/posts/PostFigure.tsx`), which wraps the `<img>` in `PrintedImage` (`src/print/`): newspaper-image's `NewspaperImage`, a `<span>` holding the `<img>` and an `aria-hidden` `<canvas>` with the CMYK print over it. `Figure.renderHTML` stays the plain `figure > img` form, for `parseHTML` and the editor (#11); `renderPostBody` replaces it through `nodeMapping`. The `<img>` carries the alt text, the dimensions and the server render; without WebGL2 the canvas is removed and the plain photo shows. NewspaperImage sets inline styles on the root (`position: relative`; `display: block` from PrintedImage), the `<img>` (`display: block; width: 100%; height: 100%`, object-fit cover) and the canvas (absolute, `pointer-events: none`); `.post img` still applies to the `<img>`. The print is on light paper (`#efeadf`) with ink `#161616` in both themes. Only the lead has `printIn`: its server render covers the canvas with paper, cleared by the first print or after 4s, plus a `<style>` with the cover keyframes; the other prints appear already printed.
 - Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
 - The loader's `readdir`/`readFile` calls carry `turbopackIgnore`; without it `next build` traces the whole project into the server output. The route's trace still includes `content/posts` and `public/images` through the default paths.
@@ -284,7 +294,7 @@ A sentence with a note.[^1] And another.[^source]
 
 | Block | Markdown | HTML |
 |---|---|---|
-| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption |
+| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `renderHTML`: `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption. The published page renders `PostFigure` instead, with the print markup around the `<img>` (see Post page) |
 | PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
 | SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
 | FootnoteReference | `[^label]` in inline text | `<sup class="footnote-ref"><a href="#fn-N" id="fnref-N" aria-label="Footnote N">N</a></sup>` |
