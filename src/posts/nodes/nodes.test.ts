@@ -469,6 +469,51 @@ describe('footnotes', () => {
     ).toBe('A[^x]\n\n[^x]: Note.')
   })
 
+  it('throws when rendering a reference or a note with no number', () => {
+    expect(() =>
+      renderHtml(
+        doc(
+          paragraph(
+            text('A'),
+            footnoteReference(
+              'x',
+              null as unknown as number
+            )
+          )
+        )
+      )
+    ).toThrow(/footnote \[\^x\] has no number/)
+    expect(() =>
+      renderHtml(
+        doc(
+          footnotes(
+            footnote(
+              'x',
+              null as unknown as number,
+              text('N')
+            )
+          )
+        )
+      )
+    ).toThrow(/footnote \[\^x\] has no number/)
+  })
+
+  it('reads [^a](url) as a link with the text ^a and round-trips it', () => {
+    const json = parseMarkdown(
+      'See [^a](https://x.y) here.'
+    )
+    expect(json).toEqual(
+      doc(
+        paragraph(
+          text('See '),
+          text('^a', [link('https://x.y')]),
+          text(' here.')
+        )
+      )
+    )
+    expectRoundTrip(json)
+  })
+
   it('renders a reference as sup.footnote-ref > a', () => {
     expect(
       renderHtml(

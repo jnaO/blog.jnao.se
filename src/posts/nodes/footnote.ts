@@ -9,13 +9,18 @@ import { assertSingleLine } from './container'
 const DEFINITION =
   /^ {0,3}\[\^([^\s[\]]+)\]:[ \t]*([^\n]*)(?:\n|$)/
 
-// A non-blank line that does not start a definition.
-const CONTINUATION =
-  /^(?![ \t]*(?:\n|$))(?! {0,3}\[\^[^\s[\]]+\]:)[^\n]*(?:\n|$)/
+// A line that starts a block: heading, container, definition, quote, list item or rule.
+const BLOCK_START =
+  / {0,3}(?:#|:::|\[[^\]\n]+\]:|>|[-+*][ \t]|\d{1,9}[.)][ \t]|(?:[-*_][ \t]*){3,}(?:\n|$))/
+
+// A non-blank line that does not start a block.
+const CONTINUATION = new RegExp(
+  `^(?![ \\t]*(?:\\n|$))(?!${BLOCK_START.source})[^\\n]*(?:\\n|$)`
+)
 
 const BLANK_LINES = /^(?:[ \t]*\n)+/
 
-const REFERENCE = /^\[\^([^\s[\]]+)\]/
+const REFERENCE = /^\[\^([^\s[\]]+)\](?!\()/
 
 const LABEL = /^[^\s[\]]+$/
 
@@ -25,6 +30,18 @@ const BACKLINK = '\u21A9\uFE0E'
 const numberFrom = (value: string | null | undefined) => {
   const number = Number.parseInt(value ?? '', 10)
   return Number.isNaN(number) ? null : number
+}
+
+const requireNumber = (node: {
+  attrs: Record<string, unknown>
+}) => {
+  const { number, label } = node.attrs
+  if (typeof number !== 'number') {
+    throw new Error(
+      `footnote [^${label}] has no number; render a document that went through parseMarkdown`
+    )
+  }
+  return number
 }
 
 const writeLabel = (label: unknown) => {
@@ -65,7 +82,7 @@ export const FootnoteReference = Node.create({
   },
 
   renderHTML({ node }) {
-    const { number } = node.attrs
+    const number = requireNumber(node)
     return [
       'sup',
       { class: 'footnote-ref' },
@@ -214,7 +231,7 @@ export const Footnote = Node.create({
 
   // ProseMirror's content hole must be the only child of its element.
   renderHTML({ node }) {
-    const { number } = node.attrs
+    const number = requireNumber(node)
     return [
       'li',
       { id: `fn-${number}` },

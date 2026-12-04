@@ -285,12 +285,51 @@ describe('unsupported Markdown', () => {
       /footnote \[\^1\] cannot be in a pull quote/
     ],
     [
+      'a reference in link text',
+      'See [the note [^a]](https://x.y) here.\n\n[^a]: Note.',
+      /footnote \[\^a\] cannot be in a link/
+    ],
+    [
+      'an empty definition',
+      'A[^a].\n\n[^a]:',
+      /footnote \[\^a\] is empty/
+    ],
+    [
+      'a block line after a note',
+      'A[^a].\n\n[^a]: Note.\n## Heading',
+      /footnotes must be the last block in the post: "## Heading"/
+    ],
+    [
+      'labels that differ only in case, defined twice',
+      'A[^a].\n\n[^a]: One.\n\n[^A]: Two.',
+      /footnote \[\^A\] is defined twice/
+    ],
+    [
+      'labels that differ only in case, referenced twice',
+      'A[^a] b[^A].\n\n[^a]: One.',
+      /footnote \[\^A\] is referenced more than once/
+    ],
+    [
       'a reference in a note',
       'A[^1].\n\n[^1]: See[^2].\n\n[^2]: Two.',
       /footnote \[\^2\] cannot be in a footnote/
     ]
   ])('throws on %s', (_case, markdown, message) => {
     expect(() => parseMarkdown(markdown)).toThrow(message)
+  })
+
+  it('matches references to definitions without regard to case', () => {
+    expect(() =>
+      parseMarkdown('A[^Note].\n\n[^note]: One.')
+    ).not.toThrow()
+  })
+
+  it('accepts a link reference definition after the notes', () => {
+    expect(() =>
+      parseMarkdown(
+        'A[^1] [x].\n\n[^1]: One.\n\n[x]: https://example.com/'
+      )
+    ).not.toThrow()
   })
 
   it('accepts reference-style links', () => {

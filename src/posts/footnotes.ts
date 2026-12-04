@@ -9,7 +9,8 @@ import {
 const NO_REFERENCES_IN: Record<string, string> = {
   figure: 'a figure caption',
   pullQuote: 'a pull quote',
-  footnote: 'a footnote'
+  footnote: 'a footnote',
+  link: 'a link'
 }
 
 const fail = (message: string): never => {
@@ -18,15 +19,20 @@ const fail = (message: string): never => {
 
 const name = (label: string) => `footnote [^${label}]`
 
+const fold = (label: string) => label.toLowerCase()
+
+const isLayout = (token: Token) =>
+  token.type === 'space' || token.type === 'def'
+
 const checkPlacement = (tokens: Token[]) => {
   const last = tokens.findLastIndex(
-    (token) => token.type !== 'space'
+    (token) => !isLayout(token)
   )
   tokens.forEach((token, index) => {
     if (token.type === 'footnotes' && index !== last) {
       const after = tokens
         .slice(index + 1)
-        .find((next) => next.type !== 'space')
+        .find((next) => !isLayout(next))
       fail(
         `footnotes must be the last block in the post: "${snippet(after?.raw)}"`
       )
@@ -60,17 +66,20 @@ export const assertFootnotes = (tokens: Token[]) => {
           `${name(label)} cannot be in ${NO_REFERENCES_IN[container]}`
         )
       }
-      if (referenced.has(label)) {
+      if (referenced.has(fold(label))) {
         fail(`${name(label)} is referenced more than once`)
       }
-      referenced.add(label)
+      referenced.add(fold(label))
     }
     if (token.type === 'footnote') {
       const label: string = token.label
-      if (defined.has(label)) {
+      if (defined.has(fold(label))) {
         fail(`${name(label)} is defined twice`)
       }
-      defined.add(label)
+      defined.add(fold(label))
+      if (String(token.text ?? '').trim() === '') {
+        fail(`${name(label)} is empty`)
+      }
       const [, second] = token.raw.trimEnd().split('\n')
       if (second !== undefined) {
         fail(
@@ -79,9 +88,10 @@ export const assertFootnotes = (tokens: Token[]) => {
       }
     }
     const inside =
-      token.type in NO_REFERENCES_IN
+      container ??
+      (token.type in NO_REFERENCES_IN
         ? token.type
-        : container
+        : undefined)
     for (const child of children(token)) walk(child, inside)
   }
   for (const token of tokens) walk(token)
@@ -102,7 +112,7 @@ const referenceOrder = (
   labels: string[] = []
 ) => {
   if (node.type === 'footnoteReference') {
-    labels.push(node.attrs?.label)
+    labels.push(fold(node.attrs?.label))
   }
   for (const child of node.content ?? []) {
     referenceOrder(child, labels)
