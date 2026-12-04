@@ -7,9 +7,9 @@ src/
   app/
     Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline themeScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
-    page.tsx            the front page: nameplate, then every post from getPosts as a lead story and entries, or an empty state; metadata via pageMetadata (see Front page)
+    page.tsx            the front page: every post from getPostSummaries, newest first, as title, date and summary, or an empty state; metadata via pageMetadata (see Front page)
     page.module.scss    its styles; an inline-size container named front (see Front page)
-    page.test.ts        renders the page with getPosts mocked: order, links, lang, images, empty state, metadata
+    page.test.ts        renders the page with getPostSummaries mocked: order, links, lang, entry order, no images, empty state, metadata
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
@@ -196,38 +196,23 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 
 ```html
 <main class="front">
-  <header class="nameplate">
-    <h1>{SITE_NAME}</h1>
-    <p>{SITE_DESCRIPTION}</p>
-  </header>
-  <ol class="index">                        <!-- only with posts -->
-    <li><article class="lead" lang>         <!-- the newest post -->
-      <img class="image" src alt width height fetchpriority="high">  <!-- only with an image; no loading -->
-      <div class="text">
-        <h2 class="headline"><a href="/<slug>">title</a></h2>
-        <p class="standfirst">…</p>        <!-- only with a standfirst -->
-        <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate in the post's lang -->
-      </div>
-    </article></li>
-    <li><article class="entry" lang>        <!-- every other post, newest first -->
-      <div class="text">…as above…</div>
-      <img class="image" src alt width height loading="lazy">     <!-- only with an image -->
+  <h1 class="visuallyHidden">{SITE_NAME}</h1>
+  <ol class="index">                        <!-- only with posts; newest first -->
+    <li><article class="entry" lang>
+      <h2 class="headline"><a href="/<slug>">title</a></h2>
+      <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate in the post's lang -->
+      <p class="summary">…</p>             <!-- only with a summary (getPostSummaries) -->
     </article></li>
   </ol>
   <p class="empty">No posts yet. Check back soon.</p>   <!-- only without posts -->
 </main>
 ```
 
-- The headline `next/link` is each entry's only link; images are not links and have no caption.
-- Image hook (#9): each `<article>` has at most one `<img>`, the post's lead image, with `width`/`height` from `getPosts`.
-- **Look:** `.front` is an inline-size container; widths use `cqi` against it. The nameplate and the lead image are `min($wide, 100cqi − 2 × $gutter)`, centred; the lead text, entries and empty state are `min($column, 100cqi − 2 × $gutter)`, centred. No transitions or animations.
-  - Nameplate: `SITE_NAME` in Niconne `clamp(3.5rem, 2rem + 8cqi, 7.5rem)`, centred, on a 3px `--ink` rule; then `SITE_DESCRIPTION` in the dateline type between `--rule` hairlines, 3px below the thick rule.
-  - Lead story: image uncropped (`height: auto`); headline Niconne `clamp(2.25rem, 1.4rem + 3.6cqi, 3.75rem)`; standfirst Caslon italic in `--ink-dim`; dateline.
-  - Entries: a `--rule` hairline above each, 1.75rem padding; the first entry is 3rem below the lead. Headline Niconne `clamp(1.75rem, 1.5rem + 1cqi, 2.25rem)`, standfirst Caslon italic 1.0625rem. An entry with an image is a two-column grid: text, then the image at `min(32%, 12rem)`, cropped to 3:2 with `aspect-ratio` and `object-fit: cover`.
-  - Headlines are Niconne 400, never italic, no letter-spacing; the link has no underline until hover, plus the `focus-outline` mixin.
-  - Empty state: Caslon italic 1.125rem in `--ink-dim`, centred.
+- The headline `next/link` is each entry's only link. The front page renders no images, so #9 has nothing to hook here.
+- There is no visible nameplate or description; the `h1` is visually hidden.
+- **Look:** `.front` is an inline-size container; widths use `cqi` against it. The list and the empty state are `min($column, 100cqi − 2 × $gutter)`, centred, one column. Entries have 1.75rem block padding and a `--rule` hairline between them. Headline Niconne 400 `clamp(1.875rem, 1.5rem + 1.4cqi, 2.5rem)`, never italic, no letter-spacing, no underline until hover, plus the `focus-outline` mixin; date in the `dateline` mixin; summary Caslon `clamp(1rem, 0.95rem + 0.3cqi, 1.125rem)` in `--ink-dim`. Empty state: Caslon italic 1.125rem in `--ink-dim`, centred. No transitions or animations.
 - The page never uses the `post` class: `post.scss` is global and every rule in it is under `.post`.
-- `getPosts` includes drafts only under `next dev`, so a production build without published posts shows the empty state.
+- Drafts are listed only under `next dev`, so a production build without published posts shows the empty state.
 
 ### Custom block syntax and HTML hooks
 

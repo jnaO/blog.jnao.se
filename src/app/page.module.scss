@@ -4,69 +4,48 @@
 
 .front {
   container: front / inline-size;
-  --column: min(
-    #{measures.$column},
-    100cqi - 2 * #{measures.$gutter}
-  );
-  --wide: min(
-    #{measures.$wide},
-    100cqi - 2 * #{measures.$gutter}
-  );
-  padding-block-end: 6rem;
+  padding-block: clamp(1.5rem, 5cqi, 3.5rem) 6rem;
   overflow-wrap: break-word;
 }
 
-.nameplate,
-.lead .image {
-  width: var(--wide);
-  margin-inline: auto;
-}
-
-.lead .text,
-.entry,
+.index,
 .empty {
-  width: var(--column);
+  width: min(
+    #{measures.$column},
+    100cqi - 2 * #{measures.$gutter}
+  );
   margin-inline: auto;
-}
-
-.nameplate {
-  padding-block-start: clamp(2rem, 6cqi, 4rem);
-  text-align: center;
-
-  h1 {
-    margin: 0;
-    padding-block-end: 0.15em;
-    border-block-end: 3px solid var(--ink);
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(3.5rem, 2rem + 8cqi, 7.5rem);
-    line-height: 1.1;
-  }
-
-  p {
-    margin: 3px 0 0;
-    padding-block: 0.6em;
-    border-block: 1px solid var(--rule);
-    @include dateline.dateline;
-  }
 }
 
 .index {
-  margin: 0;
+  margin-block: 0;
   padding: 0;
   list-style: none;
 }
 
-.image {
-  display: block;
-  width: 100%;
-  height: auto;
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.entry {
+  padding-block: 1.75rem;
+}
+
+.index > li + li .entry {
+  border-block-start: 1px solid var(--rule);
 }
 
 .headline {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
+  font-size: clamp(1.875rem, 1.5rem + 1.4cqi, 2.5rem);
+  line-height: 1.1;
   text-wrap: balance;
 
   a {
@@ -83,74 +62,18 @@
   }
 }
 
-.standfirst {
-  margin: 0.5em 0 0;
-  font-style: italic;
-  color: var(--ink-dim);
-  text-wrap: pretty;
-}
-
 .dateline {
   display: block;
+  margin-block-start: 0.6rem;
   @include dateline.dateline;
 }
 
-.lead {
-  margin-block-start: clamp(2rem, 5cqi, 3rem);
-
-  .text {
-    margin-block-start: 1.5rem;
-  }
-
-  .headline {
-    font-size: clamp(2.25rem, 1.4rem + 3.6cqi, 3.75rem);
-    line-height: 1.05;
-  }
-
-  .standfirst {
-    font-size: clamp(1.125rem, 1rem + 0.6cqi, 1.375rem);
-    line-height: 1.4;
-  }
-
-  .dateline {
-    margin-block-start: 1.25rem;
-  }
-}
-
-.entry {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-  padding-block: 1.75rem;
-  border-block-start: 1px solid var(--rule);
-
-  &:has(> .image) {
-    grid-template-columns: minmax(0, 1fr) min(32%, 12rem);
-  }
-
-  .headline {
-    font-size: clamp(1.75rem, 1.5rem + 1cqi, 2.25rem);
-    line-height: 1.1;
-  }
-
-  .standfirst {
-    font-size: 1.0625rem;
-    line-height: 1.45;
-  }
-
-  .dateline {
-    margin-block-start: 0.85rem;
-  }
-
-  .image {
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-  }
-}
-
-.index > li:nth-child(2) .entry {
-  margin-block-start: 3rem;
+.summary {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1rem, 0.95rem + 0.3cqi, 1.125rem);
+  line-height: 1.55;
+  color: var(--ink-dim);
+  text-wrap: pretty;
 }
 
 .empty {

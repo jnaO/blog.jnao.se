@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { SITE_DESCRIPTION, SITE_NAME } from '@/constants'
 import { formatPostDate } from '@/posts/date'
-import { getPosts } from '@/posts/loader'
-import type { PostMeta } from '@/posts/postFile'
+import {
+  getPostSummaries,
+  type PostSummary
+} from '@/posts/loader'
 import styles from './page.module.scss'
 import { pageMetadata } from './pageMetadata'
 
@@ -12,67 +14,35 @@ export const metadata = pageMetadata({
   description: SITE_DESCRIPTION
 })
 
-function Story({
-  meta,
-  lead
-}: {
-  meta: PostMeta
-  lead: boolean
-}) {
-  const { image } = meta
-  const picture = image && (
-    // biome-ignore lint/performance/noImgElement: plain <img> like the post page's lead image in src/app/[slug]/page.tsx
-    <img
-      className={styles.image}
-      src={image.src}
-      alt={image.alt}
-      width={image.width}
-      height={image.height}
-      {...(lead
-        ? { fetchPriority: 'high' as const }
-        : { loading: 'lazy' as const })}
-    />
-  )
+function Entry({ meta, summary }: PostSummary) {
   return (
-    <article
-      className={lead ? styles.lead : styles.entry}
-      lang={meta.lang}
-    >
-      {lead && picture}
-      <div className={styles.text}>
-        <h2 className={styles.headline}>
-          <Link href={`/${meta.slug}`}>{meta.title}</Link>
-        </h2>
-        {meta.standfirst && (
-          <p className={styles.standfirst}>
-            {meta.standfirst}
-          </p>
-        )}
-        <time
-          className={styles.dateline}
-          dateTime={meta.date}
-        >
-          {formatPostDate(meta.date, meta.lang)}
-        </time>
-      </div>
-      {!lead && picture}
+    <article className={styles.entry} lang={meta.lang}>
+      <h2 className={styles.headline}>
+        <Link href={`/${meta.slug}`}>{meta.title}</Link>
+      </h2>
+      <time
+        className={styles.dateline}
+        dateTime={meta.date}
+      >
+        {formatPostDate(meta.date, meta.lang)}
+      </time>
+      {summary && (
+        <p className={styles.summary}>{summary}</p>
+      )}
     </article>
   )
 }
 
 export default async function Home() {
-  const posts = await getPosts()
+  const posts = await getPostSummaries()
   return (
     <main className={styles.front}>
-      <header className={styles.nameplate}>
-        <h1>{SITE_NAME}</h1>
-        <p>{SITE_DESCRIPTION}</p>
-      </header>
+      <h1 className={styles.visuallyHidden}>{SITE_NAME}</h1>
       {posts.length > 0 ? (
         <ol className={styles.index}>
-          {posts.map((meta, i) => (
-            <li key={meta.slug}>
-              <Story meta={meta} lead={i === 0} />
+          {posts.map((post) => (
+            <li key={post.meta.slug}>
+              <Entry {...post} />
             </li>
           ))}
         </ol>

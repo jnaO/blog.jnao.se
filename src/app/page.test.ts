@@ -7,26 +7,35 @@ import {
   vi
 } from 'vitest'
 import { SITE_DESCRIPTION, SITE_NAME } from '@/constants'
-import { getPosts } from '@/posts/loader'
+import {
+  getPostSummaries,
+  type PostSummary
+} from '@/posts/loader'
 import type { PostMeta } from '@/posts/postFile'
 import Home, { metadata } from './page'
 
-vi.mock('@/posts/loader', () => ({ getPosts: vi.fn() }))
+vi.mock('@/posts/loader', () => ({
+  getPostSummaries: vi.fn()
+}))
 
 const post = (
   slug: string,
-  extra: Partial<PostMeta> = {}
-): PostMeta => ({
-  slug,
-  title: `Title ${slug}`,
-  date: '2026-03-04',
-  lang: 'en',
-  draft: false,
-  ...extra
+  extra: Partial<PostMeta> = {},
+  summary?: string
+): PostSummary => ({
+  meta: {
+    slug,
+    title: `Title ${slug}`,
+    date: '2026-03-04',
+    lang: 'en',
+    draft: false,
+    ...extra
+  },
+  summary
 })
 
-const render = async (posts: PostMeta[]) => {
-  vi.mocked(getPosts).mockResolvedValue(posts)
+const render = async (posts: PostSummary[]) => {
+  vi.mocked(getPostSummaries).mockResolvedValue(posts)
   const html = renderToStaticMarkup(await Home())
   return {
     html,
@@ -42,17 +51,16 @@ const render = async (posts: PostMeta[]) => {
 }
 
 beforeEach(() => {
-  vi.mocked(getPosts).mockReset()
+  vi.mocked(getPostSummaries).mockReset()
 })
 
 describe('front page', () => {
-  it('shows the nameplate as the only h1', async () => {
+  it('has one h1, the site name, and no visible description', async () => {
     const page = await render([post('a')])
     expect(page.count(/<h1\b/g)).toBe(1)
-    expect(page.html).toMatch(
-      new RegExp(`<h1[^>]*>${SITE_NAME}</h1>`)
-    )
-    expect(page.html).toContain(SITE_DESCRIPTION)
+    const h1 = page.html.match(/<h1\b[^>]*>(.*?)<\/h1>/)
+    expect(h1?.[1]).toBe(SITE_NAME)
+    expect(page.html).not.toContain(SITE_DESCRIPTION)
   })
 
   it('shows the empty state without posts', async () => {
@@ -69,23 +77,23 @@ describe('front page', () => {
     expect(page.html).not.toContain('No posts yet')
   })
 
-  it('lists every post in order inside one ol, each with an h2 link', async () => {
-    const page = await render([
-      post('newest'),
-      post('middle'),
-      post('oldest')
-    ])
+  it('lists every post in order, each with one h2 link', async () => {
+    const slugs = ['newest', 'middle', 'oldest']
+    const page = await render(
+      slugs.map((slug) => post(slug))
+    )
     expect(page.count(/<ol\b/g)).toBe(1)
     expect(page.count(/<li\b/g)).toBe(3)
     const articles = page.articles()
     expect(articles).toHaveLength(3)
     articles.forEach((article, i) => {
-      const slug = ['newest', 'middle', 'oldest'][i]
-      expect(article).toMatch(
-        new RegExp(
-          `<h2[^>]*><a href="/${slug}"[^>]*>Title ${slug}</a></h2>`
-        )
+      const heading = article.match(
+        /<h2\b[^>]*><a href="([^"]*)"[^>]*>([^<]*)<\/a><\/h2>/
       )
+      expect(heading?.slice(1)).toEqual([
+        `/${slugs[i]}`,
+        `Title ${slugs[i]}`
+      ])
       expect(article.match(/<a\b/g)).toHaveLength(1)
     })
   })
@@ -95,72 +103,50 @@ describe('front page', () => {
       post('a'),
       post('b', { lang: 'sv' })
     ])
-    const [lead, entry] = page.articles()
-    expect(lead).toMatch(/^<article[^>]* lang="en"/)
-    expect(entry).toMatch(/^<article[^>]* lang="sv"/)
+    const [first, second] = page.articles()
+    expect(first).toMatch(/^<article[^>]* lang="en"/)
+    expect(second).toMatch(/^<article[^>]* lang="sv"/)
   })
 
-  it('renders the standfirst only when set', async () => {
+  it('shows the title, then the date, then the summary', async () => {
     const page = await render([
-      post('a', { standfirst: 'Lead standfirst' }),
-      post('b')
+      post(
+        'a',
+        { date: '2026-03-04', lang: 'sv' },
+        'Sammanfattning.'
+      )
     ])
-    const [lead, entry] = page.articles()
-    expect(lead).toMatch(/<p[^>]*>Lead standfirst<\/p>/)
-    expect(entry).not.toContain('<p')
-  })
-
-  it('renders a dateline in the post language', async () => {
-    const page = await render([
-      post('a', { date: '2026-03-04', lang: 'sv' })
-    ])
-    expect(page.articles()[0]).toMatch(
-      /<time[^>]* dateTime="2026-03-04"[^>]*>4 mars 2026<\/time>/
+    const [article] = page.articles()
+    const order = ['<h2', '<time', 'Sammanfattning.'].map(
+      (part) => article.indexOf(part)
+    )
+    expect(order.every((at) => at >= 0)).toBe(true)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(article).toContain('dateTime="2026-03-04"')
+    expect(article).toContain('>4 mars 2026</time>')
+    expect(article).toMatch(
+      /<p\b[^>]*>Sammanfattning\.<\/p>/
     )
   })
 
-  it('loads the lead image eagerly with high priority and sized', async () => {
-    const page = await render([
-      post('a', {
-        image: {
-          src: '/images/a/lead.jpg',
-          alt: 'Lead alt',
-          caption: 'Not shown',
-          width: 1600,
-          height: 900
-        }
-      })
-    ])
-    const [lead] = page.articles()
-    const img = lead.match(/<img\b[^>]*>/)?.[0]
-    expect(img).toContain('src="/images/a/lead.jpg"')
-    expect(img).toContain('alt="Lead alt"')
-    expect(img).toContain('width="1600"')
-    expect(img).toContain('height="900"')
-    expect(img).toContain('fetchPriority="high"')
-    expect(img).not.toContain('loading=')
-    expect(lead).not.toContain('Not shown')
+  it('has no summary paragraph without a summary', async () => {
+    const page = await render([post('a')])
+    expect(page.articles()[0]).not.toContain('<p')
   })
 
-  it('lazy-loads entry images, sized', async () => {
+  it('shows no images', async () => {
     const image = {
-      src: '/images/b/thumb.jpg',
-      alt: 'Thumb alt',
-      width: 600,
-      height: 800
+      src: '/images/a/lead.jpg',
+      alt: 'Alt',
+      width: 10,
+      height: 10
     }
     const page = await render([
-      post('a'),
+      post('a', { image }),
       post('b', { image })
     ])
-    const [lead, entry] = page.articles()
-    expect(lead).not.toContain('<img')
-    const img = entry.match(/<img\b[^>]*>/)?.[0]
-    expect(img).toContain('src="/images/b/thumb.jpg"')
-    expect(img).toContain('width="600"')
-    expect(img).toContain('height="800"')
-    expect(img).toContain('loading="lazy"')
-    expect(img).not.toContain('fetchPriority')
+    expect(page.html).not.toContain('<img')
+    expect(page.html).not.toContain('/images/a/lead.jpg')
   })
 
   it('exports website metadata for /', () => {
