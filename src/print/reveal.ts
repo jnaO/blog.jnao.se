@@ -3,7 +3,7 @@
 
 // A full fade, 0 → 1 or 1 → 0. Equals --fade-duration in
 // src/app/globals.scss.
-export const FADE_MS = 300
+export const FADE_MS = 150
 
 export type RevealState = {
   // A mouse pointer is over the image.

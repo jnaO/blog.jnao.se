@@ -31,7 +31,7 @@ $tokens:
 
   // The print reveal and the masthead toggles. Equal to FADE_MS and
   // easeInOut in src/print/reveal.ts.
-  --fade-duration: 300ms;
+  --fade-duration: 150ms;
   --ease-in-out: cubic-bezier(0.333, 0, 0.667, 1);
 }
 

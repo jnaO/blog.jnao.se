@@ -30,7 +30,7 @@ src/
     shareImage.test.ts
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates (canonical and the feed's FEED_ALTERNATES types) and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image is the page's image, else SHARE_IMAGE (a root opengraph-image file does not reach segments that set their own openGraph); type 'article' adds publishedTime
     pageMetadata.test.ts
-    globals.scss        theme tokens (see Theme), --fade-duration (300ms) and --ease-in-out (cubic-bezier(0.333, 0, 0.667, 1)), equal to FADE_MS and easeInOut in print/reveal.ts and used by the masthead toggles, font stacks, box-sizing reset, body paper/ink/serif
+    globals.scss        theme tokens (see Theme), --fade-duration (150ms) and --ease-in-out (cubic-bezier(0.333, 0, 0.667, 1)), equal to FADE_MS and easeInOut in print/reveal.ts and used by the masthead toggles, font stacks, box-sizing reset, body paper/ink/serif
   chrome/
     Masthead.tsx        the sticky bar at the top of every page (see Chrome); server component, its <header> is ChromeBar
     HomeLink.tsx        client component: the SITE_NAME link to /, with aria-current="page" on /
@@ -85,7 +85,7 @@ src/
     PrintedImage.tsx    'use client'; PrintedImage({ src, alt, width?, height?, loading?, fetchPriority?, printIn? }): a <button aria-pressed> around NewspaperImage (settings.json, style display: block, fade from the reveal), disabled while print is off; see Post page and Print switch
     PrintedImage.module.scss  the button: block, full width, unstyled, pointer cursor, focus-outline mixin with outline-offset -2px; hides the canvas under html[data-print="off"]
     PrintedImage.test.ts  the button's name, state and markup
-    reveal.ts           nextReveal(state, 'enter' | 'leave' | 'toggle'), revealTarget(state), stepFade(current, target, elapsedMs), initialReveal, FADE_MS (300), easeInOut(p) (3p² − 2p³): the pure reveal rules
+    reveal.ts           nextReveal(state, 'enter' | 'leave' | 'toggle'), revealTarget(state), stepFade(current, target, elapsedMs), initialReveal, FADE_MS (150), easeInOut(p) (3p² − 2p³): the pure reveal rules
     reveal.test.ts
     printChoice.ts      PRINT_KEY, PrintChoice ('on' | 'off'), parsePrintChoice, readPrintChoice, storePrintChoice, applyPrintChoice, printScript (see Print switch)
     printChoice.test.ts runs printScript against a fake document and checks it matches applyPrintChoice
