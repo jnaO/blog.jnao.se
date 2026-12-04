@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { formatPostDate } from '@/posts/date'
 import { getPostSlugs } from '@/posts/loader'
 import { renderPostBody } from '@/posts/render'
+import { pageMetadata } from '../pageMetadata'
 import { loadPost } from './loadPost'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -23,7 +24,14 @@ export async function generateMetadata({
   params
 }: Props): Promise<Metadata> {
   const { meta } = await loadPostOr404((await params).slug)
-  return { title: meta.title, description: meta.standfirst }
+  return pageMetadata({
+    path: `/${meta.slug}`,
+    title: meta.title,
+    description: meta.standfirst,
+    image: meta.image,
+    type: 'article',
+    publishedTime: meta.date
+  })
 }
 
 export default async function PostPage({ params }: Props) {

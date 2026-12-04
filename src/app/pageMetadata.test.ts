@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { SITE_NAME } from '@/constants'
+import { pageMetadata } from './pageMetadata'
+
+const image = {
+  src: '/images/a-post/photo.jpg',
+  alt: 'A photo',
+  width: 1200,
+  height: 800
+}
+
+describe('pageMetadata', () => {
+  it('sets the canonical path and a complete website openGraph', () => {
+    expect(
+      pageMetadata({
+        path: '/about',
+        title: 'About',
+        description: 'Who writes here',
+        image
+      })
+    ).toStrictEqual({
+      title: 'About',
+      description: 'Who writes here',
+      alternates: { canonical: '/about' },
+      openGraph: {
+        type: 'website',
+        url: '/about',
+        title: 'About',
+        description: 'Who writes here',
+        siteName: SITE_NAME,
+        images: [
+          {
+            url: '/images/a-post/photo.jpg',
+            alt: 'A photo',
+            width: 1200,
+            height: 800
+          }
+        ]
+      }
+    })
+  })
+
+  it('omits the description and images when neither is given', () => {
+    expect(
+      pageMetadata({ path: '/bare', title: 'Bare' })
+    ).toStrictEqual({
+      title: 'Bare',
+      alternates: { canonical: '/bare' },
+      openGraph: {
+        type: 'website',
+        url: '/bare',
+        title: 'Bare',
+        siteName: SITE_NAME
+      }
+    })
+  })
+
+  it('omits width and height from an image that has none', () => {
+    const { openGraph } = pageMetadata({
+      path: '/p',
+      title: 'P',
+      image: { src: '/i.jpg', alt: 'I' }
+    })
+    expect(openGraph?.images).toStrictEqual([
+      { url: '/i.jpg', alt: 'I' }
+    ])
+  })
+
+  it('writes an article with its published time', () => {
+    const { openGraph } = pageMetadata({
+      path: '/a-post',
+      title: 'A post',
+      type: 'article',
+      publishedTime: '2026-12-04'
+    })
+    expect(openGraph).toStrictEqual({
+      type: 'article',
+      url: '/a-post',
+      title: 'A post',
+      siteName: SITE_NAME,
+      publishedTime: '2026-12-04'
+    })
+  })
+})

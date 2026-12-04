@@ -10,7 +10,9 @@ src/
     (site)/page.tsx     placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
     [slug]/layout.tsx   root layout for posts: Document with the post's lang, or DEFAULT_LANG when the slug has no post
     [slug]/loadPost.ts  loadPost: getPost wrapped in React cache, shared by the post layout and page
-    [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata (title, description = standfirst), article markup (see Post page below)
+    [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
+    pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
+    pageMetadata.test.ts
     globals.scss        box-sizing reset, body margin 0
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
