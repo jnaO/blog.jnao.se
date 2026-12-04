@@ -1,0 +1,28 @@
+@use "../styles/link";
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: none;
+  color: var(--ink-dim);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  @include link.focus-outline;
+}
+
+// Pressed while <html> has no data-print, which printScript
+// (src/print/printChoice.ts) sets for a stored off.
+:global(html:not([data-print])) .switch {
+  background: var(--code-bg);
+  color: var(--ink);
+}

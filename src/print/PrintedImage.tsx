@@ -6,9 +6,14 @@ import {
   useEffect,
   useReducer,
   useRef,
-  useState
+  useState,
+  useSyncExternalStore
 } from 'react'
 import styles from './PrintedImage.module.scss'
+import {
+  getPrintServerSnapshot,
+  printStore
+} from './printStore'
 import {
   initialReveal,
   nextReveal,
@@ -33,13 +38,19 @@ const isMouse = (event: PointerEvent) =>
   event.pointerType === 'mouse'
 
 // A print that shows its clean photo while a mouse is over it, and
-// keeps it clean while pressed (see reveal.ts).
+// keeps it clean while pressed (see reveal.ts). Disabled while print
+// is off (printStore.ts).
 export function PrintedImage(props: PrintedImageProps) {
   const [state, dispatch] = useReducer(
     nextReveal,
     initialReveal
   )
   const target = revealTarget(state)
+  const print = useSyncExternalStore(
+    printStore.subscribe,
+    printStore.getSnapshot,
+    getPrintServerSnapshot
+  )
   const [fade, setFade] = useState(0)
   const current = useRef(0)
 
@@ -64,6 +75,7 @@ export function PrintedImage(props: PrintedImageProps) {
     <button
       type="button"
       className={styles.button}
+      disabled={print === 'off'}
       aria-pressed={state.kept}
       aria-label={
         props.alt

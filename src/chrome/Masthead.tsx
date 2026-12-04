@@ -2,6 +2,7 @@ import { AUTHOR_URL, FEED_PATH } from '@/constants'
 import { ChromeBar } from './ChromeBar'
 import { HomeLink } from './HomeLink'
 import styles from './Masthead.module.scss'
+import { PrintSwitch } from './PrintSwitch'
 import { ThemeSwitch } from './ThemeSwitch'
 
 function FeedIcon() {
@@ -27,6 +28,7 @@ export function Masthead() {
       <div className={styles.end}>
         <div className={styles.controls}>
           <ThemeSwitch />
+          <PrintSwitch />
         </div>
         <a href={AUTHOR_URL} className={styles.link}>
           jnao.se

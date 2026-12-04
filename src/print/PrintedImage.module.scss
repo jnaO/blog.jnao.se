@@ -17,3 +17,12 @@
     outline-offset: -2px;
   }
 }
+
+// printScript (printChoice.ts) sets data-print="off" for a stored off.
+:global(html[data-print="off"]) .button {
+  cursor: auto;
+
+  canvas {
+    display: none;
+  }
+}
