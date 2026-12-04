@@ -73,6 +73,7 @@ export function ChromeBar({
     // position while the page scrolls.
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return
+      if (event.buttons !== 0) return
       if (
         event.screenX === lastX &&
         event.screenY === lastY
