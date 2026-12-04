@@ -28,6 +28,11 @@ $tokens:
   // The masthead bar's height (src/chrome/Masthead.module.scss).
   --chrome-height: 2.5rem;
   scroll-padding-top: var(--chrome-height);
+
+  // The print reveal and the masthead toggles. Equal to FADE_MS and
+  // easeInOut in src/print/reveal.ts.
+  --fade-duration: 150ms;
+  --ease-in-out: cubic-bezier(0.333, 0, 0.667, 1);
 }
 
 // <html data-theme> is set by themeScript and ThemeSwitch

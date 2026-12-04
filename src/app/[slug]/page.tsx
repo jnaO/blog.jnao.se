@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { formatPostDate } from '@/posts/date'
 import { getPost, getPostSlugs } from '@/posts/loader'
+import { PostFigure } from '@/posts/PostFigure'
 import { renderPostBody } from '@/posts/render'
 import { pageMetadata } from '../pageMetadata'
 import '@/styles/post.scss'
@@ -51,19 +52,16 @@ export default async function PostPage({ params }: Props) {
           </time>
         </header>
         {image && (
-          <figure className="figure lead" data-size="wide">
-            {/* biome-ignore lint/performance/noImgElement: same <img> markup as the Figure node's renderHTML in src/posts/nodes/figure.ts */}
-            <img
-              src={image.src}
-              alt={image.alt}
-              width={image.width}
-              height={image.height}
-              fetchPriority="high"
-            />
-            {image.caption && (
-              <figcaption>{image.caption}</figcaption>
-            )}
-          </figure>
+          <PostFigure
+            lead
+            printIn
+            src={image.src}
+            alt={image.alt}
+            width={image.width}
+            height={image.height}
+            fetchPriority="high"
+            caption={image.caption}
+          />
         )}
         <div className="post-body">
           {renderPostBody(doc)}

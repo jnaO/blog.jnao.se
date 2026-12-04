@@ -1,0 +1,23 @@
+@use "../styles/link";
+
+.button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  @include link.focus-ring-inset;
+}
+
+// printScript (printChoice.ts) sets data-print="off" for a stored off.
+:global(html[data-print="off"]) .button {
+  cursor: auto;
+
+  canvas {
+    display: none;
+  }
+}

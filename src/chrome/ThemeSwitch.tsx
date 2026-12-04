@@ -6,15 +6,19 @@ import {
   useLayoutEffect,
   useSyncExternalStore
 } from 'react'
+import { createChoiceStore } from '@/lib/choiceStore'
 import {
   applyThemeChoice,
+  readThemeChoice,
+  storeThemeChoice,
   THEME_KEY,
   type ThemeChoice
 } from '@/theme/themeChoice'
-import { createThemeStore } from '@/theme/themeStore'
 import styles from './ThemeSwitch.module.scss'
 
-const store = createThemeStore({
+const store = createChoiceStore<ThemeChoice>({
+  read: () => readThemeChoice(),
+  write: (choice) => storeThemeChoice(choice),
   apply: (choice) => applyThemeChoice(choice)
 })
 

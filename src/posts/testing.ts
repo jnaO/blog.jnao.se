@@ -25,3 +25,22 @@ export const link = (href: string) => ({
 
 export const renderHtml = (json: JSONContent) =>
   renderToStaticMarkup(renderPostBody(json))
+
+// The attributes of the first <tag> in html: names lower-cased,
+// values as written.
+export const attributes = (html: string, tag: string) => {
+  const open = new RegExp(`<${tag}(\\s[^>]*)?/?>`).exec(
+    html
+  )
+  if (!open) throw new Error(`No <${tag}> in ${html}`)
+  return Object.fromEntries(
+    [
+      ...(open[1] ?? '').matchAll(
+        /([\w-]+)(?:="([^"]*)")?/g
+      )
+    ].map(([, name, value]) => [
+      name.toLowerCase(),
+      value ?? ''
+    ])
+  )
+}

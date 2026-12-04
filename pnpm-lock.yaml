@@ -190,6 +190,9 @@ importers:
       marked:
         specifier: ^17.0.6
         version: 17.0.6
+      newspaper-image:
+        specifier: ^1.0.0
+        version: 1.0.0(react@19.3.1)
       next:
         specifier: 16.5.0
         version: 16.5.0(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2)
@@ -1279,6 +1282,14 @@ packages:
     cpu: [x64, arm64]
     os: [win32]
 
+  newspaper-image@1.0.0:
+    resolution: {integrity: sha512-XYdyuMvZd8lo7lJM7wbUCnM5XfQIcpybhAnBp6b2l5tQbA/mS9uwjY8VVKq9QSeIkAqFqsVHSRy3+0S+1TOVLQ==}
+    peerDependencies:
+      react: '>=19'
+    peerDependenciesMeta:
+      react:
+        optional: true
+
   next@16.5.0:
     resolution: {integrity: sha512-L3GsRCRxyxzQS7TSkr/rHY65hUg7v/GdHEhyHuXJ0SSFkCTbL492gk2OUUVZc6+2hIUIdn6WTaFuTH+LogRFNw==}
     engines: {node: '>=20.9.0'}
@@ -2259,6 +2270,10 @@ snapshots:
 
   napi-windows-process-start-time@0.1.0:
     optional: true
+
+  newspaper-image@1.0.0(react@19.3.1):
+    optionalDependencies:
+      react: 19.3.1
 
   next@16.5.0(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2):
     dependencies:

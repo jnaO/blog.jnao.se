@@ -5,6 +5,7 @@ import {
   serializeMarkdown
 } from '../markdown'
 import {
+  attributes,
   doc,
   link,
   paragraph,
@@ -163,35 +164,49 @@ describe('figure', () => {
     ).toBe(`:::figure\n![A photo](${SRC})\n:::`)
   })
 
-  it('renders figure.figure[data-size][data-float] > img + figcaption', () => {
-    expect(
-      renderHtml(
-        doc(
-          figure(
-            {
-              size: 'wide',
-              float: 'right',
-              width: 1600,
-              height: 1067
-            },
-            text('A '),
-            text('caption', [{ type: 'italic' }])
-          )
+  it('renders figure.figure[data-size][data-float] around the print, then the figcaption', () => {
+    const html = renderHtml(
+      doc(
+        figure(
+          {
+            size: 'wide',
+            float: 'right',
+            width: 1600,
+            height: 1067
+          },
+          text('A '),
+          text('caption', [{ type: 'italic' }])
         )
       )
-    ).toBe(
-      '<figure class="figure" data-size="wide" data-float="right">' +
-        `<img src="${SRC}" alt="A photo" width="1600" height="1067" loading="lazy"/>` +
-        '<figcaption>A <em>caption</em></figcaption></figure>'
+    )
+    expect(html).toMatch(
+      /^<figure class="figure" data-size="wide" data-float="right">/
+    )
+    expect(attributes(html, 'img')).toMatchObject({
+      src: SRC,
+      alt: 'A photo',
+      width: '1600',
+      height: '1067',
+      loading: 'lazy'
+    })
+    expect(attributes(html, 'canvas')).toMatchObject({
+      'aria-hidden': 'true'
+    })
+    expect(html).toMatch(
+      /<\/canvas>.*<figcaption>A <em>caption<\/em><\/figcaption><\/figure>$/
     )
   })
 
   it('renders no figcaption and no size attrs without a caption or measurement', () => {
-    expect(renderHtml(doc(figure()))).toBe(
-      '<figure class="figure" data-size="column" data-float="none">' +
-        `<img src="${SRC}" alt="A photo" loading="lazy"/>` +
-        '</figure>'
+    const html = renderHtml(doc(figure()))
+    expect(html).toMatch(
+      /^<figure class="figure" data-size="column" data-float="none">/
     )
+    const img = attributes(html, 'img')
+    expect(img).toMatchObject({ src: SRC, loading: 'lazy' })
+    expect(img).not.toHaveProperty('width')
+    expect(img).not.toHaveProperty('height')
+    expect(html).not.toContain('<figcaption')
   })
 
   it.each([

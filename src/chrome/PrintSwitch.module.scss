@@ -1,0 +1,11 @@
+@use "../styles/toggle";
+
+.switch {
+  @include toggle.toggle-button;
+}
+
+// Pressed while <html> has no data-print, which printScript
+// (src/print/printChoice.ts) sets for a stored off.
+:global(html:not([data-print])) .switch {
+  @include toggle.toggle-pressed;
+}

@@ -1,0 +1,102 @@
+'use client'
+
+import { NewspaperImage } from 'newspaper-image'
+import {
+  type PointerEvent,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
+import styles from './PrintedImage.module.scss'
+import {
+  getPrintServerSnapshot,
+  printStore
+} from './printStore'
+import {
+  easeInOut,
+  initialReveal,
+  nextReveal,
+  revealTarget,
+  stepFade
+} from './reveal'
+import settings from './settings.json'
+
+export type PrintedImageProps = {
+  src: string
+  alt: string
+  width?: number
+  height?: number
+  loading?: 'lazy' | 'eager'
+  fetchPriority?: 'high' | 'low' | 'auto'
+  printIn?: boolean
+}
+
+const BLOCK = { display: 'block' } as const
+
+const isMouse = (event: PointerEvent) =>
+  event.pointerType === 'mouse'
+
+// A print that shows its clean photo while a mouse is over it, and
+// keeps it clean while pressed (see reveal.ts). Disabled while print
+// is off (printStore.ts).
+export function PrintedImage(props: PrintedImageProps) {
+  const [state, dispatch] = useReducer(
+    nextReveal,
+    initialReveal
+  )
+  const target = revealTarget(state)
+  const print = useSyncExternalStore(
+    printStore.subscribe,
+    printStore.getSnapshot,
+    getPrintServerSnapshot
+  )
+  const [progress, setProgress] = useState(0)
+  const current = useRef(0)
+
+  useEffect(() => {
+    if (current.current === target) return
+    let last = performance.now()
+    let frame = requestAnimationFrame(function step(now) {
+      current.current = stepFade(
+        current.current,
+        target,
+        now - last
+      )
+      last = now
+      setProgress(current.current)
+      if (current.current !== target)
+        frame = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [target])
+
+  return (
+    <button
+      type="button"
+      className={styles.button}
+      disabled={print === 'off'}
+      aria-pressed={state.kept}
+      aria-label={
+        props.alt
+          ? `Show without print: ${props.alt}`
+          : 'Show without print'
+      }
+      onPointerEnter={(event) => {
+        if (isMouse(event)) dispatch('enter')
+      }}
+      onPointerLeave={(event) => {
+        if (isMouse(event)) dispatch('leave')
+      }}
+      onClick={() => dispatch('toggle')}
+    >
+      <NewspaperImage
+        {...props}
+        settings={settings}
+        style={BLOCK}
+        fade={easeInOut(progress)}
+      />
+    </button>
+  )
+}

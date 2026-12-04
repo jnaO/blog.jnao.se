@@ -5,7 +5,9 @@ Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: the f
 ```
 src/
   app/
-    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline themeScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
+    Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline headScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
+    headScript.ts       headScript: themeScript and printScript joined with `;`, the one inline <head> script in Document (see Theme and Print switch)
+    headScript.test.ts  runs it against a fake document: both attributes set
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
     page.tsx            the front page: every post from getPostSummaries, newest first, as title, date and summary, or an empty state; metadata via pageMetadata (see Front page)
     page.module.scss    its styles; an inline-size container named front (see Front page)
@@ -28,7 +30,7 @@ src/
     shareImage.test.ts
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates (canonical and the feed's FEED_ALTERNATES types) and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image is the page's image, else SHARE_IMAGE (a root opengraph-image file does not reach segments that set their own openGraph); type 'article' adds publishedTime
     pageMetadata.test.ts
-    globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
+    globals.scss        theme tokens (see Theme), --fade-duration (150ms) and --ease-in-out (cubic-bezier(0.333, 0, 0.667, 1)), equal to FADE_MS and easeInOut in print/reveal.ts and used by the masthead toggles, font stacks, box-sizing reset, body paper/ink/serif
   chrome/
     Masthead.tsx        the sticky bar at the top of every page (see Chrome); server component, its <header> is ChromeBar
     HomeLink.tsx        client component: the SITE_NAME link to /, with aria-current="page" on /
@@ -37,12 +39,17 @@ src/
     Masthead.module.scss  its styles; height var(--chrome-height)
     ThemeSwitch.tsx     'use client'; the light / auto / dark switch in the controls group (see Theme)
     ThemeSwitch.module.scss  its styles; the pressed segment follows html[data-theme]
+    PrintSwitch.tsx     'use client'; the newspaper print on/off button in the controls group (see Print switch)
+    PrintSwitch.module.scss  its styles; pressed while html has no data-print
+    PrintSwitch.test.ts the server render: pressed, named "Newspaper print"
     visibility.ts       nextChrome(state, event, top): the pure show/hide reducer for the bar; initialChrome, IDLE_MS (2000), SCROLL_SLOP (8) (see Chrome)
     visibility.test.ts  every show/hide rule in cursor and touch mode
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
     markdown.ts         parseMarkdown(md) → Tiptap JSON with footnotes numbered (assertSupported, assertFootnotes, manager.parse, numberFootnotes; throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
-    render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react
+    render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react; nodeMapping renders each figure node as PostFigure with loading="lazy"
+    PostFigure.tsx      PostFigure({ lead?, size?, float?, caption?, ...image }): the published figure (see Post page); server component around PrintedImage. Used by render.ts for body figures and by [slug]/page.tsx for the lead
+    PostFigure.test.ts
     nodes/
       figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
       pullQuote.ts      PullQuote node
@@ -60,7 +67,7 @@ src/
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     content.test.ts     every post in content/posts (drafts included) loads, and no summary contains a footnote marker
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block (footnotes included), size and float, and floats every size
-    testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
+    testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml, attributes(html, tag): the first tag's attributes)
     supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for; also exports snippet and children for footnotes.ts
     footnotes.ts        assertFootnotes(tokens): the footnote rejections (see Posts); numberFootnotes(doc): sets `number` on every reference and note by order of first reference, and sorts the notes into that order
     markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
@@ -69,14 +76,27 @@ src/
     colours.test.ts     pins the derived palette; 4.5:1 checks
     themeChoice.ts      THEME_KEY, THEME_CHOICES, parseThemeChoice, readThemeChoice, storeThemeChoice, applyThemeChoice, themeScript (see Theme)
     themeChoice.test.ts runs themeScript against a fake document and checks it matches applyThemeChoice
-    themeStore.ts       createThemeStore({ storage?, apply }): subscribe, getSnapshot, choose, sync; the ThemeSwitch's external store, with the choice held in memory
-    themeStore.test.ts  includes storage that throws on every call
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Niconne, Libre Franklin
+  print/
+    settings.json       the newspaper-image print settings, in the settings tool's export format (JSON.stringify(DEFAULT_SETTINGS, null, 2)); paper and ink are the light theme's in both themes
+    settings.test.ts    pins paper and ink to lightColours
+    PrintedImage.tsx    'use client'; PrintedImage({ src, alt, width?, height?, loading?, fetchPriority?, printIn? }): a <button aria-pressed> around NewspaperImage (settings.json, style display: block, fade from the reveal), disabled while print is off; see Post page and Print switch
+    PrintedImage.module.scss  the button: block, full width, unstyled, pointer cursor, focus-ring-inset mixin (the focus ring on a ::after above the print, so it shows with print on, off and without WebGL2); hides the canvas under html[data-print="off"]
+    PrintedImage.test.ts  the button's name, state and markup
+    reveal.ts           nextReveal(state, 'enter' | 'leave' | 'toggle'), revealTarget(state), stepFade(current, target, elapsedMs), initialReveal, FADE_MS (150), easeInOut(p) (3p² − 2p³): the pure reveal rules
+    reveal.test.ts
+    printChoice.ts      PRINT_KEY, PrintChoice ('on' | 'off'), parsePrintChoice, readPrintChoice, storePrintChoice, applyPrintChoice, printScript (see Print switch)
+    printChoice.test.ts runs printScript against a fake document and checks it matches applyPrintChoice
+    printStore.ts       printStore (createChoiceStore over printChoice.ts), getPrintServerSnapshot ('on'); the one instance PrintSwitch and every PrintedImage read
+  lib/
+    choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
+    choiceStore.test.ts with the theme's read and write, including storage that throws on every call
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
     _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
-    _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
+    _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); focus-ring-inset mixin (the same ring as an inset box-shadow on a z-index 1 ::after over the element's content, for elements whose positioned children would paint over an outline); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
+    _toggle.scss        toggle-button mixin (the masthead toggle: 1.75rem square icon button, --ink-dim, --ink on hover, background and colour transitions over --fade-duration, focus-outline) and toggle-pressed (--code-bg, --ink); used by ThemeSwitch.module.scss and PrintSwitch.module.scss
   proxy.ts              proxy(request): rewrites a request for / or a slug-shaped path whose Accept prefers text/markdown to its index.md route; config.matcher is a literal (Next reads it statically) that proxy.test.ts checks against SLUG_SOURCE
   feeds/
     accept.ts           prefersMarkdown(accept): true when text/markdown is listed with q > 0 and outranks text/html (higher q, or equal q and listed first; */* and text/* count as html but never select Markdown alone)
@@ -115,7 +135,7 @@ pnpm-workspace.yaml     allowBuilds
 `src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
 - **Order:** the blog name (`HomeLink`: `SITE_NAME`, Niconne, links to `/`, `aria-current="page"` on `/`) on the left; on the right the controls group, a `jnao.se` link (`AUTHOR_URL`) and the RSS icon link (`FEED_PATH`, `aria-label="RSS feed"`, 28px square like `.link`).
-- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has about 49px free at 360px (89px before the RSS icon, less its 28px and a 12px gap; derived, not measured in a browser).
+- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` then `PrintSwitch` (one 1.75rem icon button). With both in it, the bar has about 17px free at 360px (49px with the theme switch alone, less the print switch's 28px and a 4px gap; derived, not measured in a browser).
 - **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
   - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
   - Inputs: passive `scroll`, read in a `requestAnimationFrame` and clamped to `[0, max scroll]` (iOS reports overscroll outside it); `pointermove` with `pointerType === 'mouse'`, no button held (`buttons === 0`, so a scrollbar drag does not flicker the bar) and a `screenX`/`screenY` different from the last one (a browser may send a pointermove at an unchanged position while the page scrolls), with `overBar` = the event target is inside the bar; a mouse `pointerout` with a null `relatedTarget` (the pointer left the document) dispatches `leave`, which clears `overBar`; an `IDLE_MS` timer restarted on each pointer and leave event. A mode change also clears `overBar`.
@@ -141,10 +161,13 @@ The reader picks light, auto or dark with the switch in the masthead; auto, the 
 - **Wiring:** `Document` sets `--light-<token>` and `--dark-<token>` inline on `<html>`; `globals.scss` maps each `--<token>` to the light value, then to `light-dark()` under `@supports`; a browser without `light-dark()` gets the dark values under `@media (prefers-color-scheme: dark)`. `color-scheme: light dark` is on `:root`. `siteViewport.themeColor` uses `PAPER`, keyed by `prefers-color-scheme`.
 - **Switch:** `src/chrome/ThemeSwitch.tsx`, a `role="group"` (`aria-label="Colour theme"`) of three `aria-pressed` icon buttons: Light (sun), Match system (half circle), Dark (moon). The choice is `localStorage.theme` (`THEME_KEY`): `light` or `dark`; auto removes the key, and any other value reads as auto. It is applied as `<html data-theme="light|dark">`, absent for auto. The server never renders `data-theme`, so every page stays static.
   - **Blocked storage:** `readThemeChoice` and `storeThemeChoice` touch `localStorage` only inside `try/catch`, because reading `window.localStorage` throws where storage is blocked; a blocked read is auto and a blocked write is ignored.
-  - **Before paint:** `themeScript` (`src/theme/themeChoice.ts`) is an inline `<script>` in `Document`'s `<head>`; it sets `data-theme` for a stored `light` or `dark`, inside `try/catch`. `<html>` has `suppressHydrationWarning`.
-  - **After hydration:** the switch reads the choice with `useSyncExternalStore` (server snapshot `auto`) from `createThemeStore` (`src/theme/themeStore.ts`). The store keeps the choice in memory: read from storage on first use, set on click whether or not storage accepts the write, so the pressed button matches `data-theme` where storage is blocked. A click stores, applies and notifies; a `storage` event from another tab re-reads (`sync()`). The switch re-applies `data-theme` in a `useLayoutEffect`, because next dev's Strict Mode remount clears `<html>` attributes.
-  - **CSS:** `:root[data-theme="light"|"dark"]` sets `color-scheme`, which `light-dark()` resolves against. The no-`light-dark()` fallback maps `--dark-*` under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for `:root:not([data-theme="light"])`. The pressed segment is styled from `html[data-theme]`, so it is right before hydration.
+  - **Before paint:** `themeScript` (`src/theme/themeChoice.ts`) runs in `Document`'s one inline `<head>` `<script>`, `headScript` (`src/app/headScript.ts`: `themeScript;printScript`; the `;` keeps the second IIFE from being called on the first's result); it sets `data-theme` for a stored `light` or `dark`, inside `try/catch`. `<html>` has `suppressHydrationWarning`.
+  - **After hydration:** the switch reads the choice with `useSyncExternalStore` (server snapshot `auto`) from a `createChoiceStore` (`src/lib/choiceStore.ts`) over `readThemeChoice`, `storeThemeChoice` and `applyThemeChoice`. The store keeps the choice in memory: read from storage on first use, set on click whether or not storage accepts the write, so the pressed button matches `data-theme` where storage is blocked. A click stores, applies and notifies; a `storage` event from another tab re-reads (`sync()`). The switch re-applies `data-theme` in a `useLayoutEffect`, because next dev's Strict Mode remount clears `<html>` attributes.
+  - **CSS:** `:root[data-theme="light"|"dark"]` sets `color-scheme`, which `light-dark()` resolves against. The no-`light-dark()` fallback maps `--dark-*` under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for `:root:not([data-theme="light"])`. The pressed segment is styled from `html[data-theme]`, so it is right before hydration. Each segment's `background-color` and `color` transition over `--fade-duration` with `--ease-in-out`, as the print switch's do.
   - **theme-color:** the metas stay keyed by the system theme; a forced choice does not change the browser UI colour. React 19 inserts a duplicate of a hoisted `<meta>` whose `content` changed before hydration, so neither `themeScript` nor `applyThemeChoice` touches them (`themeChoice.test.ts` checks this).
+- **Print switch:** `src/chrome/PrintSwitch.tsx`, an `aria-pressed` icon button (halftone dots) after `ThemeSwitch`, with `aria-label` and `title` "Newspaper print"; pressed means print on. The choice is `localStorage.print` (`PRINT_KEY`): `off`; on removes the key, and any other value reads as on. It is applied as `<html data-print="off">`, absent for on; the server never renders it.
+  - **Before paint:** `printScript` (`src/print/printChoice.ts`) is the second half of `headScript`; it sets `data-print="off"` for a stored `off`, inside `try/catch`. `PrintedImage.module.scss` hides every print canvas under `html[data-print="off"]` (the server still renders the canvases), so a reload with print off shows no print; a hidden canvas has zero size, so NewspaperImage draws nothing.
+  - **After hydration:** `printStore` (`src/print/printStore.ts`), a `createChoiceStore` read by the switch and by every `PrintedImage` with `useSyncExternalStore` (server snapshot `on`). While print is off each `PrintedImage` button is `disabled`, which takes it out of the tab order. The switch has a `storage` listener (`sync()`) and re-applies `data-print` in a `useLayoutEffect`, as ThemeSwitch does. The pressed look comes from `html:not([data-print])`, so it is right before hydration. Read and write are inside `try/catch` as for the theme.
 - **Changing the palette:** edit `SOURCE` or `PLATES` in `colours.ts` and update the pinned values in `colours.test.ts`. No colour literal lives in SCSS.
 - **Fonts:** `--font-serif` (Libre Caslon Text 400/700, italics; body), `--font-display` (Niconne, 400 only, no italic; headlines, drop cap, pull quotes, masthead name), `--font-sans` (Libre Franklin, variable; meta and captions), `--font-mono` (system monospace stack, no web font). `next/font/google` downloads the fonts at `next dev` and `next build`, so a sandboxed run needs `fonts.googleapis.com` and `fonts.gstatic.com`.
 
@@ -197,8 +220,11 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
       <p class="standfirst">…</p>          <!-- only with a standfirst -->
       <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate -->
     </header>
-    <figure class="figure lead" data-size="wide">  <!-- only with an image -->
-      <img src alt width height fetchpriority="high">
+    <figure class="figure lead" data-size="wide">  <!-- only with an image; PostFigure lead printIn -->
+      <span style="position:relative;display:block">  <!-- NewspaperImage's root -->
+        <img src alt width height fetchpriority="high" style>
+        <canvas aria-hidden="true" style></canvas>  <!-- the print -->
+      </span>
       <figcaption>…</figcaption>            <!-- only with a caption -->
     </figure>
     <div class="post-body">…</div>          <!-- renderPostBody(doc) -->
@@ -220,6 +246,8 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
   Floats have a 1.75rem gap on their inner side and `clear` their own side; every non-floated figure, pull quote and section break `clear: both`.
   Below 45rem (`$bleed-below`: the column plus two gutters) every figure, the lead included, is `100cqi` edge to edge, whatever its size or float, and its caption is column width. The wide size's gutters come from `--figure-inset`, which that query sets to `0px` on the figure.
 - The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
+- **Print:** every figure on the published page, the lead included, is a `PostFigure` (`src/posts/PostFigure.tsx`), which wraps the `<img>` in `PrintedImage` (`src/print/`): newspaper-image's `NewspaperImage`, a `<span>` holding the `<img>` and an `aria-hidden` `<canvas>` with the CMYK print over it. `Figure.renderHTML` stays the plain `figure > img` form, for `parseHTML` and the editor (#11); `renderPostBody` replaces it through `nodeMapping`. The `<img>` carries the alt text, the dimensions and the server render; without WebGL2 the canvas is removed and the plain photo shows. NewspaperImage sets inline styles on the root (`position: relative`; `display: block` from PrintedImage), the `<img>` (`display: block; width: 100%; height: 100%`, object-fit cover) and the canvas (absolute, `pointer-events: none`); `.post img` still applies to the `<img>`. The print is on light paper (`#efeadf`) with ink `#161616` in both themes. Only the lead has `printIn`: its server render covers the canvas with paper, cleared by the first print or after 4s, plus a `<style>` with the cover keyframes; the other prints appear already printed.
+- **Reveal:** `PrintedImage` renders `<button type="button" aria-pressed aria-label="Show without print: <alt>">` (`Show without print` with an empty alt) around the print. State `{ over, kept }` (`src/print/reveal.ts`): a mouse `pointerenter`/`pointerleave` (`pointerType === 'mouse'`) sets `over`; every `click` (mouse click, touch tap, Enter or Space) toggles `kept`, which is `aria-pressed`. The target fade is `kept || over ? 1 : 0`; a `requestAnimationFrame` loop moves a linear progress towards it at a constant rate (`FADE_MS` for a full run), from the current value when the target changes mid-way, and NewspaperImage's `fade` is `easeInOut(progress)`; the loop stops on arrival and is cancelled on unmount. `fadeStyle` 0 dissolves through the screen. The kept state lives in the component only, so it resets when the reader leaves the page. Touch never sets `over`, so a tap toggles. The fade is canvas drawing; there is no CSS transition and no `prefers-reduced-motion` branch, and `respectReducedMotion` is not passed (Epic decisions 9 and 14). Without WebGL2 the button still toggles `aria-pressed` and nothing visible changes.
 - Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
 - The loader's `readdir`/`readFile` calls carry `turbopackIgnore`; without it `next build` traces the whole project into the server output. The route's trace still includes `content/posts` and `public/images` through the default paths.
@@ -284,7 +312,7 @@ A sentence with a note.[^1] And another.[^source]
 
 | Block | Markdown | HTML |
 |---|---|---|
-| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption |
+| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `renderHTML`: `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption. The published page renders `PostFigure` instead, with the print markup around the `<img>` (see Post page) |
 | PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
 | SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
 | FootnoteReference | `[^label]` in inline text | `<sup class="footnote-ref"><a href="#fn-N" id="fnref-N" aria-label="Footnote N">N</a></sup>` |
