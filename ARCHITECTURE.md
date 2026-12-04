@@ -17,6 +17,8 @@ src/
     globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
   chrome/
     Masthead.tsx        the sticky bar at the top of every page (see Chrome); server component, its <header> is ChromeBar
+    HomeLink.tsx        client component: the SITE_NAME link to /, with aria-current="page" on /
+    HomeLink.test.ts
     ChromeBar.tsx       'use client'; the bar's <header data-shown>, driven by nextChrome from scroll, mouse pointermove, an idle timer and the cursor/touch media query
     Masthead.module.scss  its styles; height var(--chrome-height)
     ThemeSwitch.tsx     'use client'; the light / auto / dark switch in the controls group (see Theme)
@@ -38,7 +40,7 @@ src/
     loader.ts           getPosts, getPostSummaries, getPost, getPostSlugs, newestFirst (see Loader below)
     imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
     loader.test.ts      temp-directory fixtures with generated PNG headers
-    excerpt.ts          excerpt(doc, max = 200): the first top-level paragraph as plain text, cut at a word boundary with an ellipsis; undefined without one
+    excerpt.ts          excerpt(doc, max = 200): the first top-level paragraph with text, as plain text; over max code points it is cut at the last word boundary if that keeps more than half of max, else hard at max, then trailing punctuation is dropped and an ellipsis added; undefined without one
     excerpt.test.ts
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block, size and float, and floats every size
@@ -79,7 +81,7 @@ pnpm-workspace.yaml     allowBuilds
 
 `src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
-- **Order:** the blog name (`SITE_NAME`, Niconne, links to `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
+- **Order:** the blog name (`HomeLink`: `SITE_NAME`, Niconne, links to `/`, `aria-current="page"` on `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
 - **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 89px free at 360px.
 - **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
   - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
@@ -145,7 +147,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 `src/posts/loader.ts`. Every function takes `{ includeDrafts, postsDir, publicDir }`; `includeDrafts` defaults to `NODE_ENV === 'development'`, the directories to `content/posts` and `public` under `process.cwd()`.
 
 - `getPosts()` → `PostMeta[]`, newest first, ties by slug ascending (`newestFirst`). Skips non-`.md` files, throws on a file name that is not a valid slug. Image dimensions are not measured here.
-- `getPostSummaries()` → `{ meta, summary? }[]` in `getPosts` order; `summary` is the standfirst, else `excerpt` of the parsed body. It parses a body only when there is no standfirst, and measures no images. A parse error names the slug, as in `getPost`.
+- `getPostSummaries()` → `{ meta, summary? }[]` in `getPosts` order; `summary` is the trimmed standfirst, else (no standfirst or a blank one) `excerpt` of the parsed body. It parses a body only when that fallback is needed, and measures no images. A parse error names the slug, as in `getPost`.
 - `getPostSlugs()` → slugs for `generateStaticParams`.
 - `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
 - An image `src` is measured by its URL path: `?query` and `#fragment` removed, percent-encoding decoded (malformed encoding throws). That path must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
