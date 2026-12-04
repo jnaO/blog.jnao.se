@@ -14,7 +14,8 @@ src/
     pageMetadata.test.ts
     globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
   chrome/
-    Masthead.tsx        the sticky bar at the top of every page (see Chrome)
+    Masthead.tsx        the sticky bar at the top of every page (see Chrome); server component, its <header> is ChromeBar
+    ChromeBar.tsx       'use client'; the bar's <header data-shown>, driven by nextChrome from scroll, mouse pointermove, an idle timer and the cursor/touch media query
     Masthead.module.scss  its styles; height var(--chrome-height)
     ThemeSwitch.tsx     'use client'; the light / auto / dark switch in the controls group (see Theme)
     ThemeSwitch.module.scss  its styles; the pressed segment follows html[data-theme]
@@ -68,10 +69,16 @@ pnpm-workspace.yaml     allowBuilds
 
 ## Chrome
 
-`src/chrome/Masthead.tsx` renders a `<header>` as the first child of `<body>`, so it is on every page. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
+`src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
 - **Order:** the blog name (`SITE_NAME`, Instrument Serif, links to `/`) on the left; on the right the controls group, a `jnao.se` link (`AUTHOR_URL`) and an RSS icon link (`FEED_PATH`, `aria-label="RSS feed"`).
 - **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 49px free at 360px.
+- **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
+  - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
+  - Inputs: passive `scroll`, read in a `requestAnimationFrame` and clamped to `[0, max scroll]`; `pointermove` with `pointerType === 'mouse'` whose `screenX`/`screenY` differ from the last one, with `overBar` = the event target is inside the bar; an `IDLE_MS` timer restarted on each such pointer event.
+  - Rules: at `y <= top` it is shown. Cursor: a scroll past `top` hides it unless the pointer is over the bar, pointer movement shows it, idle hides it unless over the bar. Touch: 8px (`SCROLL_SLOP`) of travel up since the last direction change shows it, 8px down hides it.
+  - CSS: hidden is `opacity: 0; pointer-events: none` with a 200ms opacity transition; the bar stays sticky and keeps its height. `:has(:focus-visible)` overrides hidden, so keyboard focus shows the bar and a control focused by a mouse click does not. There is no `prefers-reduced-motion` branch (Epic decision 14).
+  - The bar's descendants have `scroll-margin-top: calc(-1 * var(--chrome-height))`, which cancels `html`'s `scroll-padding-top` for them; without it, focusing a bar control scrolls the page.
 - Links and controls are Libre Franklin 0.8125rem in `--ink-dim`, `--ink` on hover, with the `focus-outline` mixin; every target is at least 28×28px. The bar is one row at 360px; no link is hidden at narrow widths.
 
 ## Theme

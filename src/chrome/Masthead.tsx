@@ -4,6 +4,7 @@ import {
   FEED_PATH,
   SITE_NAME
 } from '@/constants'
+import { ChromeBar } from './ChromeBar'
 import styles from './Masthead.module.scss'
 import { ThemeSwitch } from './ThemeSwitch'
 
@@ -25,7 +26,7 @@ function FeedIcon() {
 
 export function Masthead() {
   return (
-    <header className={styles.bar}>
+    <ChromeBar className={styles.bar}>
       <Link href="/" className={styles.name}>
         {SITE_NAME}
       </Link>
@@ -45,6 +46,6 @@ export function Masthead() {
           <FeedIcon />
         </a>
       </div>
-    </header>
+    </ChromeBar>
   )
 }

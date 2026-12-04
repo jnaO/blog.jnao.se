@@ -15,6 +15,20 @@
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1;
+  transition: opacity 200ms ease;
+
+  // data-shown is set by ChromeBar.tsx. Keyboard focus inside the
+  // bar shows it; a control focused by a mouse click does not.
+  &[data-shown="false"]:not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  // Cancels html's scroll-padding-top (globals.scss) for the bar's
+  // own controls, which sit inside that padding.
+  * {
+    scroll-margin-top: calc(-1 * var(--chrome-height));
+  }
 }
 
 .name {
