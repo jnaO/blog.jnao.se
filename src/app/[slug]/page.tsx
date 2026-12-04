@@ -1,0 +1,65 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { formatPostDate } from '@/posts/date'
+import { getPost, getPostSlugs } from '@/posts/loader'
+import { renderPostBody } from '@/posts/render'
+
+type Props = { params: Promise<{ slug: string }> }
+
+const loadPost = cache(async (slug: string) => {
+  const post = await getPost(slug)
+  if (!post) notFound()
+  return post
+})
+
+export const dynamicParams = false
+
+export async function generateStaticParams() {
+  return (await getPostSlugs()).map((slug) => ({ slug }))
+}
+
+export async function generateMetadata({
+  params
+}: Props): Promise<Metadata> {
+  const { meta } = await loadPost((await params).slug)
+  return { title: meta.title, description: meta.standfirst }
+}
+
+export default async function PostPage({ params }: Props) {
+  const { meta, doc } = await loadPost((await params).slug)
+  const { image } = meta
+  return (
+    <main>
+      <article lang={meta.lang}>
+        <header>
+          <h1>{meta.title}</h1>
+          {meta.standfirst && (
+            <p className="standfirst">{meta.standfirst}</p>
+          )}
+          <time dateTime={meta.date}>
+            {formatPostDate(meta.date, meta.lang)}
+          </time>
+        </header>
+        {image && (
+          <figure className="figure lead">
+            {/* biome-ignore lint/performance/noImgElement: same <img> markup as the Figure node's renderHTML in src/posts/nodes/figure.ts */}
+            <img
+              src={image.src}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              fetchPriority="high"
+            />
+            {image.caption && (
+              <figcaption>{image.caption}</figcaption>
+            )}
+          </figure>
+        )}
+        <div className="post-body">
+          {renderPostBody(doc)}
+        </div>
+      </article>
+    </main>
+  )
+}
