@@ -12,7 +12,21 @@ src/
     page.test.ts        renders the page with getPostSummaries mocked: order, links, lang, entry order, no images, empty state, metadata
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
-    pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
+    sitemap.ts          /sitemap.xml: the front page (lastModified = newest post date) then one entry per getPosts() post, newest first
+    sitemap.test.ts     with getPosts mocked
+    robots.ts           /robots.txt: allow all, Content-Signal "ai-train=no, search=yes, ai-input=yes" (Epic decision 10) via rules.other, Sitemap line
+    robots.test.ts
+    [slug]/index.md/route.ts  GET /<slug>/index.md (a post as Markdown): generateStaticParams from getPostSlugs, dynamicParams = false, postMarkdown(getPost(slug)), 404 for an unknown slug; params typed by hand
+    llms.txt/route.ts   GET /llms.txt: siteSummary(getPostSummaries()), text/plain, force-static
+    index.md/route.ts   GET /index.md (the front page as Markdown): the same siteSummary, text/markdown, force-static
+    feed.xml/route.ts   GET /feed.xml: rssFeed(getPostSummaries()), application/rss+xml, force-static (see Feeds and discovery)
+    opengraph-image.tsx /opengraph-image: ImageResponse card (lightColours paper and ink, SITE_NAME in Niconne, three lozenges in the accents); reads the bundled Niconne TTF via niconne.ts; exports alt, size, contentType
+    niconne.ts          readNiconne(): the bundled font file as a Buffer
+    niconne.test.ts
+    fonts/              Niconne-Regular.ttf (Vernon Adams, SIL OFL 1.1; the card's font, since Satori cannot read woff2) and its OFL.txt
+    shareImage.ts       SHARE_IMAGE { src '/opengraph-image', alt, width 1200, height 630 }
+    shareImage.test.ts
+    pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates (canonical and the feed's FEED_ALTERNATES types) and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image is the page's image, else SHARE_IMAGE (a root opengraph-image file does not reach segments that set their own openGraph); type 'article' adds publishedTime
     pageMetadata.test.ts
     globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
   chrome/
@@ -35,7 +49,7 @@ src/
       sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
       container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer; assertSingleLine for container content on write
       nodes.test.ts     round trips, edge cases and HTML for the three nodes
-    postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
+    postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug), SLUG_SOURCE (the slug regex source, also used by feeds/negotiation.ts). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
     loader.ts           getPosts, getPostSummaries, getPost, getPostSlugs, newestFirst (see Loader below)
     imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
@@ -60,7 +74,23 @@ src/
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
     _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
     _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
-  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml; no route serves it yet, and nothing links to it)
+  proxy.ts              proxy(request): rewrites a request for / or a slug-shaped path whose Accept prefers text/markdown to its index.md route; config.matcher is a literal (Next reads it statically) that proxy.test.ts checks against SLUG_SOURCE
+  feeds/
+    accept.ts           prefersMarkdown(accept): true when text/markdown is listed with q > 0 and outranks text/html (higher q, or equal q and listed first; */* and text/* count as html but never select Markdown alone)
+    accept.test.ts
+    absoluteUrl.ts      absoluteUrl(path) = new URL(path, SITE_URL).href
+    rss.ts              rssFeed(posts: PostSummary[]) → RSS 2.0 string (summaries only)
+    rss.test.ts         empty channel, order, URLs, pubDate, dc:language, escaping, no summary
+    siteSummary.ts      siteSummary(posts) → llms.txt / front-page Markdown: title, description, "## Posts" list (link, summary, ISO date) or "No posts yet.", "## Elsewhere" (feed, author)
+    siteSummary.test.ts
+    negotiation.ts      negotiationHeaders(): the Link and Vary headers for / and Vary for `/:slug(SLUG_SOURCE)`; markdownDestination(pathname, accept): the index.md path a Markdown request maps to, none for HTML-preferring requests, NON_POST_ROUTES (opengraph-image, admin) and paths that are not slug-shaped; relative imports only because next.config.ts imports it
+    negotiation.test.ts pins the header and rewrite objects
+    markdownText.ts     escapeMarkdown(text): backslash-escapes \ [ ] ( ) * _ ` < > in titles used as link text and headings
+    markdownText.test.ts
+    postMarkdown.ts     postMarkdown(meta, markdown): "# title", standfirst, "YYYY-MM-DD · <post URL>", then the source body unchanged
+    postMarkdown.test.ts
+    feedAlternate.ts    FEED_ALTERNATES: the alternates.types value that links the feed; used by pageMetadata and siteMetadata
+  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by app/feed.xml/route.ts and linked from the masthead and every page's head)
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
   posts/<slug>.md       one Markdown file per post
@@ -68,7 +98,7 @@ content/
 public/
   images/<slug>/        that post's images, referenced as /images/<slug>/<file>
   images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)
-next.config.ts          allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
+next.config.ts          headers() and rewrites() from feeds/negotiation.ts; allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
 LICENSE                 MIT, for the code; the sample photos are excluded (public/images/sample/NOTICE.txt)
 pnpm-workspace.yaml     allowBuilds
 .github/
@@ -81,8 +111,8 @@ pnpm-workspace.yaml     allowBuilds
 
 `src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
-- **Order:** the blog name (`HomeLink`: `SITE_NAME`, Niconne, links to `/`, `aria-current="page"` on `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
-- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 89px free at 360px.
+- **Order:** the blog name (`HomeLink`: `SITE_NAME`, Niconne, links to `/`, `aria-current="page"` on `/`) on the left; on the right the controls group, a `jnao.se` link (`AUTHOR_URL`) and the RSS icon link (`FEED_PATH`, `aria-label="RSS feed"`, 28px square like `.link`).
+- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has about 49px free at 360px (89px before the RSS icon, less its 28px and a 12px gap; derived, not measured in a browser).
 - **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
   - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
   - Inputs: passive `scroll`, read in a `requestAnimationFrame` and clamped to `[0, max scroll]` (iOS reports overscroll outside it); `pointermove` with `pointerType === 'mouse'`, no button held (`buttons === 0`, so a scrollbar drag does not flicker the bar) and a `screenX`/`screenY` different from the last one (a browser may send a pointermove at an unchanged position while the page scrolls), with `overBar` = the event target is inside the bar; a mouse `pointerout` with a null `relatedTarget` (the pointer left the document) dispatches `leave`, which clears `overBar`; an `IDLE_MS` timer restarted on each pointer and leave event. A mode change also clears `overBar`.
@@ -215,6 +245,18 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - **Look:** `.front` is an inline-size container; widths use `cqi` against it. The list and the empty state are `min($column, 100cqi − 2 × $gutter)`, centred, one column. Entries have 1.75rem block padding and a `--rule` hairline between them. Headline Niconne 400 `clamp(1.875rem, 1.5rem + 1.4cqi, 2.5rem)`, never italic, no letter-spacing, no underline until hover, plus the `focus-outline` mixin; date in the `dateline` mixin; summary Caslon `clamp(1rem, 0.95rem + 0.3cqi, 1.125rem)` in `--ink-dim`. Empty state: Caslon italic 1.125rem in `--ink-dim`, centred. No transitions or animations.
 - The page never uses the `post` class: `post.scss` is global and every rule in it is under `.post`.
 - Drafts are listed only under `next dev`, so a production build without published posts shows the empty state.
+
+## Feeds and discovery
+
+Built from the loader at build time; every route handler is `force-static`. Under `next dev` the draft sample is included; a production build with no published posts ships an empty feed.
+
+- **RSS:** `/feed.xml` (`src/app/feed.xml/route.ts`) serves `rssFeed(getPostSummaries())`: hand-written RSS 2.0 with `atom:link rel="self"`, no `lastBuildDate`, and per item `title`, `link`, a permalink `guid`, `pubDate` (midnight UTC of the post date), `dc:language`, and `description` (the summary) when there is one. Summaries only, no full text. Text is XML-escaped and the control characters XML 1.0 forbids (U+0000-0008, 000B, 000C, 000E-001F) are dropped.
+- **Feed link in `<head>`:** a page's `alternates` replaces the layout's wholesale, so `FEED_ALTERNATES` (`src/feeds/feedAlternate.ts`) is set both by `pageMetadata` and by `siteMetadata` (for `not-found.tsx`, which has no `pageMetadata`).
+- **Sitemap and robots:** native `sitemap.ts` and `robots.ts`, both `force-static`. `robots.ts` relies on `rules.other` (Next 16.3+), which writes `Content-Signal: ...` as-is after `Allow: /`.
+- **Front page for agents:** `/llms.txt` and `/index.md` both return `siteSummary`. `next.config.ts` adds, for `/`, a `Link` header (`describedby` llms.txt and sitemap, `alternate` feed) and `Vary: Accept` (also on post paths). `src/proxy.ts` does the Accept negotiation: a header-regex rewrite cannot read q-values or ranking. Config and proxy changes need a `next dev` restart.
+- **Posts as Markdown:** a request to `/<slug>` that prefers `text/markdown` is rewritten by the proxy to `/<slug>/index.md`, which serves `# title`, the standfirst, a date and URL line, and the post's source Markdown (root-relative image paths resolve against the request URL). The slug pattern has no `.`, so `/robots.txt`, `/llms.txt` and `/feed.xml` are never rewritten. A slug-shaped top-level route that is not a post must be listed in `NON_POST_ROUTES` (`feeds/negotiation.ts`; now `opengraph-image` and `admin`), or a Markdown request to it is rewritten and 404s. Drafts have no `index.md` outside `next dev`.
+- **Share image:** every page built with `pageMetadata` has an `og:image`: its lead image, else `SHARE_IMAGE` (the bare `/opengraph-image` URL). The 404 page and any page without `pageMetadata` get it from the file convention. `twitter:card` is filled by Next (`summary_large_image` when there is an image).
+- **Known issue:** `next start` drops `Vary: Accept` from the HTML response (the Markdown response keeps it). The recipe is jnaose `.agent-docs/ai-discoverability.md`.
 
 ### Custom block syntax and HTML hooks
 

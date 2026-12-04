@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { negotiationHeaders } from './src/feeds/negotiation'
 
 const nextConfig: NextConfig = {
   // Dev server only.
@@ -10,7 +11,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // When on, next dev writes an upgrade block into AGENTS.md.
     agentUpgrade: false
-  }
+  },
+  headers: async () => negotiationHeaders()
 }
 
 export default nextConfig
