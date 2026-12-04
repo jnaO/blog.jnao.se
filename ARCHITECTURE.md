@@ -1,13 +1,15 @@
 # Architecture
 
-Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a placeholder `/` and posts at `/<slug>`. `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
+Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: the front page `/` (the post index) and posts at `/<slug>`. `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
 
 ```
 src/
   app/
     Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline themeScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
-    page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
+    page.tsx            the front page: nameplate, then every post from getPosts as a lead story and entries, or an empty state; metadata via pageMetadata (see Front page)
+    page.module.scss    its styles
+    page.test.ts        renders the page with getPosts mocked: order, links, lang, images, empty state, metadata
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
@@ -182,6 +184,39 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
 - The loader's `readdir`/`readFile` calls carry `turbopackIgnore`; without it `next build` traces the whole project into the server output. The route's trace still includes `content/posts` and `public/images` through the default paths.
 - `<html lang>` is always `en` (`DEFAULT_LANG`) from the root layout; the post's `lang` is on `<article lang>`.
+
+### Front page
+
+`src/app/page.tsx` is a server component, prerendered static. It renders, styled by `src/app/page.module.scss` (class names below are the module's local names):
+
+```html
+<main class="front">
+  <header class="nameplate">
+    <h1>{SITE_NAME}</h1>
+    <p>{SITE_DESCRIPTION}</p>
+  </header>
+  <ol class="index">                        <!-- only with posts -->
+    <li><article class="lead" lang>         <!-- the newest post -->
+      <img class="image" src alt width height fetchpriority="high">  <!-- only with an image; no loading -->
+      <div class="text">
+        <h2 class="headline"><a href="/<slug>">title</a></h2>
+        <p class="standfirst">…</p>        <!-- only with a standfirst -->
+        <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate in the post's lang -->
+      </div>
+    </article></li>
+    <li><article class="entry" lang>        <!-- every other post, newest first -->
+      <div class="text">…as above…</div>
+      <img class="image" src alt width height loading="lazy">     <!-- only with an image -->
+    </article></li>
+  </ol>
+  <p class="empty">No posts yet. Check back soon.</p>   <!-- only without posts -->
+</main>
+```
+
+- The headline `next/link` is each entry's only link; images are not links and have no caption.
+- Image hook (#9): each `<article>` has at most one `<img>`, the post's lead image, with `width`/`height` from `getPosts`.
+- The page never uses the `post` class: `post.scss` is global and every rule in it is under `.post`.
+- `getPosts` includes drafts only under `next dev`, so a production build without published posts shows the empty state.
 
 ### Custom block syntax and HTML hooks
 
