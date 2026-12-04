@@ -1,6 +1,7 @@
 ---
 title: "Ramble on"
 date: 2015-03-20
+draft: false
 image:
   src: /images/prelude/huahine.jpeg
   alt: "Sunset seen from the French Polynesia, 16th of March, 2015."
@@ -108,7 +109,7 @@ Until then, I’ll start off with posts about New York, Cost Rica, Encinitas and
 Crosswalk New York
 :::
 
-> Next stop: One week in the big apple.  
+> Next stop: One week in the big apple.
 > New York, September 3, 2014
 
 [^1]: Sometimes the best part of it all, I really liked sleeping on the bus.
