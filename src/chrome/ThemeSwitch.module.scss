@@ -27,8 +27,8 @@
   @include link.focus-outline;
 }
 
-// The pressed segment follows <html data-theme>, which themeScript
-// sets before hydration.
+// The pressed segment follows <html data-theme>, set by themeScript
+// (src/theme/themeChoice.ts).
 :global(html[data-theme="light"]) .light,
 :global(html:not([data-theme])) .auto,
 :global(html[data-theme="dark"]) .dark {

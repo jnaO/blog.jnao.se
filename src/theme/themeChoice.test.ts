@@ -92,8 +92,6 @@ describe('THEME_CHOICES', () => {
   })
 })
 
-// React inserts a duplicate of a hoisted meta whose content changed
-// before hydration.
 const untouchedMetas = [PAPER.light, PAPER.dark]
 
 describe('themeScript', () => {

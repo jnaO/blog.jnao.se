@@ -15,8 +15,6 @@ import {
 
 const CURSOR_QUERY = '(hover: hover) and (pointer: fine)'
 
-// scrollY clamped to [0, max scroll]; iOS reports overscroll
-// outside it.
 function scrollPosition() {
   const max =
     document.documentElement.scrollHeight -
@@ -69,8 +67,6 @@ export function ChromeBar({
     }
     let lastX = Number.NaN
     let lastY = Number.NaN
-    // A browser may send a pointermove at an unchanged screen
-    // position while the page scrolls.
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return
       if (event.buttons !== 0) return

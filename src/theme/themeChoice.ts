@@ -25,8 +25,7 @@ export function applyThemeChoice(
   else root.setAttribute('data-theme', choice)
 }
 
-// Auto when storage is unavailable; reading window.localStorage
-// throws where storage is blocked.
+// Auto when storage is unavailable.
 export function readThemeChoice(
   storage?: Pick<Storage, 'getItem'>
 ): ThemeChoice {
@@ -48,14 +47,12 @@ export function storeThemeChoice(
     if (choice === 'auto') s.removeItem(THEME_KEY)
     else s.setItem(THEME_KEY, choice)
   } catch {
-    // Storage is blocked; the choice lasts until the page unloads.
+    // Storage is blocked.
   }
 }
 
 // Inline <head> script for Document.tsx. For a stored light or dark
 // it does what applyThemeChoice does; themeChoice.test.ts runs both.
-// The theme-color metas are left alone: React inserts a duplicate of
-// any hoisted meta whose content changed before hydration.
 export const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
   THEME_KEY
 )});if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`

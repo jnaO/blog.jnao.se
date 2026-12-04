@@ -77,8 +77,6 @@ export function ThemeSwitch() {
     getServerSnapshot
   )
 
-  // next dev's Strict Mode remount clears the attributes themeScript
-  // set on <html>.
   useLayoutEffect(() => {
     applyThemeChoice(store.getSnapshot())
   }, [])
