@@ -21,6 +21,7 @@ export type ChromeEvent =
   | { type: 'scroll'; y: number }
   | { type: 'pointer'; overBar: boolean }
   | { type: 'idle' }
+  | { type: 'leave' }
   | { type: 'mode'; mode: ChromeMode }
 
 export function initialChrome(
@@ -51,8 +52,15 @@ export function nextChrome(
       return state.y > top && !state.overBar
         ? { ...state, shown: false }
         : state
+    case 'leave':
+      return { ...state, overBar: false }
     case 'mode':
-      return { ...state, mode: event.mode, anchor: state.y }
+      return {
+        ...state,
+        mode: event.mode,
+        anchor: state.y,
+        overBar: false
+      }
   }
 }
 

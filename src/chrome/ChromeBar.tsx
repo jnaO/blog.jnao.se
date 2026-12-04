@@ -60,6 +60,13 @@ export function ChromeBar({
     }
 
     let idle: ReturnType<typeof setTimeout> | undefined
+    const restartIdle = () => {
+      clearTimeout(idle)
+      idle = setTimeout(
+        () => dispatch({ type: 'idle' }),
+        IDLE_MS
+      )
+    }
     let lastX = Number.NaN
     let lastY = Number.NaN
     // A browser may send a pointermove at an unchanged screen
@@ -77,11 +84,15 @@ export function ChromeBar({
         type: 'pointer',
         overBar: bar.contains(event.target as Node)
       })
-      clearTimeout(idle)
-      idle = setTimeout(
-        () => dispatch({ type: 'idle' }),
-        IDLE_MS
-      )
+      restartIdle()
+    }
+
+    // relatedTarget is null when the pointer leaves the document.
+    const onPointerOut = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      if (event.relatedTarget !== null) return
+      dispatch({ type: 'leave' })
+      restartIdle()
     }
 
     const onModeChange = () =>
@@ -97,8 +108,13 @@ export function ChromeBar({
         passive: true
       }
     )
+    document.addEventListener('pointerout', onPointerOut)
     media.addEventListener('change', onModeChange)
     return () => {
+      document.removeEventListener(
+        'pointerout',
+        onPointerOut
+      )
       window.removeEventListener('scroll', onScroll)
       document.removeEventListener(
         'pointermove',
