@@ -52,7 +52,7 @@ src/
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
     _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
-  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by #8)
+  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml; no route serves it yet, and nothing links to it)
   constants.test.ts     asserts SITE_URL is a bare https origin
 content/
   posts/<slug>.md       one Markdown file per post
@@ -73,8 +73,8 @@ pnpm-workspace.yaml     allowBuilds
 
 `src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
-- **Order:** the blog name (`SITE_NAME`, Instrument Serif, links to `/`) on the left; on the right the controls group, a `jnao.se` link (`AUTHOR_URL`) and an RSS icon link (`FEED_PATH`, `aria-label="RSS feed"`).
-- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 49px free at 360px.
+- **Order:** the blog name (`SITE_NAME`, Instrument Serif, links to `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
+- **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 89px free at 360px.
 - **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
   - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
   - Inputs: passive `scroll`, read in a `requestAnimationFrame` and clamped to `[0, max scroll]`; `pointermove` with `pointerType === 'mouse'` whose `screenX`/`screenY` differ from the last one, with `overBar` = the event target is inside the bar; an `IDLE_MS` timer restarted on each such pointer event.
