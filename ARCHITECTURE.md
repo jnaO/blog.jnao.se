@@ -36,8 +36,9 @@ content/
   posts/sample.md       draft sample post using every block type; renders under next dev only
 public/
   images/<slug>/        that post's images, referenced as /images/<slug>/<file>
-  images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, see NOTICE.txt there)
-next.config.ts          allowedDevOrigins for LAN dev access
+  images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)
+next.config.ts          allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
+LICENSE                 MIT, for the code; the sample photos are excluded (public/images/sample/NOTICE.txt)
 pnpm-workspace.yaml     allowBuilds
 .github/
   workflows/ci.yml     lint, test, tsc, build on pull requests and pushes to main
