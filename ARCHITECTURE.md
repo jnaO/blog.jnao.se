@@ -1,6 +1,6 @@
 # Architecture
 
-Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. One placeholder route (`/`).
+Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. One placeholder route (`/`). `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
 
 ```
 src/
