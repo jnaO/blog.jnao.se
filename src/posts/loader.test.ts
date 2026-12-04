@@ -15,7 +15,12 @@ import {
   vi
 } from 'vitest'
 import { orientedSize } from './imageDimensions'
-import { getPost, getPostSlugs, getPosts } from './loader'
+import {
+  getPost,
+  getPostSlugs,
+  getPosts,
+  newestFirst
+} from './loader'
 
 // Signature and IHDR chunk only; image-size reads no further.
 const png = (width: number, height: number) => {
@@ -214,10 +219,13 @@ describe('getPost', () => {
   ])(
     'throws on %s, naming slug and src',
     async (_case, src) => {
+      // Each rejected src names a file that exists.
       await writeFile(
         path.join(root, 'outside.png'),
         png(1, 1)
       )
+      await writeImage('/images/p/fig.png', 1, 1)
+      await writeImage('/example.com/x.png', 1, 1)
       await writePost(
         'p',
         'title: P\ndate: 2026-01-01',
@@ -241,6 +249,27 @@ describe('getPost', () => {
     await expect(getPost('p', options())).rejects.toThrow(
       '/../outside.png'
     )
+  })
+})
+
+describe('newestFirst', () => {
+  it('orders by date descending, then slug ascending', () => {
+    const meta = (slug: string, date: string) => ({
+      slug,
+      title: slug,
+      date,
+      lang: 'en',
+      draft: false
+    })
+    expect(
+      [
+        meta('b', '2026-06-01'),
+        meta('old', '2026-01-01'),
+        meta('a', '2026-06-01')
+      ]
+        .sort(newestFirst)
+        .map((post) => post.slug)
+    ).toEqual(['a', 'b', 'old'])
   })
 })
 

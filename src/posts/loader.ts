@@ -46,7 +46,7 @@ const readPostFile = async (
     slug
   )
 
-const newestFirst = (a: PostMeta, b: PostMeta) =>
+export const newestFirst = (a: PostMeta, b: PostMeta) =>
   b.date.localeCompare(a.date) ||
   a.slug.localeCompare(b.slug)
 
