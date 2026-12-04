@@ -1,5 +1,8 @@
 import { type JSONContent, Node } from '@tiptap/core'
-import { containerStart } from './container'
+import {
+  assertSingleLine,
+  containerStart
+} from './container'
 
 export const FIGURE_SIZES = [
   'column',
@@ -32,9 +35,22 @@ const escapeAlt = (alt: string) =>
 const unescapeAlt = (alt: string) =>
   alt.replace(/\\([\s\S])/g, '$1')
 
+const writeAlt = (alt: string) =>
+  escapeAlt(alt.replace(/\s*[\r\n]+\s*/g, ' '))
+
+// A src with whitespace or parentheses is written as `<src>`.
+const writeSrc = (src: string) => {
+  if (!src || /[<>\r\n]/.test(src)) {
+    throw new Error(
+      `An image src must be non-empty, without <, > or line breaks: "${src}"`
+    )
+  }
+  return /[\s()]/.test(src) ? `<${src}>` : src
+}
+
 // Open line, image line, at most one caption line, closing `:::` line.
 const FIGURE_PATTERN =
-  /^:::figure((?:[ \t][^\n]*)?)\n!\[((?:\\[^\n]|[^\\\]\n])*)\]\(([^\s)]+)\)\n(?:([^\n]+)\n)?:::[ \t]*(?:\n|$)/
+  /^:::figure((?:[ \t][^\n]*)?)\n!\[((?:\\[^\n]|[^\\\]\n])*)\]\((?:<([^<>\n]+)>|([^\s)<>]+))\)\n(?:([^\n]+)\n)?:::[ \t]*(?:\n|$)/
 
 export const Figure = Node.create({
   name: 'figure',
@@ -113,13 +129,20 @@ export const Figure = Node.create({
     tokenize: (src, _tokens, lexer) => {
       const match = FIGURE_PATTERN.exec(src)
       if (!match) return undefined
-      const [raw, words, alt, imageSrc, caption] = match
+      const [
+        raw,
+        words,
+        alt,
+        bracketSrc,
+        bareSrc,
+        caption
+      ] = match
       return {
         type: 'figure',
         raw,
         words: words.trim().split(/\s+/),
         alt: unescapeAlt(alt),
-        src: imageSrc,
+        src: bracketSrc ?? bareSrc,
         tokens: caption ? lexer.inlineTokens(caption) : []
       }
     }
@@ -152,12 +175,13 @@ export const Figure = Node.create({
     ]
       .filter(Boolean)
       .join(' ')
-    const caption = helpers.renderChildren(
-      node.content ?? []
+    const caption = assertSingleLine(
+      helpers.renderChildren(node.content ?? []),
+      'figure caption'
     )
     return [
       open,
-      `![${escapeAlt(alt ?? '')}](${src})`,
+      `![${writeAlt(alt ?? '')}](${writeSrc(src ?? '')})`,
       caption,
       ':::'
     ]

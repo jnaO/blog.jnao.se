@@ -168,6 +168,63 @@ describe('figure', () => {
         '</figure>'
     )
   })
+
+  it.each([
+    '/images/sample/a b.jpg',
+    '/images/sample/photo (1).jpg',
+    '/images/sample/a)b.jpg'
+  ])('round-trips src %j in angle brackets', (src) => {
+    const markdown = expectRoundTrip(
+      doc({
+        ...figure(),
+        attrs: { ...figure().attrs, src }
+      })
+    )
+    expect(markdown).toContain(`![A photo](<${src}>)`)
+  })
+
+  it.each(['', '/a<b.jpg', '/a>b.jpg', '/a\nb.jpg'])(
+    'refuses to write src %j',
+    (src) => {
+      expect(() =>
+        serializeMarkdown(
+          doc({
+            ...figure(),
+            attrs: { ...figure().attrs, src }
+          })
+        )
+      ).toThrow(/image src/)
+    }
+  )
+
+  it('writes line breaks in the alt as spaces', () => {
+    const markdown = serializeMarkdown(
+      doc(figure({ alt: 'Line one\r\n  line two\nthree' }))
+    )
+    expect(parseMarkdown(markdown)).toEqual(
+      doc(figure({ alt: 'Line one line two three' }))
+    )
+  })
+
+  it('round-trips a caption that is exactly :::', () => {
+    expectRoundTrip(doc(figure({}, text(':::'))))
+  })
+
+  it.each([
+    ['a line break', [text('One\ntwo')]],
+    ['a closing ::: line', [text('Caption\n:::')]],
+    [
+      'a hard break',
+      [text('One'), { type: 'hardBreak' }, text('two')]
+    ]
+  ])(
+    'refuses to write a caption with %s',
+    (_case, caption) => {
+      expect(() =>
+        serializeMarkdown(doc(figure({}, ...caption)))
+      ).toThrow(/caption/)
+    }
+  )
 })
 
 describe('pullQuote', () => {
@@ -183,6 +240,12 @@ describe('pullQuote', () => {
         )
       )
     ).toBe(':::pullquote\nWords **worth** repeating.\n:::')
+  })
+
+  it('refuses to write a line break', () => {
+    expect(() =>
+      serializeMarkdown(doc(pullQuote(text('One\ntwo'))))
+    ).toThrow(/pull quote/)
   })
 
   it('renders aside.pull-quote > p', () => {

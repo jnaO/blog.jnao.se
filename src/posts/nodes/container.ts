@@ -9,3 +9,16 @@ export const containerStart = (name: string) => {
   )
   return (src: string) => src.search(pattern)
 }
+
+// Container content is read back from exactly one line.
+export const assertSingleLine = (
+  markdown: string,
+  what: string
+) => {
+  if (/[\r\n]/.test(markdown)) {
+    throw new Error(
+      `A ${what} cannot contain a line break: "${markdown}"`
+    )
+  }
+  return markdown
+}

@@ -1,5 +1,8 @@
 import { type JSONContent, Node } from '@tiptap/core'
-import { containerStart } from './container'
+import {
+  assertSingleLine,
+  containerStart
+} from './container'
 
 const PULL_QUOTE_PATTERN =
   /^:::pullquote[ \t]*\n(?:([^\n]+)\n)?:::[ \t]*(?:\n|$)/
@@ -45,7 +48,10 @@ export const PullQuote = Node.create({
   renderMarkdown: (node, helpers) =>
     [
       ':::pullquote',
-      helpers.renderChildren(node.content ?? []),
+      assertSingleLine(
+        helpers.renderChildren(node.content ?? []),
+        'pull quote'
+      ),
       ':::'
     ]
       .filter(Boolean)

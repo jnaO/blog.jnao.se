@@ -250,6 +250,10 @@ describe('getPost', () => {
 
   it.each([
     ['a percent-encoded space', '/images/p/a%20b.png'],
+    [
+      'angle brackets around a space',
+      '</images/p/a b.png>'
+    ],
     ,
     ['a query string', '/images/p/a%20b.png?v=2'],
     ['a fragment', '/images/p/a%20b.png#top']
