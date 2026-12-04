@@ -16,6 +16,8 @@ src/
     sitemap.test.ts     with getPosts mocked
     robots.ts           /robots.txt: allow all, Content-Signal "ai-train=no, search=yes, ai-input=yes" (Epic decision 10) via rules.other, Sitemap line
     robots.test.ts
+    llms.txt/route.ts   GET /llms.txt: siteSummary(getPostSummaries()), text/plain, force-static
+    index.md/route.ts   GET /index.md (the front page as Markdown): the same siteSummary, text/markdown, force-static
     feed.xml/route.ts   GET /feed.xml: rssFeed(getPostSummaries()), application/rss+xml, force-static (see Feeds and discovery)
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates (canonical and the feed's FEED_ALTERNATES types) and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
     pageMetadata.test.ts
@@ -69,6 +71,10 @@ src/
     absoluteUrl.ts      absoluteUrl(path) = new URL(path, SITE_URL).href
     rss.ts              rssFeed(posts: PostSummary[]) → RSS 2.0 string (summaries only)
     rss.test.ts         empty channel, order, URLs, pubDate, dc:language, escaping, no summary
+    siteSummary.ts      siteSummary(posts) → llms.txt / front-page Markdown: title, description, "## Posts" list (link, summary, ISO date) or "No posts yet.", "## Elsewhere" (feed, author)
+    siteSummary.test.ts
+    negotiation.ts      negotiationHeaders(), negotiationRewrites(): the Link and Vary headers and the Markdown rewrite for /; relative imports only because next.config.ts imports it
+    negotiation.test.ts pins the header and rewrite objects
     feedAlternate.ts    FEED_ALTERNATES: the alternates.types value that links the feed; used by pageMetadata and siteMetadata
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by app/feed.xml/route.ts and linked from the masthead and every page's head)
   constants.test.ts     asserts SITE_URL is a bare https origin
@@ -78,7 +84,7 @@ content/
 public/
   images/<slug>/        that post's images, referenced as /images/<slug>/<file>
   images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)
-next.config.ts          allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
+next.config.ts          headers() and rewrites() from feeds/negotiation.ts; allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
 LICENSE                 MIT, for the code; the sample photos are excluded (public/images/sample/NOTICE.txt)
 pnpm-workspace.yaml     allowBuilds
 .github/
@@ -233,6 +239,8 @@ Built from the loader at build time; every route handler is `force-static`. Unde
 - **RSS:** `/feed.xml` (`src/app/feed.xml/route.ts`) serves `rssFeed(getPostSummaries())`: hand-written RSS 2.0 with `atom:link rel="self"`, no `lastBuildDate`, and per item `title`, `link`, a permalink `guid`, `pubDate` (midnight UTC of the post date), `dc:language`, and `description` (the summary) when there is one. Summaries only, no full text.
 - **Feed link in `<head>`:** a page's `alternates` replaces the layout's wholesale, so `FEED_ALTERNATES` (`src/feeds/feedAlternate.ts`) is set both by `pageMetadata` and by `siteMetadata` (for `not-found.tsx`, which has no `pageMetadata`).
 - **Sitemap and robots:** native `sitemap.ts` and `robots.ts`, both `force-static`. `robots.ts` relies on `rules.other` (Next 16.3+), which writes `Content-Signal: ...` as-is after `Allow: /`.
+- **Front page for agents:** `/llms.txt` and `/index.md` both return `siteSummary`. `next.config.ts` adds, for `/`, a `Link` header (`describedby` llms.txt and sitemap, `alternate` feed) and `Vary: Accept`, and a `beforeFiles` rewrite of `Accept: text/markdown` requests to `/index.md`. Config changes need a `next dev` restart.
+- **Known issue:** `next start` drops `Vary: Accept` from the HTML response (the Markdown response keeps it). The recipe is jnaose `.agent-docs/ai-discoverability.md`.
 
 ### Custom block syntax and HTML hooks
 
