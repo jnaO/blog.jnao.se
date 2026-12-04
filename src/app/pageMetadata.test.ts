@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { FEED_PATH, SITE_NAME } from '@/constants'
 import { pageMetadata } from './pageMetadata'
+import { SHARE_IMAGE } from './shareImage'
 
 const types = {
   'application/rss+xml': [
     { url: FEED_PATH, title: SITE_NAME }
   ]
+}
+
+const shareImage = {
+  url: SHARE_IMAGE.src,
+  alt: SHARE_IMAGE.alt,
+  width: 1200,
+  height: 630
 }
 
 const image = {
@@ -46,7 +54,7 @@ describe('pageMetadata', () => {
     })
   })
 
-  it('omits the description and images when neither is given', () => {
+  it('omits the description and falls back to the share image when neither is given', () => {
     expect(
       pageMetadata({ path: '/bare', title: 'Bare' })
     ).toStrictEqual({
@@ -56,7 +64,8 @@ describe('pageMetadata', () => {
         type: 'website',
         url: '/bare',
         title: 'Bare',
-        siteName: SITE_NAME
+        siteName: SITE_NAME,
+        images: [shareImage]
       }
     })
   })
@@ -84,6 +93,7 @@ describe('pageMetadata', () => {
       url: '/a-post',
       title: 'A post',
       siteName: SITE_NAME,
+      images: [shareImage],
       publishedTime: '2026-12-04'
     })
   })

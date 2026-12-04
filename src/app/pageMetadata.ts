@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { SITE_NAME } from '@/constants'
 import { FEED_ALTERNATES } from '@/feeds/feedAlternate'
 import type { PostImage } from '@/posts/postFile'
+import { SHARE_IMAGE } from './shareImage'
 
 type PageMetadataInput = {
   path: string
@@ -39,7 +40,7 @@ export function pageMetadata(
     title,
     ...(description !== undefined && { description }),
     siteName: SITE_NAME,
-    ...(image && { images: [ogImage(image)] })
+    images: [ogImage(image ?? SHARE_IMAGE)]
   }
   return {
     title,
