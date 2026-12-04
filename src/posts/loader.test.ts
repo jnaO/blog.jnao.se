@@ -248,6 +248,44 @@ describe('getPost', () => {
     await expect(load).rejects.toThrow(/heading level 1/)
   })
 
+  it.each([
+    ['a percent-encoded space', '/images/p/a%20b.png'],
+    ,
+    ['a query string', '/images/p/a%20b.png?v=2'],
+    ['a fragment', '/images/p/a%20b.png#top']
+  ])('measures a src with %s', async (_case, src) => {
+    await writeImage('/images/p/a b.png', 7, 9)
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01',
+      `:::figure\n![Fig](${src})\n:::`
+    )
+    const post = await getPost('p', options())
+    expect(post?.doc.content?.[0].attrs).toMatchObject({
+      width: 7,
+      height: 9
+    })
+  })
+
+  it.each([
+    ['an encoded ../', '/%2e%2e/outside.png'],
+    ['malformed percent-encoding', '/images/p/100%.png']
+  ])('throws on %s', async (_case, src) => {
+    await writeFile(
+      path.join(root, 'outside.png'),
+      png(1, 1)
+    )
+    await writeImage('/images/p/100%.png', 1, 1)
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01',
+      `:::figure\n![Fig](${src})\n:::`
+    )
+    await expect(getPost('p', options())).rejects.toThrow(
+      src
+    )
+  })
+
   it('throws on a lead image outside public', async () => {
     await writeFile(
       path.join(root, 'outside.png'),

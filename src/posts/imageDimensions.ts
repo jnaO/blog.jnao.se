@@ -17,6 +17,17 @@ export const orientedSize = ({
     ? { width: height, height: width }
     : { width, height }
 
+// The URL path of `src`: query and fragment removed, percent-encoding decoded. Undefined when the encoding is malformed.
+const urlPath = (src: string) => {
+  try {
+    return decodeURIComponent(
+      src.replace(/[?#][\s\S]*$/, '')
+    )
+  } catch {
+    return undefined
+  }
+}
+
 const resolveInPublic = (
   publicDir: string,
   src: string
@@ -42,7 +53,11 @@ const measure = async (
       `Post "${slug}": image ${src} ${problem}`
     )
   }
-  const file = resolveInPublic(publicDir, src)
+  const decoded = urlPath(src)
+  if (decoded === undefined) {
+    return fail('is not valid percent-encoding')
+  }
+  const file = resolveInPublic(publicDir, decoded)
   if (!file) {
     return fail(
       'must be a root-relative path inside public/'
