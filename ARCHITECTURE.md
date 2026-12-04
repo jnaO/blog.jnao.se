@@ -20,7 +20,10 @@ src/
     llms.txt/route.ts   GET /llms.txt: siteSummary(getPostSummaries()), text/plain, force-static
     index.md/route.ts   GET /index.md (the front page as Markdown): the same siteSummary, text/markdown, force-static
     feed.xml/route.ts   GET /feed.xml: rssFeed(getPostSummaries()), application/rss+xml, force-static (see Feeds and discovery)
-    opengraph-image.tsx /opengraph-image: ImageResponse card (lightColours paper and ink, SITE_NAME in Niconne, three lozenges in the accents); fetches the Niconne TTF from fonts.googleapis.com / fonts.gstatic.com at build; exports alt, size, contentType
+    opengraph-image.tsx /opengraph-image: ImageResponse card (lightColours paper and ink, SITE_NAME in Niconne, three lozenges in the accents); reads the bundled Niconne TTF via niconne.ts; exports alt, size, contentType
+    niconne.ts          readNiconne(): the bundled font file as a Buffer
+    niconne.test.ts
+    fonts/              Niconne-Regular.ttf (Vernon Adams, SIL OFL 1.1; the card's font, since Satori cannot read woff2) and its OFL.txt
     shareImage.ts       SHARE_IMAGE { src '/opengraph-image', alt, width 1200, height 630 }
     shareImage.test.ts
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates (canonical and the feed's FEED_ALTERNATES types) and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image is the page's image, else SHARE_IMAGE (a root opengraph-image file does not reach segments that set their own openGraph); type 'article' adds publishedTime
@@ -252,7 +255,7 @@ Built from the loader at build time; every route handler is `force-static`. Unde
 - **Sitemap and robots:** native `sitemap.ts` and `robots.ts`, both `force-static`. `robots.ts` relies on `rules.other` (Next 16.3+), which writes `Content-Signal: ...` as-is after `Allow: /`.
 - **Front page for agents:** `/llms.txt` and `/index.md` both return `siteSummary`. `next.config.ts` adds, for `/`, a `Link` header (`describedby` llms.txt and sitemap, `alternate` feed) and `Vary: Accept` (also on post paths). `src/proxy.ts` does the Accept negotiation: a header-regex rewrite cannot read q-values or ranking. Config and proxy changes need a `next dev` restart.
 - **Posts as Markdown:** a request to `/<slug>` that prefers `text/markdown` is rewritten by the proxy to `/<slug>/index.md`, which serves `# title`, the standfirst, a date and URL line, and the post's source Markdown (root-relative image paths resolve against the request URL). The slug pattern has no `.`, so `/robots.txt`, `/llms.txt` and `/feed.xml` are never rewritten. A slug-shaped top-level route that is not a post must be listed in `NON_POST_ROUTES` (`feeds/negotiation.ts`; now `opengraph-image` and `admin`), or a Markdown request to it is rewritten and 404s. Drafts have no `index.md` outside `next dev`.
-- **Share image:** every page built with `pageMetadata` has an `og:image`: its lead image, else `SHARE_IMAGE` (the bare `/opengraph-image` URL). The 404 page and any page without `pageMetadata` get it from the file convention. `twitter:card` is filled by Next (`summary_large_image` when there is an image). The build needs Google Fonts access for the card's TTF.
+- **Share image:** every page built with `pageMetadata` has an `og:image`: its lead image, else `SHARE_IMAGE` (the bare `/opengraph-image` URL). The 404 page and any page without `pageMetadata` get it from the file convention. `twitter:card` is filled by Next (`summary_large_image` when there is an image).
 - **Known issue:** `next start` drops `Vary: Accept` from the HTML response (the Markdown response keeps it). The recipe is jnaose `.agent-docs/ai-discoverability.md`.
 
 ### Custom block syntax and HTML hooks

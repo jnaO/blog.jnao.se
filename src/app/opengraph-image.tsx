@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { SITE_NAME } from '@/constants'
 import { lightColours } from '@/theme/colours'
+import { readNiconne } from './niconne'
 import { SHARE_IMAGE } from './shareImage'
 
 export const alt = SHARE_IMAGE.alt
@@ -9,19 +10,6 @@ export const size = {
   height: SHARE_IMAGE.height
 }
 export const contentType = 'image/png'
-
-const niconneTtf = async () => {
-  const css = await (
-    await fetch(
-      `https://fonts.googleapis.com/css2?family=Niconne&text=${encodeURIComponent(SITE_NAME)}`
-    )
-  ).text()
-  const url = css.match(
-    /src: url\((.+?)\) format\('truetype'\)/
-  )?.[1]
-  if (!url) throw new Error('Niconne TTF URL not found')
-  return (await fetch(url)).arrayBuffer()
-}
 
 const LOZENGES = [
   lightColours.cyan,
@@ -66,7 +54,7 @@ export default async function Image() {
       fonts: [
         {
           name: 'Niconne',
-          data: await niconneTtf(),
+          data: await readNiconne(),
           style: 'normal',
           weight: 400
         }
