@@ -123,7 +123,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
       <p class="standfirst">…</p>          <!-- only with a standfirst -->
       <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate -->
     </header>
-    <figure class="figure lead">            <!-- only with an image -->
+    <figure class="figure lead" data-size="wide">  <!-- only with an image -->
       <img src alt width height fetchpriority="high">
       <figcaption>…</figcaption>            <!-- only with a caption -->
     </figure>

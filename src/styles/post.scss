@@ -18,8 +18,8 @@ $floats-from: 60rem;
   padding-block-end: 6rem;
   overflow-wrap: break-word;
 
-  // .post-body stays in block flow: floats do not apply to grid or
-  // flex items.
+  // The figure floats require .post-body in block flow; float does
+  // not apply to grid or flex items.
   > header,
   .post-body {
     width: var(--measure);
@@ -86,7 +86,6 @@ $floats-from: 60rem;
       --w: min(var(--wide), 100cqi - 2 * var(--gutter));
     }
 
-    // Container units exclude the scrollbar.
     &[data-size="full"] {
       --w: 100cqi;
 
@@ -216,7 +215,7 @@ $floats-from: 60rem;
     padding-inline-start: 1.25em;
   }
 
-  // Beside a float, the box narrows to the space left of it.
+  // Beside a float, each of these boxes narrows to the space beside it.
   blockquote,
   ul,
   ol {
