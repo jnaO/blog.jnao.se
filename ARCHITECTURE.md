@@ -9,9 +9,16 @@ src/
     page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
     globals.scss        box-sizing reset, body margin 0
   posts/
-    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts (and by the editor)
+    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak
     markdown.ts         parseMarkdown(md) → Tiptap JSON, serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
     render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react
+    nodes/
+      figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
+      pullQuote.ts      PullQuote node
+      sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
+      container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer
+      nodes.test.ts     round trips, edge cases and HTML for the three nodes
+    testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
     markdown.test.ts    round trips for the standard blocks, no-DOM check, H1 and raw HTML pins, link HTML
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION
   constants.test.ts     asserts SITE_URL is a bare https origin
@@ -33,5 +40,31 @@ Posts are Markdown. `postExtensions` is StarterKit with `code`, `codeBlock`, `st
 - `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
 - `# H1` and `####`+ headings parse as paragraphs. Raw HTML parses as literal text on the server (the browser editor would parse it), so posts contain no raw HTML.
 - Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
+
+### Custom block syntax and HTML hooks
+
+```
+:::figure wide left
+![Alt text, with \] escaped](/images/<slug>/photo.jpg)
+Caption with "quotes", *italic* and a [link](https://…).
+:::
+
+:::pullquote
+Pull quote text with *inline* marks.
+:::
+
+* * *
+```
+
+| Block | Markdown | HTML |
+|---|---|---|
+| Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>` |
+| PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
+| SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
+
+- Figure attrs: `src`, `alt`, `size` (`column` \| `wide` \| `full`, default `column`), `float` (`none` \| `left` \| `right`, default `none`), `width`, `height`. Defaults are omitted from the open line; unknown words on it are ignored. `width`/`height` are never written to Markdown; they render on the `<img>` only when set.
+- Figure and PullQuote content is `text*` with `bold`, `italic` and `link` marks (no hard breaks). Captions are inline Markdown and need no escaping of `"`. In the alt, `\` and `]` are backslash-escaped. The image `src` contains no whitespace and no `)`.
+- `<figcaption>` is always rendered, empty when there is no caption. Every size × float pair parses.
+- A `:::figure` or `:::pullquote` line ends a paragraph even with no blank line before it (`containerStart`).
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.
