@@ -2,48 +2,27 @@
 
 import {
   type ReactNode,
+  useEffect,
   useLayoutEffect,
   useSyncExternalStore
 } from 'react'
 import {
   applyThemeChoice,
-  readThemeChoice,
-  storeThemeChoice,
   THEME_KEY,
   type ThemeChoice
 } from '@/theme/themeChoice'
+import { createThemeStore } from '@/theme/themeStore'
 import styles from './ThemeSwitch.module.scss'
 
-const listeners = new Set<() => void>()
+const store = createThemeStore({
+  apply: (choice) => applyThemeChoice(choice)
+})
 
-function notify() {
-  for (const listener of listeners) listener()
-}
-
-function onStorage(event: StorageEvent) {
-  if (event.key !== THEME_KEY && event.key !== null) return
-  applyThemeChoice(readThemeChoice())
-  notify()
-}
-
-function subscribe(listener: () => void) {
-  if (listeners.size === 0)
-    window.addEventListener('storage', onStorage)
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-    if (listeners.size === 0)
-      window.removeEventListener('storage', onStorage)
-  }
-}
-
-const getSnapshot = () => readThemeChoice()
 const getServerSnapshot = (): ThemeChoice => 'auto'
 
-function choose(choice: ThemeChoice) {
-  storeThemeChoice(choice)
-  applyThemeChoice(choice)
-  notify()
+function onStorage(event: StorageEvent) {
+  if (event.key === THEME_KEY || event.key === null)
+    store.sync()
 }
 
 const svg = {
@@ -93,15 +72,21 @@ const OPTIONS: {
 
 export function ThemeSwitch() {
   const current = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
+    store.subscribe,
+    store.getSnapshot,
     getServerSnapshot
   )
 
   // next dev's Strict Mode remount clears the attributes themeScript
   // set on <html>.
   useLayoutEffect(() => {
-    applyThemeChoice(readThemeChoice())
+    applyThemeChoice(store.getSnapshot())
+  }, [])
+
+  useEffect(() => {
+    window.addEventListener('storage', onStorage)
+    return () =>
+      window.removeEventListener('storage', onStorage)
   }, [])
 
   return (
@@ -118,7 +103,7 @@ export function ThemeSwitch() {
           aria-pressed={current === choice}
           aria-label={label}
           title={label}
-          onClick={() => choose(choice)}
+          onClick={() => store.choose(choice)}
         >
           {icon}
         </button>
