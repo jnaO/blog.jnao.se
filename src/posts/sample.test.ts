@@ -63,7 +63,10 @@ describe('content/posts/sample.md', () => {
         'hardBreak',
         'figure',
         'pullQuote',
-        'sectionBreak'
+        'sectionBreak',
+        'footnoteReference',
+        'footnotes',
+        'footnote'
       ])
     )
     expect(

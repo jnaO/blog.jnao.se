@@ -47,7 +47,7 @@ Nobody said much. The wind did most of the talking, and it had been saying the s
 A column figure floated right.
 :::
 
-A column-sized figure can float too, to either side. It takes a smaller share of the column than a wide one, so more of the text runs beside it.
+A column-sized figure can float too, to either side. It takes a smaller share of the column than a wide one, so more of the text runs beside it.[^float]
 
 By the time the light went orange, the pines along the ridge had turned into a single black edge. Each tree only came back as a shape of its own where the sky behind it was brightest.
 
@@ -67,3 +67,5 @@ Full width runs edge to edge and ignores its float.
 :::
 
 The last paragraph closes the sample.
+
+[^float]: A footnote. The number in the text links here, and the arrow links back to it.
