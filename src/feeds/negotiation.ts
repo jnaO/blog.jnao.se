@@ -1,15 +1,16 @@
 import { FEED_PATH } from '../constants'
 import { SLUG_SOURCE } from '../posts/postFile'
+import { prefersMarkdown } from './accept'
 
 const POST_SOURCE = `/:slug(${SLUG_SOURCE})`
 
-const MARKDOWN_REQUEST = [
-  {
-    type: 'header' as const,
-    key: 'accept',
-    value: '.*text/markdown.*'
-  }
-]
+// Slug-shaped top-level routes that are not posts.
+const NON_POST_ROUTES = new Set([
+  'opengraph-image',
+  'admin'
+])
+
+const POST_PATH = new RegExp(`^/(${SLUG_SOURCE})$`)
 
 const FRONT_PAGE_LINK = [
   '</llms.txt>; rel="describedby"; type="text/plain"',
@@ -31,17 +32,13 @@ export const negotiationHeaders = () => [
   }
 ]
 
-export const negotiationRewrites = () => ({
-  beforeFiles: [
-    {
-      source: '/',
-      has: MARKDOWN_REQUEST,
-      destination: '/index.md'
-    },
-    {
-      source: POST_SOURCE,
-      has: MARKDOWN_REQUEST,
-      destination: '/:slug/index.md'
-    }
-  ]
-})
+export const markdownDestination = (
+  pathname: string,
+  accept: string | null
+) => {
+  if (!prefersMarkdown(accept)) return undefined
+  if (pathname === '/') return '/index.md'
+  const slug = POST_PATH.exec(pathname)?.[1]
+  if (!slug || NON_POST_ROUTES.has(slug)) return undefined
+  return `${pathname}/index.md`
+}

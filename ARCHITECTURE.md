@@ -71,13 +71,16 @@ src/
     _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
     _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
     _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
+  proxy.ts              proxy(request): rewrites a request for / or a slug-shaped path whose Accept prefers text/markdown to its index.md route; config.matcher is a literal (Next reads it statically) that proxy.test.ts checks against SLUG_SOURCE
   feeds/
+    accept.ts           prefersMarkdown(accept): true when text/markdown is listed with q > 0 and outranks text/html (higher q, or equal q and listed first; */* and text/* count as html but never select Markdown alone)
+    accept.test.ts
     absoluteUrl.ts      absoluteUrl(path) = new URL(path, SITE_URL).href
     rss.ts              rssFeed(posts: PostSummary[]) → RSS 2.0 string (summaries only)
     rss.test.ts         empty channel, order, URLs, pubDate, dc:language, escaping, no summary
     siteSummary.ts      siteSummary(posts) → llms.txt / front-page Markdown: title, description, "## Posts" list (link, summary, ISO date) or "No posts yet.", "## Elsewhere" (feed, author)
     siteSummary.test.ts
-    negotiation.ts      negotiationHeaders(), negotiationRewrites(): for / the Link and Vary headers and the Markdown rewrite to /index.md, and for `/:slug(SLUG_SOURCE)` Vary and a rewrite to `/:slug/index.md`; relative imports only because next.config.ts imports it
+    negotiation.ts      negotiationHeaders(): the Link and Vary headers for / and Vary for `/:slug(SLUG_SOURCE)`; markdownDestination(pathname, accept): the index.md path a Markdown request maps to, none for HTML-preferring requests, NON_POST_ROUTES (opengraph-image, admin) and paths that are not slug-shaped; relative imports only because next.config.ts imports it
     negotiation.test.ts pins the header and rewrite objects
     postMarkdown.ts     postMarkdown(meta, markdown): "# title", standfirst, "YYYY-MM-DD · <post URL>", then the source body unchanged
     postMarkdown.test.ts
@@ -245,8 +248,8 @@ Built from the loader at build time; every route handler is `force-static`. Unde
 - **RSS:** `/feed.xml` (`src/app/feed.xml/route.ts`) serves `rssFeed(getPostSummaries())`: hand-written RSS 2.0 with `atom:link rel="self"`, no `lastBuildDate`, and per item `title`, `link`, a permalink `guid`, `pubDate` (midnight UTC of the post date), `dc:language`, and `description` (the summary) when there is one. Summaries only, no full text.
 - **Feed link in `<head>`:** a page's `alternates` replaces the layout's wholesale, so `FEED_ALTERNATES` (`src/feeds/feedAlternate.ts`) is set both by `pageMetadata` and by `siteMetadata` (for `not-found.tsx`, which has no `pageMetadata`).
 - **Sitemap and robots:** native `sitemap.ts` and `robots.ts`, both `force-static`. `robots.ts` relies on `rules.other` (Next 16.3+), which writes `Content-Signal: ...` as-is after `Allow: /`.
-- **Front page for agents:** `/llms.txt` and `/index.md` both return `siteSummary`. `next.config.ts` adds, for `/`, a `Link` header (`describedby` llms.txt and sitemap, `alternate` feed) and `Vary: Accept`, and a `beforeFiles` rewrite of `Accept: text/markdown` requests to `/index.md`. Config changes need a `next dev` restart.
-- **Posts as Markdown:** a `Accept: text/markdown` request to `/<slug>` is rewritten to `/<slug>/index.md`, which serves `# title`, the standfirst, a date and URL line, and the post's source Markdown (root-relative image paths resolve against the request URL). The slug pattern has no `.`, so `/robots.txt`, `/llms.txt` and `/feed.xml` are never rewritten. Any other top-level route whose name fits the pattern (for example `/admin`) is rewritten too and answers 404 to a Markdown request. Drafts have no `index.md` outside `next dev`.
+- **Front page for agents:** `/llms.txt` and `/index.md` both return `siteSummary`. `next.config.ts` adds, for `/`, a `Link` header (`describedby` llms.txt and sitemap, `alternate` feed) and `Vary: Accept` (also on post paths). `src/proxy.ts` does the Accept negotiation: a header-regex rewrite cannot read q-values or ranking. Config and proxy changes need a `next dev` restart.
+- **Posts as Markdown:** a request to `/<slug>` that prefers `text/markdown` is rewritten by the proxy to `/<slug>/index.md`, which serves `# title`, the standfirst, a date and URL line, and the post's source Markdown (root-relative image paths resolve against the request URL). The slug pattern has no `.`, so `/robots.txt`, `/llms.txt` and `/feed.xml` are never rewritten. A slug-shaped top-level route that is not a post must be listed in `NON_POST_ROUTES` (`feeds/negotiation.ts`; now `opengraph-image` and `admin`), or a Markdown request to it is rewritten and 404s. Drafts have no `index.md` outside `next dev`.
 - **Share image:** every page built with `pageMetadata` has an `og:image`: its lead image, else `SHARE_IMAGE` (the bare `/opengraph-image` URL). The 404 page and any page without `pageMetadata` get it from the file convention. `twitter:card` is filled by Next (`summary_large_image` when there is an image). The build needs Google Fonts access for the card's TTF.
 - **Known issue:** `next start` drops `Vary: Accept` from the HTML response (the Markdown response keeps it). The recipe is jnaose `.agent-docs/ai-discoverability.md`.
 
