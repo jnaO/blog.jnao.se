@@ -48,6 +48,4 @@ export function storePrintChoice(
 // Inline <head> script, run by Document.tsx through headScript.ts. For
 // a stored off it does what applyPrintChoice does;
 // printChoice.test.ts runs both.
-export const printScript = `(function(){try{if(localStorage.getItem(${JSON.stringify(
-  PRINT_KEY
-)})==="off")document.documentElement.setAttribute("data-print","off")}catch(e){}})()`
+export const printScript = `(function(){try{if(localStorage.getItem("${PRINT_KEY}")==="off")document.documentElement.setAttribute("data-print","off")}catch(e){}})()`

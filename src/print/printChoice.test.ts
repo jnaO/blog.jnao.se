@@ -52,6 +52,14 @@ describe('parsePrintChoice', () => {
 })
 
 describe('printScript', () => {
+  it('embeds the storage key as a plain string literal', () => {
+    expect(PRINT_KEY).toMatch(/^[a-z]+$/)
+    expect(printScript).toContain(
+      `localStorage.getItem("${PRINT_KEY}")`
+    )
+    expect(printScript).not.toContain('JSON')
+  })
+
   it('sets data-print="off" for a stored off', () => {
     expect([...runScript('off').attrs]).toEqual([
       ['data-print', 'off']
