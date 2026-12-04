@@ -228,9 +228,108 @@ describe('unsupported Markdown', () => {
       'a malformed figure in a blockquote',
       '> :::figure\n> nothing',
       /malformed or unknown block: ":::figure/
+    ],
+    [
+      'a reference with no definition',
+      'A[^1] b[^2].\n\n[^1]: One.',
+      /footnote \[\^2\] has no definition/
+    ],
+    [
+      'a definition with no reference',
+      'A[^1].\n\n[^1]: One.\n\n[^2]: Two.',
+      /footnote \[\^2\] is never referenced/
+    ],
+    [
+      'a label defined twice',
+      'A[^1].\n\n[^1]: One.\n\n[^1]: Again.',
+      /footnote \[\^1\] is defined twice/
+    ],
+    [
+      'a label referenced twice',
+      'A[^1] b[^1].\n\n[^1]: One.',
+      /footnote \[\^1\] is referenced more than once/
+    ],
+    [
+      'a paragraph after the definitions',
+      'A[^1].\n\n[^1]: One.\n\nAfter the notes.',
+      /footnotes must be the last block in the post: "After the notes\."/
+    ],
+    [
+      'definitions in the middle of the post',
+      'A[^1].\n\n[^1]: One.\n\n* * *\n\nB[^2].\n\n[^2]: Two.',
+      /footnotes must be the last block in the post: "\* \* \*"/
+    ],
+    [
+      'a definition in a blockquote',
+      'A[^1].\n\n> [^1]: One.',
+      /footnotes must be the last block in the post: "\[\^1\]: One\."/
+    ],
+    [
+      'a definition in a list item',
+      'A[^1].\n\n- [^1]: One.',
+      /footnotes must be the last block in the post: "\[\^1\]: One\."/
+    ],
+    [
+      'a definition over two lines',
+      'A[^1].\n\n[^1]: One\nand more.',
+      /footnote \[\^1\] must be on one line: "and more\."/
+    ],
+    [
+      'a reference in a figure caption',
+      'A[^1].\n\n:::figure\n![A](/a.jpg)\nSee[^2].\n:::\n\n[^1]: One.\n\n[^2]: Two.',
+      /footnote \[\^2\] cannot be in a figure caption/
+    ],
+    [
+      'a reference in a pull quote',
+      ':::pullquote\nQuote[^1].\n:::\n\n[^1]: One.',
+      /footnote \[\^1\] cannot be in a pull quote/
+    ],
+    [
+      'a reference in link text',
+      'See [the note [^a]](https://x.y) here.\n\n[^a]: Note.',
+      /footnote \[\^a\] cannot be in a link/
+    ],
+    [
+      'an empty definition',
+      'A[^a].\n\n[^a]:',
+      /footnote \[\^a\] is empty/
+    ],
+    [
+      'a block line after a note',
+      'A[^a].\n\n[^a]: Note.\n## Heading',
+      /footnotes must be the last block in the post: "## Heading"/
+    ],
+    [
+      'labels that differ only in case, defined twice',
+      'A[^a].\n\n[^a]: One.\n\n[^A]: Two.',
+      /footnote \[\^A\] is defined twice/
+    ],
+    [
+      'labels that differ only in case, referenced twice',
+      'A[^a] b[^A].\n\n[^a]: One.',
+      /footnote \[\^A\] is referenced more than once/
+    ],
+    [
+      'a reference in a note',
+      'A[^1].\n\n[^1]: See[^2].\n\n[^2]: Two.',
+      /footnote \[\^2\] cannot be in a footnote/
     ]
   ])('throws on %s', (_case, markdown, message) => {
     expect(() => parseMarkdown(markdown)).toThrow(message)
+  })
+
+  it('matches references to definitions without regard to case', () => {
+    expect(() =>
+      parseMarkdown('A[^Note].\n\n[^note]: One.')
+    ).not.toThrow()
+  })
+
+  it('accepts a link reference definition after the notes', () => {
+    expect(() =>
+      parseMarkdown(
+        'A[^1] [x].\n\n[^1]: One.\n\n[x]: https://example.com/'
+      )
+    ).not.toThrow()
   })
 
   it('accepts reference-style links', () => {

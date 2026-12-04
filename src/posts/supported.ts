@@ -15,6 +15,9 @@ const SUPPORTED = new Set([
   'hr',
   'figure',
   'pullQuote',
+  'footnotes',
+  'footnote',
+  'footnoteReference',
   'def',
   'text',
   'escape',
@@ -35,7 +38,7 @@ const DESCRIPTIONS: Record<string, string> = {
 
 const CONTAINER_LINE = /^ {0,3}(:::.*)$/m
 
-const snippet = (raw: string | undefined) => {
+export const snippet = (raw: string | undefined) => {
   const line = (raw ?? '').trim().split('\n')[0]
   return line.length > 60 ? `${line.slice(0, 57)}...` : line
 }
@@ -81,7 +84,7 @@ const check = (token: Token, parent?: Token) => {
   }
 }
 
-const children = (token: Token): Token[] => [
+export const children = (token: Token): Token[] => [
   ...('tokens' in token && Array.isArray(token.tokens)
     ? token.tokens
     : []),

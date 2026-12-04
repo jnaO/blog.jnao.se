@@ -326,4 +326,41 @@ $bleed-below: measures.$column + 2 * measures.$gutter;
         0.7071rem -0.7071rem 0 var(--yellow);
     }
   }
+
+  .footnote-ref {
+    line-height: 0;
+
+    a {
+      color: inherit;
+      text-decoration-line: none;
+
+      @include link.focus-outline;
+    }
+  }
+
+  .footnotes {
+    clear: both;
+    margin-block-start: 3em;
+    padding-block-start: 1.25em;
+    border-block-start: 1px solid var(--rule);
+    font-size: 0.875em;
+
+    // The backlink follows the note's text on the same line.
+    li > p {
+      display: inline;
+    }
+  }
+
+  .footnote-backref {
+    display: inline-block;
+    inline-size: 0.6em;
+    block-size: 0.6em;
+    margin-inline-start: 0.2em;
+    vertical-align: super;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4'/%3E%3Cpath d='M14 4h6v6'/%3E%3Cpath d='M20 4L10 14'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+
+    @include link.text-link;
+  }
 }

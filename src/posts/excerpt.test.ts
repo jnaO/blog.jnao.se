@@ -28,6 +28,14 @@ describe('excerpt', () => {
     )
   })
 
+  it('leaves out footnote references without doubling a space', () => {
+    expect(
+      from(
+        'One[^1] two [^b] three.\n\n[^1]: A.\n\n[^b]: B.'
+      )
+    ).toBe('One two three.')
+  })
+
   it('is undefined without a paragraph', () => {
     expect(from('## Only a heading')).toBeUndefined()
     expect(from('')).toBeUndefined()

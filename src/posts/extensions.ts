@@ -1,6 +1,11 @@
 import type { Extensions } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Figure } from './nodes/figure'
+import {
+  Footnote,
+  FootnoteReference,
+  Footnotes
+} from './nodes/footnote'
 import { PullQuote } from './nodes/pullQuote'
 import { SectionBreak } from './nodes/sectionBreak'
 
@@ -19,5 +24,8 @@ export const postExtensions: Extensions = [
   }),
   Figure,
   PullQuote,
-  SectionBreak
+  SectionBreak,
+  FootnoteReference,
+  Footnotes,
+  Footnote
 ]
