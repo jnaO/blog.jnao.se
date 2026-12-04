@@ -25,7 +25,7 @@ const resolveInPublic = (
     return undefined
   }
   const root = path.resolve(publicDir)
-  const file = path.resolve(root, `.${src}`)
+  const file = path.join(root, src)
   return file.startsWith(`${root}${path.sep}`)
     ? file
     : undefined
