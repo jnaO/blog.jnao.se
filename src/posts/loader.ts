@@ -40,7 +40,10 @@ const readPostFile = async (
 ) =>
   parsePostFile(
     await readFile(
-      path.join(postsDir, `${slug}${POST_EXTENSION}`),
+      /* turbopackIgnore: true */ path.join(
+        postsDir,
+        `${slug}${POST_EXTENSION}`
+      ),
       'utf8'
     ),
     slug
@@ -55,7 +58,9 @@ export const getPosts = async (
 ): Promise<PostMeta[]> => {
   const { includeDrafts, postsDir } =
     resolveOptions(options)
-  const slugs = (await readdir(postsDir))
+  const slugs = (
+    await readdir(/* turbopackIgnore: true */ postsDir)
+  )
     .filter((file) => file.endsWith(POST_EXTENSION))
     .map((file) => file.slice(0, -POST_EXTENSION.length))
   const metas = await Promise.all(
