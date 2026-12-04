@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { JSONContent } from '@tiptap/core'
+import { excerpt } from './excerpt'
 import { measurePostImages } from './imageDimensions'
 import { parseMarkdown } from './markdown'
 import {
@@ -19,6 +20,12 @@ export type Post = {
   meta: PostMeta
   markdown: string
   doc: JSONContent
+}
+
+export type PostSummary = {
+  meta: PostMeta
+  // The standfirst, else the first paragraph's excerpt.
+  summary?: string
 }
 
 const resolveOptions = (options: LoaderOptions) => ({
@@ -53,9 +60,7 @@ export const newestFirst = (a: PostMeta, b: PostMeta) =>
   b.date.localeCompare(a.date) ||
   a.slug.localeCompare(b.slug)
 
-export const getPosts = async (
-  options: LoaderOptions = {}
-): Promise<PostMeta[]> => {
+const readPosts = async (options: LoaderOptions) => {
   const { includeDrafts, postsDir } =
     resolveOptions(options)
   const slugs = (
@@ -63,20 +68,46 @@ export const getPosts = async (
   )
     .filter((file) => file.endsWith(POST_EXTENSION))
     .map((file) => file.slice(0, -POST_EXTENSION.length))
-  const metas = await Promise.all(
+  const files = await Promise.all(
     slugs.map(async (slug) => {
       if (!isValidSlug(slug)) {
         throw new Error(
           `Post "${slug}": file name is not a valid slug`
         )
       }
-      return (await readPostFile(postsDir, slug)).meta
+      return readPostFile(postsDir, slug)
     })
   )
-  return metas
-    .filter((meta) => includeDrafts || !meta.draft)
-    .sort(newestFirst)
+  return files
+    .filter(({ meta }) => includeDrafts || !meta.draft)
+    .sort((a, b) => newestFirst(a.meta, b.meta))
 }
+
+const parseBody = (slug: string, markdown: string) => {
+  try {
+    return parseMarkdown(markdown)
+  } catch (error) {
+    throw new Error(
+      `Post "${slug}": ${(error as Error).message}`,
+      { cause: error }
+    )
+  }
+}
+
+export const getPosts = async (
+  options: LoaderOptions = {}
+): Promise<PostMeta[]> =>
+  (await readPosts(options)).map(({ meta }) => meta)
+
+export const getPostSummaries = async (
+  options: LoaderOptions = {}
+): Promise<PostSummary[]> =>
+  (await readPosts(options)).map(({ meta, markdown }) => ({
+    meta,
+    summary:
+      meta.standfirst?.trim() ||
+      excerpt(parseBody(meta.slug, markdown))
+  }))
 
 export const getPostSlugs = async (
   options: LoaderOptions = {}
@@ -100,18 +131,9 @@ export const getPost = async (
     throw error
   }
   if (file.meta.draft && !includeDrafts) return undefined
-  let parsed: JSONContent
-  try {
-    parsed = parseMarkdown(file.markdown)
-  } catch (error) {
-    throw new Error(
-      `Post "${slug}": ${(error as Error).message}`,
-      { cause: error }
-    )
-  }
   const { meta, doc } = await measurePostImages(
     file.meta,
-    parsed,
+    parseBody(slug, file.markdown),
     publicDir
   )
   return { meta, markdown: file.markdown, doc }

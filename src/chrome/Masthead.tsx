@@ -1,15 +1,13 @@
-import Link from 'next/link'
-import { AUTHOR_URL, SITE_NAME } from '@/constants'
+import { AUTHOR_URL } from '@/constants'
 import { ChromeBar } from './ChromeBar'
+import { HomeLink } from './HomeLink'
 import styles from './Masthead.module.scss'
 import { ThemeSwitch } from './ThemeSwitch'
 
 export function Masthead() {
   return (
     <ChromeBar className={styles.bar}>
-      <Link href="/" className={styles.name}>
-        {SITE_NAME}
-      </Link>
+      <HomeLink className={styles.name} />
       <div className={styles.end}>
         <div className={styles.controls}>
           <ThemeSwitch />

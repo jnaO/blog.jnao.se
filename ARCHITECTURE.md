@@ -1,13 +1,15 @@
 # Architecture
 
-Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: a placeholder `/` and posts at `/<slug>`. `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
+Next.js App Router, TypeScript, SCSS modules, pnpm, Biome, Vitest. Routes: the front page `/` (the post index) and posts at `/<slug>`. `AGENTS.md` is written by `next dev`; it points to the installed version's docs in `node_modules/next/dist/docs/`.
 
 ```
 src/
   app/
     Document.tsx        Document({ lang }): <html lang class=fontVariables style=themeVariables() suppressHydrationWarning>, <head> with the inline themeScript, <body> with <Masthead /> first, Vercel <Analytics />, the globals.scss import; siteMetadata (from constants.ts) and siteViewport (themeColor: light and dark paper). Rendered by layout.tsx
     layout.tsx          root layout: Document with lang DEFAULT_LANG ("en"), siteMetadata, siteViewport
-    page.tsx            placeholder home page: h1 SITE_NAME, p SITE_DESCRIPTION
+    page.tsx            the front page: every post from getPostSummaries, newest first, as title, date and summary, or an empty state; metadata via pageMetadata (see Front page)
+    page.module.scss    its styles; an inline-size container named front (see Front page)
+    page.test.ts        renders the page with getPostSummaries mocked: order, links, lang, entry order, no images, empty state, metadata
     not-found.tsx       themed 404 for unmatched URLs and unknown slugs (title "Page not found", link to /); styles in not-found.module.scss
     [slug]/page.tsx     a post: generateStaticParams from getPostSlugs, dynamicParams = false, generateMetadata via pageMetadata (article, standfirst as description, lead image as og:image), article markup (see Post page below)
     pageMetadata.ts     pageMetadata({ path, title, description?, image?, type?, publishedTime? }) → title, description, alternates.canonical and a complete openGraph (Next replaces the layout's openGraph wholesale). og:image only with an image; type 'article' adds publishedTime
@@ -15,6 +17,8 @@ src/
     globals.scss        theme tokens (see Theme), font stacks, box-sizing reset, body paper/ink/serif
   chrome/
     Masthead.tsx        the sticky bar at the top of every page (see Chrome); server component, its <header> is ChromeBar
+    HomeLink.tsx        client component: the SITE_NAME link to /, with aria-current="page" on /
+    HomeLink.test.ts
     ChromeBar.tsx       'use client'; the bar's <header data-shown>, driven by nextChrome from scroll, mouse pointermove, an idle timer and the cursor/touch media query
     Masthead.module.scss  its styles; height var(--chrome-height)
     ThemeSwitch.tsx     'use client'; the light / auto / dark switch in the controls group (see Theme)
@@ -33,9 +37,11 @@ src/
       nodes.test.ts     round trips, edge cases and HTML for the three nodes
     postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
-    loader.ts           getPosts, getPost, getPostSlugs, newestFirst (see Loader below)
+    loader.ts           getPosts, getPostSummaries, getPost, getPostSlugs, newestFirst (see Loader below)
     imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
     loader.test.ts      temp-directory fixtures with generated PNG headers
+    excerpt.ts          excerpt(doc, max = 200): the first top-level paragraph with text, as plain text; over max code points it is cut at the last word boundary if that keeps more than half of max, else hard at max, then trailing punctuation is dropped and an ellipsis added; undefined without one
+    excerpt.test.ts
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block, size and float, and floats every size
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml)
@@ -51,6 +57,8 @@ src/
     fonts.ts            fontVariables: the next/font/google variable classes for Libre Caslon Text, Niconne, Libre Franklin
   styles/
     post.scss           post content styles, shared with the editor (see Post page)
+    _measures.scss      $column (42.5rem), $wide (62.5rem), $gutter (1.25rem); used by post.scss and page.module.scss
+    _dateline.scss      dateline mixin: the dateline's type (Libre Franklin 0.75rem, 500, tracked 0.12em, uppercase, --ink-dim); used by post.scss and page.module.scss
     _link.scss          focus-outline mixin (2px --ink outline on :focus-visible); text-link mixin (underline, hover, focus-outline), used by post.scss and not-found.module.scss
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml; no route serves it yet, and nothing links to it)
   constants.test.ts     asserts SITE_URL is a bare https origin
@@ -73,7 +81,7 @@ pnpm-workspace.yaml     allowBuilds
 
 `src/chrome/Masthead.tsx` renders the bar as the first child of `<body>`, so it is on every page. Its content is server-rendered and passed as `children` to `ChromeBar`, which renders the `<header>`. It is `position: sticky; top: 0`, `--chrome-height` (2.5rem, set in `globals.scss`) tall, on `--paper` with one `--rule` hairline below; its contents sit on the 62.5rem wide measure with at least 1.25rem side padding. `html` has `scroll-padding-top: var(--chrome-height)`.
 
-- **Order:** the blog name (`SITE_NAME`, Niconne, links to `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
+- **Order:** the blog name (`HomeLink`: `SITE_NAME`, Niconne, links to `/`, `aria-current="page"` on `/`) on the left; on the right the controls group and a `jnao.se` link (`AUTHOR_URL`). There is no RSS link; #8 adds it with the feed route.
 - **Controls group:** `div.controls`, a flex row with a 0.25rem gap; `display: none` while empty. It holds `ThemeSwitch` and is the slot for #9's print switch: an icon button about 2rem wide with an `aria-label`. With the theme switch in it, the bar has 89px free at 360px.
 - **Show/hide:** `ChromeBar` sets `data-shown="true|false"` on the `<header>` (`true` on the server) from `nextChrome` (`visibility.ts`); `top` is the bar's `offsetHeight`.
   - Mode: cursor while `(hover: hover) and (pointer: fine)` matches, touch otherwise; a `change` listener switches it.
@@ -139,6 +147,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 `src/posts/loader.ts`. Every function takes `{ includeDrafts, postsDir, publicDir }`; `includeDrafts` defaults to `NODE_ENV === 'development'`, the directories to `content/posts` and `public` under `process.cwd()`.
 
 - `getPosts()` → `PostMeta[]`, newest first, ties by slug ascending (`newestFirst`). Skips non-`.md` files, throws on a file name that is not a valid slug. Image dimensions are not measured here.
+- `getPostSummaries()` → `{ meta, summary? }[]` in `getPosts` order; `summary` is the trimmed standfirst, else (no standfirst or a blank one) `excerpt` of the parsed body. It parses a body only when that fallback is needed, and measures no images. A parse error names the slug, as in `getPost`.
 - `getPostSlugs()` → slugs for `generateStaticParams`.
 - `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
 - An image `src` is measured by its URL path: `?query` and `#fragment` removed, percent-encoding decoded (malformed encoding throws). That path must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
@@ -164,8 +173,8 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 </main>
 ```
 
-- **Stylesheet:** `src/styles/post.scss` is a global stylesheet imported by the post page; the editor (#11) imports the same file. Its contract: content inside `article.post` > `.post-body`, with every selector under `.post`. `.post` is an `inline-size` container named `post` with `--column: 42.5rem`, `--wide: 62.5rem`, `--gutter: 1.25rem`; the header and `.post-body` are `min(--column, 100cqi − 2 gutters)` wide and centred. Width-dependent sizes use `cqi` on descendants of `.post` (never `vw`), and breakpoints are `@container post` queries, so a pane lays out like the page at its own width. `.post-body` is `display: flow-root` and must stay in block flow for floats to wrap.
-- **Type:** body Libre Caslon Text, `clamp(1.125rem, 1rem + 0.6cqi, 1.3125rem)` (18–21px), line-height 1.6; h1 Niconne `clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem)`, no letter-spacing (the script's joins meet only at zero); standfirst Caslon italic in `--ink-dim`; `.dateline` Libre Franklin 0.75rem uppercase, tracked, between `--rule` hairlines; h2 Niconne 1.9em; h3 Libre Franklin 700. Niconne is set to `font-weight: 400` and never italic wherever used (one style only).
+- **Stylesheet:** `src/styles/post.scss` is a global stylesheet imported by the post page; the editor (#11) imports the same file. Its contract: content inside `article.post` > `.post-body`, with every selector under `.post`. `.post` is an `inline-size` container named `post` with `--column`, `--wide`, `--gutter` set from `_measures.scss`; the header and `.post-body` are `min(--column, 100cqi − 2 gutters)` wide and centred. Width-dependent sizes use `cqi` on descendants of `.post` (never `vw`), and breakpoints are `@container post` queries, so a pane lays out like the page at its own width. `.post-body` is `display: flow-root` and must stay in block flow for floats to wrap.
+- **Type:** body Libre Caslon Text, `clamp(1.125rem, 1rem + 0.6cqi, 1.3125rem)` (18–21px), line-height 1.6; h1 Niconne `clamp(2.75rem, 1.6rem + 4.6cqi, 4.75rem)`, no letter-spacing (the script's joins meet only at zero); standfirst Caslon italic in `--ink-dim`; `.dateline` in the `dateline` mixin's type, between `--rule` hairlines; h2 Niconne 1.9em; h3 Libre Franklin 700. Niconne is set to `font-weight: 400` and never italic wherever used (one style only).
 - **Blocks:** drop cap on `.post-body > p:first-child::first-letter` (`initial-letter: 3`, float fallback under `@supports not`); pull quote Niconne between hairlines; section break: three CSS-drawn lozenges in `--cyan`, `--magenta`, `--yellow` between hairlines; both `clear: both`. Lists indent 1.25em and hang their markers in containers ≥ 48rem. Inline code uses `--font-mono` on `--code-bg`. No transitions or animations.
 - **Figures** (the editor toolbar's contract: offer a float only for `column` and `wide`). Each size sets `--w`, and a figure is `width: var(--w); margin-inline: calc((100% − var(--w)) / 2)`, which centres a figure wider than its parent. Images are `width: 100%; height: auto`, so their `width`/`height` attributes reserve the space. Captions are Libre Franklin 0.8125rem in `--ink-dim`; under a full figure the caption is column width. The lead figure is `data-size="wide"`. `--outdent` is `clamp(0px, (100cqi − column)/2 − gutter, (wide − column)/2)`, at most 160px.
 
@@ -182,6 +191,30 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
 - The loader's `readdir`/`readFile` calls carry `turbopackIgnore`; without it `next build` traces the whole project into the server output. The route's trace still includes `content/posts` and `public/images` through the default paths.
 - `<html lang>` is always `en` (`DEFAULT_LANG`) from the root layout; the post's `lang` is on `<article lang>`.
+
+### Front page
+
+`src/app/page.tsx` is a server component, prerendered static. It renders, styled by `src/app/page.module.scss` (class names below are the module's local names):
+
+```html
+<main class="front">
+  <h1 class="visuallyHidden">{SITE_NAME}</h1>
+  <ol class="index">                        <!-- only with posts; newest first -->
+    <li><article class="entry" lang>
+      <h2 class="headline"><a href="/<slug>">title</a></h2>
+      <time class="dateline" datetime="YYYY-MM-DD">…</time>  <!-- formatPostDate in the post's lang -->
+      <p class="summary">…</p>             <!-- only with a summary (getPostSummaries) -->
+    </article></li>
+  </ol>
+  <p class="empty">No posts yet. Check back soon.</p>   <!-- only without posts -->
+</main>
+```
+
+- The headline `next/link` is each entry's only link. The front page renders no images, so #9 has nothing to hook here.
+- There is no visible nameplate or description; the `h1` is visually hidden.
+- **Look:** `.front` is an inline-size container; widths use `cqi` against it. The list and the empty state are `min($column, 100cqi − 2 × $gutter)`, centred, one column. Entries have 1.75rem block padding and a `--rule` hairline between them. Headline Niconne 400 `clamp(1.875rem, 1.5rem + 1.4cqi, 2.5rem)`, never italic, no letter-spacing, no underline until hover, plus the `focus-outline` mixin; date in the `dateline` mixin; summary Caslon `clamp(1rem, 0.95rem + 0.3cqi, 1.125rem)` in `--ink-dim`. Empty state: Caslon italic 1.125rem in `--ink-dim`, centred. No transitions or animations.
+- The page never uses the `post` class: `post.scss` is global and every rule in it is under `.post`.
+- Drafts are listed only under `next dev`, so a production build without published posts shows the empty state.
 
 ### Custom block syntax and HTML hooks
 

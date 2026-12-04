@@ -1,0 +1,10 @@
+// Dateline type: Libre Franklin, small, tracked capitals in --ink-dim.
+// Used by post.scss and src/app/page.module.scss.
+@mixin dateline {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}

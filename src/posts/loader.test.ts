@@ -18,6 +18,7 @@ import { orientedSize } from './imageDimensions'
 import {
   getPost,
   getPostSlugs,
+  getPostSummaries,
   getPosts,
   newestFirst
 } from './loader'
@@ -146,6 +147,88 @@ describe('getPosts', () => {
     await expect(
       getPosts({ includeDrafts: false, postsDir })
     ).rejects.toThrow(/Bad_Slug/)
+  })
+})
+
+describe('getPostSummaries', () => {
+  const options = () => ({
+    includeDrafts: false,
+    postsDir,
+    publicDir
+  })
+
+  it('lists published posts newest first with a summary', async () => {
+    await writePost(
+      'old',
+      'title: Old\ndate: 2026-01-01\nstandfirst: The standfirst.',
+      'The first paragraph.'
+    )
+    await writePost(
+      'new',
+      'title: New\ndate: 2026-02-01',
+      '## Heading\n\nThe *first* paragraph.\n\nThe second.'
+    )
+    await writePost(
+      'draft',
+      'title: Draft\ndate: 2026-03-01\ndraft: true'
+    )
+    const summaries = await getPostSummaries(options())
+    expect(
+      summaries.map(({ meta, summary }) => [
+        meta.slug,
+        summary
+      ])
+    ).toEqual([
+      ['new', 'The first paragraph.'],
+      ['old', 'The standfirst.']
+    ])
+  })
+
+  it('falls back to the excerpt when the standfirst is blank', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01\nstandfirst: "  "',
+      'The first paragraph.'
+    )
+    const [{ summary }] = await getPostSummaries(options())
+    expect(summary).toBe('The first paragraph.')
+  })
+
+  it('has no summary without a standfirst or a paragraph', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01',
+      '## Only'
+    )
+    const [{ summary }] = await getPostSummaries(options())
+    expect(summary).toBeUndefined()
+  })
+
+  it('does not measure images', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01\nimage:\n  src: /images/p/none.png\n  alt: X',
+      ':::figure\n![Fig](/images/p/none.png)\n:::\n\nText.'
+    )
+    const [{ meta, summary }] = await getPostSummaries(
+      options()
+    )
+    expect(meta.image).toEqual({
+      src: '/images/p/none.png',
+      alt: 'X'
+    })
+    expect(summary).toBe('Text.')
+  })
+
+  it('names the post in an unsupported Markdown error', async () => {
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01',
+      '# Level one'
+    )
+    await expect(
+      getPostSummaries(options())
+    ).rejects.toThrow(/^Post "p": .*heading level 1/)
   })
 })
 
