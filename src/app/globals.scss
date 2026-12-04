@@ -1,12 +1,12 @@
 $tokens:
-  paper,
-  ink,
-  ink-dim,
-  rule,
-  code-bg,
-  cyan,
-  magenta,
-  yellow;
+  "paper",
+  "ink",
+  "ink-dim",
+  "rule",
+  "code-bg",
+  "cyan",
+  "magenta",
+  "yellow";
 
 // Document.tsx sets --light-* and --dark-* on <html> from
 // src/theme/colours.ts.
@@ -26,6 +26,16 @@ $tokens:
     --font-libre-franklin
   ), system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@supports not (color: light-dark(#000, #fff)) {
+  @media (prefers-color-scheme: dark) {
+    :root {
+      @each $token in $tokens {
+        --#{$token}: var(--dark-#{$token});
+      }
+    }
+  }
 }
 
 @supports (color: light-dark(#000, #fff)) {
