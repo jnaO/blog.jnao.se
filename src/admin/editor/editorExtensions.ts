@@ -9,6 +9,7 @@ import { postExtensions } from '@/posts/extensions'
 import { Figure } from '@/posts/nodes/figure'
 import { Footnote } from '@/posts/nodes/footnote'
 import { PullQuote } from '@/posts/nodes/pullQuote'
+import { Video } from '@/posts/nodes/video'
 import { exitBlock } from './blockCommands'
 import { blockGuardPlugin } from './blockGuard'
 import { FigureView, PRINT_ATTRIBUTE } from './FigureView'
@@ -61,6 +62,16 @@ const EditorFigure = Figure.extend({
   }
 })
 
+// Priority 1000: its Enter runs before StarterKit's, which would split the caption into two videos.
+const EditorVideo = Video.extend({
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => exitBlock(this.editor, 'video')
+    }
+  }
+})
+
 const EditorFootnote = Footnote.extend({
   priority: 1000,
   addKeyboardShortcuts() {
@@ -90,7 +101,8 @@ const BlockGuard = Extension.create({
 const EDITOR_NODES: Record<string, AnyExtension> = {
   figure: EditorFigure,
   footnote: EditorFootnote,
-  pullQuote: EditorPullQuote
+  pullQuote: EditorPullQuote,
+  video: EditorVideo
 }
 
 // postExtensions with editor-only node behaviour swapped in by name, plus editor-only extensions; the schema is postExtensions' schema.

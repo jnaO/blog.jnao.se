@@ -1,9 +1,14 @@
-import { Editor, type JSONContent } from '@tiptap/core'
+import {
+  type AnyExtension,
+  Editor,
+  type JSONContent
+} from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
 import { doc, paragraph, text } from '@/posts/testing'
 import {
   canPullQuote,
   exitBlock,
+  FIXED_BLOCKS,
   insertSectionBreak,
   insideBlock
 } from './blockCommands'
@@ -118,6 +123,47 @@ describe('canPullQuote', () => {
     )
     editor.commands.setTextSelection(2)
     expect(canPullQuote(editor)).toBe(false)
+  })
+})
+
+const videoNode: JSONContent = {
+  type: 'video',
+  attrs: {
+    src: 'https://media.jnao.se/videos/p/punka.mp4',
+    poster: '/images/p/punka.jpg'
+  },
+  content: [text('Caption')]
+}
+
+describe('a video caption', () => {
+  it('refuses a pull quote', () => {
+    const editor = editorWith(doc(videoNode))
+    editor.commands.setTextSelection(2)
+    expect(canPullQuote(editor)).toBe(false)
+  })
+
+  it('is a fixed block', () => {
+    expect(FIXED_BLOCKS).toContain('video')
+  })
+
+  it('takes Enter as an exit to a new paragraph, not a split', () => {
+    const editor = editorWith(doc(videoNode))
+    editor.commands.setTextSelection(4)
+    const extension = editorExtensions.find(
+      (candidate) => candidate.name === 'video'
+    ) as AnyExtension
+    const shortcuts = (
+      extension.config.addKeyboardShortcuts as (
+        this: unknown
+      ) => Record<string, () => boolean>
+    ).call({ editor })
+    expect(shortcuts.Enter()).toBe(true)
+    expect(
+      editor.getJSON().content?.map((node) => node.type)
+    ).toEqual(['video', 'paragraph'])
+    expect(
+      editor.state.selection.$from.parent.type.name
+    ).toBe('paragraph')
   })
 })
 

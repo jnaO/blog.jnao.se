@@ -5,7 +5,7 @@ import {
 } from '@tiptap/pm/state'
 
 // Textblocks whose type the block controls never change.
-export const FIXED_BLOCKS = ['figure', 'footnote']
+export const FIXED_BLOCKS = ['figure', 'video', 'footnote']
 
 // PullQuote content is text with marks.
 const NOT_IN_PULL_QUOTE = new Set([

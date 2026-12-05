@@ -29,7 +29,12 @@ type Control = {
 }
 
 // Textblocks a block node inserted at the caret would split.
-const NO_INSERT_IN = ['figure', 'pullQuote', 'footnote']
+const NO_INSERT_IN = [
+  'figure',
+  'video',
+  'pullQuote',
+  'footnote'
+]
 
 const blockControl = (editor: Editor, can: boolean) =>
   can && !insideBlock(editor, FIXED_BLOCKS)

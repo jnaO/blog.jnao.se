@@ -8,7 +8,12 @@ import { keepEditorFocus } from './FormatTools'
 import { insertFootnote } from './footnoteRules'
 
 // Textblocks whose content cannot hold a footnote reference.
-const NO_REFERENCES_IN = ['figure', 'pullQuote', 'footnote']
+const NO_REFERENCES_IN = [
+  'figure',
+  'video',
+  'pullQuote',
+  'footnote'
+]
 
 export function FootnoteButton({
   editor

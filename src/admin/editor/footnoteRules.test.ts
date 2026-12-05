@@ -168,6 +168,25 @@ describe('insertFootnote', () => {
     ).toEqual(['1', 'x1'])
   })
 
+  it('refuses a caret in a video caption', () => {
+    const state = stateOf(
+      doc({
+        type: 'video',
+        attrs: {
+          src: 'https://media.jnao.se/videos/p/a.mp4',
+          poster: '/a.jpg'
+        },
+        content: [text('Caption')]
+      })
+    )
+    const at = state.apply(
+      state.tr.setSelection(
+        TextSelection.create(state.doc, 2)
+      )
+    )
+    expect(insertFootnote(at)).toBe(false)
+  })
+
   it('refuses a caret where a reference cannot go', () => {
     const state = stateOf(
       doc({
