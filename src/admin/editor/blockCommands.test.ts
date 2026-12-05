@@ -4,6 +4,7 @@ import { doc, paragraph, text } from '@/posts/testing'
 import {
   canPullQuote,
   exitBlock,
+  insertSectionBreak,
   insideBlock
 } from './blockCommands'
 import { editorExtensions } from './editorExtensions'
@@ -128,5 +129,33 @@ describe('insideBlock', () => {
       insideBlock(editor, ['figure', 'pullQuote'])
     ).toBe(true)
     expect(insideBlock(editor, ['figure'])).toBe(false)
+  })
+})
+
+describe('insertSectionBreak', () => {
+  it('puts the caret in a paragraph after the break', () => {
+    const editor = editorWith(doc(paragraph(text('ab'))))
+    editor.commands.setTextSelection(3)
+    expect(insertSectionBreak(editor)).toBe(true)
+    editor.commands.insertContent(text('Next'))
+    expect(editor.getJSON().content).toEqual([
+      paragraph(text('ab')),
+      { type: 'sectionBreak' },
+      paragraph(text('Next'))
+    ])
+  })
+
+  it('reuses the paragraph that follows', () => {
+    const editor = editorWith(
+      doc(paragraph(text('ab')), paragraph(text('cd')))
+    )
+    editor.commands.setTextSelection(3)
+    insertSectionBreak(editor)
+    editor.commands.insertContent(text('X'))
+    expect(editor.getJSON().content).toEqual([
+      paragraph(text('ab')),
+      { type: 'sectionBreak' },
+      paragraph(text('Xcd'))
+    ])
   })
 })

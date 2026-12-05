@@ -1,4 +1,8 @@
 import type { Editor } from '@tiptap/core'
+import {
+  NodeSelection,
+  TextSelection
+} from '@tiptap/pm/state'
 
 // Textblocks whose type the block controls never change: the image or the note label would be lost.
 export const FIXED_BLOCKS = ['figure', 'footnote']
@@ -55,3 +59,29 @@ export const canPullQuote = (editor: Editor) => {
   })
   return allowed && editor.can().setNode('pullQuote')
 }
+
+// Inserts a section break at the selection and puts the caret at the start of the textblock after it, adding a paragraph when none follows.
+export const insertSectionBreak = (editor: Editor) =>
+  editor
+    .chain()
+    .insertContent({ type: 'sectionBreak' })
+    .command(({ tr }) => {
+      const { selection } = tr
+      const after =
+        selection instanceof NodeSelection
+          ? selection.to
+          : selection.from
+      const next = tr.doc.resolve(after).nodeAfter
+      if (!next?.isTextblock) {
+        tr.insert(
+          after,
+          tr.doc.type.schema.nodes.paragraph.create()
+        )
+      }
+      tr.setSelection(
+        TextSelection.create(tr.doc, after + 1)
+      )
+      return true
+    })
+    .scrollIntoView()
+    .run()
