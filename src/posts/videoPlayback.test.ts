@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   isRepeatHashClick,
   parseVideoHash,
+  pauseUnlessStarted,
   restoresScroll,
   type SeekableMedia,
   seekVideo,
@@ -266,5 +267,30 @@ describe('restoresScroll', () => {
     expect(restoresScroll('back_forward')).toBe(true)
     expect(restoresScroll('navigate')).toBe(false)
     expect(restoresScroll(undefined)).toBe(false)
+  })
+})
+
+describe('pauseUnlessStarted', () => {
+  const fakePlayer = (paused: boolean) => ({
+    paused,
+    pause: vi.fn()
+  })
+
+  it('pauses its own playing video when another starts', () => {
+    const own = fakePlayer(false)
+    pauseUnlessStarted(own, fakePlayer(false))
+    expect(own.pause).toHaveBeenCalledOnce()
+  })
+
+  it('leaves its own video playing when it is the one that started', () => {
+    const own = fakePlayer(false)
+    pauseUnlessStarted(own, own)
+    expect(own.pause).not.toHaveBeenCalled()
+  })
+
+  it('does not pause a video that is already paused', () => {
+    const own = fakePlayer(true)
+    pauseUnlessStarted(own, fakePlayer(false))
+    expect(own.pause).not.toHaveBeenCalled()
   })
 })

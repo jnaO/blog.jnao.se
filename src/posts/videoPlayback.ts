@@ -35,6 +35,19 @@ export const seekVideo = (
   )
 }
 
+export type PausableMedia = {
+  readonly paused: boolean
+  pause(): void
+}
+
+// Pauses own when it is playing and the media that started is a different object.
+export const pauseUnlessStarted = (
+  own: PausableMedia | null,
+  started: unknown
+) => {
+  if (own && own !== started && !own.paused) own.pause()
+}
+
 export const VIDEO_ID_PREFIX = 'video-'
 
 const decode = (text: string) => {
