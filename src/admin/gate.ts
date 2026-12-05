@@ -44,7 +44,7 @@ export const guardAdminRequest = (
   if (result === 'forbidden') {
     return jsonError(
       403,
-      'The admin only answers on localhost. Open it in a browser on this computer.'
+      'Open the admin at localhost in a browser on this computer, and make changes from its page.'
     )
   }
   return undefined
