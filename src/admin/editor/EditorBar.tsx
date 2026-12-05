@@ -10,6 +10,8 @@ type Props = {
   onSave: () => void
   tools?: ReactNode
   settings?: ReactNode
+  uploading?: string
+  uploadError?: string
 }
 
 export const BAR_HEIGHT_PROPERTY = '--editor-bar-height'
@@ -27,8 +29,13 @@ export function EditorBar({
   dirty,
   onSave,
   tools,
-  settings
+  settings,
+  uploading,
+  uploadError
 }: Props) {
+  const error =
+    uploadError ??
+    (status.kind === 'error' ? status.message : undefined)
   const bar = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -54,15 +61,17 @@ export function EditorBar({
       className={styles.bar}
       aria-label="Editor"
     >
-      {status.kind === 'error' && (
+      {error && (
         <p className={styles.error} role="alert">
-          {status.message}
+          {error}
         </p>
       )}
       <div className={styles.row}>
         <div className={styles.tools}>{tools}</div>
         <p className={styles.status} role="status">
-          {statusText(status, dirty)}
+          {uploading
+            ? `Uploading ${uploading}…`
+            : statusText(status, dirty)}
         </p>
         {settings}
         <button

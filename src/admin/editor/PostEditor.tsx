@@ -2,7 +2,12 @@
 
 import { Extension, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useCallback, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 import { PostFigure } from '@/posts/PostFigure'
 import type { PostMeta } from '@/posts/postFile'
 import styles from './Editor.module.scss'
@@ -10,8 +15,10 @@ import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
 import { FigureTools } from './FigureTools'
 import { FormatTools } from './FormatTools'
+import { InsertTools } from './InsertTools'
 import { PostHeader } from './PostHeader'
 import { PostSettings } from './PostSettings'
+import { useImageUpload } from './useImageUpload'
 import { useSave } from './useSave'
 
 const SCROLL_MARGIN = {
@@ -41,6 +48,9 @@ export function PostEditor({
   )
   const [linkOpen, setLinkOpen] = useState(false)
   const openLink = useRef(() => setLinkOpen(true))
+  const insertFiles = useRef<
+    (files: File[], pos: number) => void
+  >(() => undefined)
   const editor = useEditor({
     extensions: [
       ...editorExtensions,
@@ -61,7 +71,31 @@ export function PostEditor({
       attributes: { class: 'post-body' },
       // Pixels kept between the caret and the viewport edges, which the masthead and the editor bar cover.
       scrollMargin: SCROLL_MARGIN,
-      scrollThreshold: SCROLL_MARGIN
+      scrollThreshold: SCROLL_MARGIN,
+      handleDrop: (view, event, _slice, moved) => {
+        const files = [...(event.dataTransfer?.files ?? [])]
+        if (moved || files.length === 0) return false
+        event.preventDefault()
+        const pos =
+          view.posAtCoords({
+            left: event.clientX,
+            top: event.clientY
+          })?.pos ?? view.state.selection.from
+        insertFiles.current(files, pos)
+        return true
+      },
+      handlePaste: (view, event) => {
+        const files = [
+          ...(event.clipboardData?.files ?? [])
+        ]
+        if (files.length === 0) return false
+        event.preventDefault()
+        insertFiles.current(
+          files,
+          view.state.selection.from
+        )
+        return true
+      }
     }
   })
   const { dirty, status, save } = useSave(
@@ -69,6 +103,12 @@ export function PostEditor({
     editor,
     meta
   )
+  const upload = useImageUpload(slug, editor)
+  insertFiles.current = upload.insertFiles
+  const { clearError } = upload
+  useEffect(() => {
+    if (status.kind === 'saving') clearError()
+  }, [status.kind, clearError])
   const { image } = meta
 
   return (
@@ -100,12 +140,19 @@ export function PostEditor({
         status={status}
         dirty={dirty}
         onSave={save}
+        uploading={upload.uploading}
+        uploadError={upload.error}
         tools={
           <>
             <FormatTools
               editor={editor}
               linkOpen={linkOpen}
               onLinkOpen={setLinkOpen}
+            />
+            <InsertTools
+              editor={editor}
+              uploading={upload.uploading !== undefined}
+              onFiles={upload.insertFiles}
             />
             <FigureTools editor={editor} />
           </>
