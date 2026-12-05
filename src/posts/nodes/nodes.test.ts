@@ -473,6 +473,28 @@ describe('footnotes', () => {
     ])
   })
 
+  it('numbers a reference whose label differs from its note only in case', () => {
+    expect(
+      parseMarkdown(
+        'A[^Src] b[^x].\n\n[^x]: X.\n\n[^src]: S.'
+      )
+    ).toEqual(
+      doc(
+        paragraph(
+          text('A'),
+          footnoteReference('Src', 1),
+          text(' b'),
+          footnoteReference('x', 2),
+          text('.')
+        ),
+        footnotes(
+          footnote('src', 1, text('S.')),
+          footnote('x', 2, text('X.'))
+        )
+      )
+    )
+  })
+
   it('never writes the number', () => {
     expect(
       serializeMarkdown(

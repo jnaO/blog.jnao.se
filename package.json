@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@tiptap/core": "3.35.1",
+    "@tiptap/extension-paragraph": "3.35.1",
     "@tiptap/markdown": "3.35.1",
     "@tiptap/pm": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
@@ -27,6 +28,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@tiptap/extensions": "3.35.1",
+    "@tiptap/react": "3.35.1",
     "@types/node": "^26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

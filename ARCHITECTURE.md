@@ -18,9 +18,11 @@ src/
     sitemap.test.ts     with getPosts mocked
     robots.ts           /robots.txt: allow all, Content-Signal "ai-train=no, search=yes, ai-input=yes" (Epic decision 10) via rules.other, Sitemap line
     robots.test.ts
-    admin/page.dev.tsx  the dev-only /admin index: guardAdminPage() first, then every post (drafts included), newest first: title linking to /<slug>, date, a Draft marker; or an empty state; robots noindex (see Admin)
+    admin/page.dev.tsx  the dev-only /admin index: guardAdminPage() first, then every post (drafts included), newest first: title linking to /<slug>, an Edit link to /admin/<slug> (aria-label "Edit <title>"), date, a Draft marker; or an empty state; robots noindex (see Admin)
     admin/page.module.scss  its styles; theme tokens only
-    admin/page.test.ts  with the gate and getPosts mocked: gate runs first, order, links, drafts, the form, empty state
+    admin/page.test.ts  with the gate and getPosts mocked: gate runs first, order, links, Edit links, drafts, the form, empty state
+    admin/[slug]/page.dev.tsx  the dev-only post editor at /admin/<slug>: guardAdminPage(), getPost with drafts, notFound for an unknown slug, then PostEditor; imports post.scss; metadata title "Edit: <title>", robots noindex; params typed by hand (see Editor)
+    admin/[slug]/page.test.ts  with the gate, loader and PostEditor mocked: gate first (page and metadata), notFound, the props PostEditor gets, metadata
     admin/api/posts/route.dev.ts  POST /admin/api/posts { title } → createPost (see Admin)
     admin/api/posts/[slug]/route.dev.ts  PUT /admin/api/posts/<slug> { meta, markdown } → savePost; params typed by hand
     admin/api/posts/[slug]/images/route.dev.ts  POST /admin/api/posts/<slug>/images (multipart file) → saveUpload; 411 without a whole-number Content-Length and 413 over the cap, both before reading the body
@@ -54,12 +56,13 @@ src/
     visibility.ts       nextChrome(state, event, top): the pure show/hide reducer for the bar; initialChrome, IDLE_MS (2000), SCROLL_SLOP (8) (see Chrome)
     visibility.test.ts  every show/hide rule in cursor and touch mode
   posts/
-    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset + Figure, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
+    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset (its paragraph off) + Paragraph, Figure, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
     markdown.ts         parseMarkdown(md) → Tiptap JSON with footnotes numbered (assertSupported, assertFootnotes, manager.parse, numberFootnotes; throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
     render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react; nodeMapping renders each figure node as PostFigure with loading="lazy"
     PostFigure.tsx      PostFigure({ lead?, size?, float?, caption?, ...image }): the published figure (see Post page); server component around PrintedImage. Used by render.ts for body figures and by [slug]/page.tsx for the lead
     PostFigure.test.ts
     nodes/
+      paragraph.ts      Paragraph (@tiptap/extension-paragraph whose Markdown output goes through escapeBlockStarts); escapeBlockStarts(markdown): backslash-escapes a line start CommonMark reads as a heading, list item or thematic break
       figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
       pullQuote.ts      PullQuote node
       sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
@@ -78,7 +81,8 @@ src/
     sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block (footnotes included), size and float, and floats every size
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml, attributes(html, tag): the first tag's attributes)
     supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for; also exports snippet and children for footnotes.ts
-    footnotes.ts        assertFootnotes(tokens): the footnote rejections (see Posts); numberFootnotes(doc): sets `number` on every reference and note by order of first reference, and sorts the notes into that order
+    footnotes.ts        assertFootnotes(tokens): the footnote rejections (see Posts); numberFootnotes(doc): sets `number` on every reference and note by order of first reference (labels case-folded), and sorts the notes into that order; fold(label)
+    blockStarts.test.ts  paragraph text starting like a heading, list item or thematic break round-trips as text
     markdown.test.ts    round trips for the standard blocks, no-DOM check, inline code and link HTML, unsupported Markdown errors
   theme/
     colours.ts          lightColours, darkColours, PAPER, themeVariables(), contrast(); derived from the source paper and ink (see Theme)
@@ -105,11 +109,46 @@ src/
     postWrites.test.ts  temp-directory fixtures as loader.test.ts
     images.ts           saveUpload(slug, { name, bytes }, { postsDir, publicDir }) → { src, width, height } | not-found | unsupported; MAX_EDGE (2400), MAX_UPLOAD_BYTES (40 MB)
     images.test.ts      fixtures generated by sharp
-    newPost.ts          submitNewPost(title, fetcher) → { slug } | { error }; NEW_POST_OFFLINE for a network failure or a body that is not JSON
+    newPost.ts          submitNewPost(title, fetcher) → { slug } | { error }; NEW_POST_OFFLINE for a network failure or a body that is not JSON; the Fetcher type
     newPost.test.ts
-    NewPostForm.tsx     'use client'; the admin index's title field and New post button: on 201 clears the field, announces "Created /<slug>." (role=status) and calls router.refresh(); errors in a role=alert under the field
+    NewPostForm.tsx     'use client'; the admin index's title field and New post button: on 201 clears the field, announces "Created /<slug>." (role=status) and goes to /admin/<slug> with router.push; errors in a role=alert under the field
     NewPostForm.module.scss  its styles; theme tokens only
     NewPostForm.test.ts the server render: label, required field, submit button
+    editor/             the post editor (see Editor)
+      PostEditor.tsx    'use client'; PostEditor({ slug, meta, doc }): the post page's article markup with the body as a Tiptap editor, and the EditorBar
+      EditorBar.tsx     'use client'; the bar fixed to the viewport's bottom edge: tools, save status (role=status; errors in role=alert), settings, Save, wrapping onto more rows; sets --editor-bar-height on <html> and calls onHeight; scrollMargin(barHeight)
+      PostHeader.tsx    'use client'; the header with the h1 and standfirst as PlainEditables and the dateline as a date picker
+      PlainEditable.tsx 'use client'; PlainEditable({ as, className, initial, placeholder, onChange, onEnter, ref }): an uncontrolled plaintext-only contenteditable; Enter is blocked and calls onEnter; data-empty and data-placeholder drive the placeholder
+      PostSettings.tsx  'use client'; the bar's "Post settings" <details>: Language (text) and Draft (checkbox), plus children
+      headerText.ts     singleLine(text) (line breaks → one space, trimmed), datelineText(date, lang) (formatPostDate, English for a tag Intl rejects)
+      headerText.test.ts
+      useSave.ts        useSave(slug, editor, meta) → { dirty, status, save }: dirty state, Cmd-S/Ctrl-S, beforeunload and the link-click confirm
+      api.ts            saveMeta(meta), buildSave(meta, doc) → { post } | { error }, submitPost(slug, post, fetcher) → ok | { error }, uploadImage(slug, file, fetcher) → { src, width, height } | { error }; SAVE_OFFLINE, UPLOAD_OFFLINE
+      api.test.ts
+      leaveGuard.ts     navigatesAway(click, currentHref), linkClick(event): the link clicks that load another page in this tab
+      leaveGuard.test.ts
+      editorExtensions.ts  editorExtensions: postExtensions with editor-only nodes swapped in by name (Figure: FigureView node view, keys, priority 1000; PullQuote: Enter exits), plus Placeholder; BODY_PLACEHOLDER
+      FigureView.tsx    'use client'; the Figure node view: the memoised PrintedImage in a contenteditable=false [data-figure-print] block, then the caption (NodeViewContent as figcaption); CAPTION_PLACEHOLDER, PRINT_ATTRIBUTE
+      FigureTools.tsx   'use client'; the bar's figure group: size, float (column and wide only), alt text, Remove
+      figureCommands.ts figureAt(state), figureBackspace(editor), figureDelete(editor), setFigureAttrs(editor, attrs), removeFigure(editor)
+      figureCommands.test.ts
+      figureInsert.ts   figureSlot(doc, pos), insertFigure(editor, pos, image) → the position after it
+      figureInsert.test.ts
+      useImageUpload.ts useImageUpload(slug, editor) → { uploading, error, insertFiles(files, pos), uploadOne(file), clearError }; IMAGE_TYPES
+      uploadQueue.ts    createUploadQueue({ upload, insert, onFile, onError, onDone, stopped }): add(files, pos), map(mapping), busy(); shouldRefocus(hadFocus, active, editorDom, body)
+      uploadQueue.test.ts
+      LeadImageControls.tsx  'use client'; the Post settings Lead image group: Choose…/Replace…, Remove, Alt text
+      InsertTools.tsx   'use client'; the bar's insert group: Image (a hidden multi-file picker), then children (FootnoteButton)
+      FootnoteButton.tsx  'use client'; inserts a footnote; disabled in a link, caption, pull quote or note
+      footnoteRules.ts  footnoteFix(state) → Transaction | null, footnotePlugin(), insertFootnote(state, dispatch?) (a ProseMirror command), noteKeyBlocked(state, key)
+      footnoteRules.test.ts  EditorState with footnotePlugin only, no DOM; every result passes parseMarkdown(toMarkdown(doc))
+      editorExtensions.test.ts  the editor schema equals postExtensions' schema
+      FormatTools.tsx   'use client'; the bar's formatting group and link field; keepEditorFocus (mousedown preventDefault for bar buttons)
+      blockCommands.ts  exitBlock(editor, name), canPullQuote(editor), insideBlock(editor, names), insertSectionBreak(editor), FIXED_BLOCKS
+      blockCommands.test.ts  headless Editor (element: null): commands only, no plugins
+      Editor.module.scss  editor-only rules (ligatures, gap cursor, placeholders); theme tokens only
+      toMarkdown.ts     toMarkdown(doc): serializeMarkdown without empty top-level paragraphs and without notes that no reference points to
+      toMarkdown.test.ts  the sample body byte for byte; empty paragraphs dropped
   lib/
     choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
     choiceStore.test.ts with the theme's read and write, including storage that throws on every call
@@ -175,14 +214,14 @@ The reader picks light, auto or dark with the switch in the masthead; auto, the 
 
 | Token | Use | Light | Dark |
 |---|---|---|---|
-| `--paper` | background | `#efeadf` | `#212120` |
+| `--paper` | background | `#fcfbf7` | `#212120` |
 | `--ink` | text | `#161616` | `#cdcac3` |
 | `--ink-dim` | meta, captions, standfirst | `#575652` | `#999792` |
 | `--rule` | hairlines | `#c4c0b7` | `#434341` |
 | `--code-bg` | inline code | `#e0dbd1` | `#2d2d2b` |
 | `--cyan`, `--magenta`, `--yellow` | accents | `#0b5f82`, `#a01563`, `#686113` | `#48b4de`, `#e1549f`, `#eee14d` |
 
-- **Source:** `src/theme/colours.ts` derives every value from paper `#efeadf`, ink `#161616` and the CMYK plates `#00a8ed`, `#eb148c`, `#ffed0d`, with newspaper-image's `pageColours.ts` algorithm and constants. Dark swaps paper and ink, lifts the paper towards the text, desaturates the text and softens it to at most 10:1. Each accent is the plate moved towards the ink until it reads at 4.5:1 on the paper. `colours.test.ts` pins the values and checks 4.5:1 for every token but `rule` and `code-bg`.
+- **Source:** `src/theme/colours.ts` derives every value from paper `#fcfbf7`, ink `#161616` and the CMYK plates `#00a8ed`, `#eb148c`, `#ffed0d`, with newspaper-image's `pageColours.ts` algorithm and constants. Dark swaps paper and ink, lifts the paper towards the text, desaturates the text and softens it to at most 10:1. Each accent is the plate moved towards the ink until it reads at 4.5:1 on the paper. `colours.test.ts` pins the values and checks 4.5:1 for every token but `rule` and `code-bg`.
 - **Wiring:** `Document` sets `--light-<token>` and `--dark-<token>` inline on `<html>`; `globals.scss` maps each `--<token>` to the light value, then to `light-dark()` under `@supports`; a browser without `light-dark()` gets the dark values under `@media (prefers-color-scheme: dark)`. `color-scheme: light dark` is on `:root`. `siteViewport.themeColor` uses `PAPER`, keyed by `prefers-color-scheme`.
 - **Switch:** `src/chrome/ThemeSwitch.tsx`, a `role="group"` (`aria-label="Colour theme"`) of three `aria-pressed` icon buttons: Light (sun), Match system (half circle), Dark (moon). The choice is `localStorage.theme` (`THEME_KEY`): `light` or `dark`; auto removes the key, and any other value reads as auto. It is applied as `<html data-theme="light|dark">`, absent for auto. The server never renders `data-theme`, so every page stays static.
   - **Blocked storage:** `readThemeChoice` and `storeThemeChoice` touch `localStorage` only inside `try/catch`, because reading `window.localStorage` throws where storage is blocked; a blocked read is auto and a blocked write is ignored.
@@ -206,6 +245,7 @@ Posts are Markdown. `postExtensions` is StarterKit with `codeBlock`, `strike`, `
 - `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
 - Inline code (`` `x` ``) is a `code` mark rendered as `<code>`.
 - `parseMarkdown` lexes with the same Marked instance and throws `UnsupportedMarkdownError` (`src/posts/supported.ts`) on the first construct the renderer cannot render: code blocks, strikethrough, tables, raw HTML (block or inline), task lists, headings other than H2/H3, images outside `:::figure`, and any `:::` line left in a paragraph or list item text (a malformed figure or pull quote, or an unknown container). The message quotes the line; the loader prefixes `Post "<slug>": `. Reference-style links are accepted. A new supported token type needs an entry in `SUPPORTED` there. `assertFootnotes` (`src/posts/footnotes.ts`) then rejects, naming the label or quoting the line: a reference with no definition, a definition with no reference, a label defined twice, a label referenced more than once (labels match without regard to case, as in GFM), a definition with no text, definitions anywhere but the last block of the post (including inside a blockquote or list; link reference definitions after them are allowed), a definition that continues onto a second line, and a reference inside a figure caption, a pull quote, a note or link text.
+- Paragraph text that would read back as another block is escaped on write with one backslash on its first character (`\# x`, `\- x`, `\+ x`, `1\. x`, `1\) x`, `\---`), on every line of the paragraph; `*` and `_` are escaped and `>` written as `&gt;` by the text writer. Such text round-trips as the same paragraph (`blockStarts.test.ts`).
 - Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
 
 ### Post files
@@ -271,7 +311,7 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
   Floats have a 1.75rem gap on their inner side and `clear` their own side; every non-floated figure, pull quote and section break `clear: both`.
   Below 45rem (`$bleed-below`: the column plus two gutters) every figure, the lead included, is `100cqi` edge to edge, whatever its size or float, and its caption is column width. The wide size's gutters come from `--figure-inset`, which that query sets to `0px` on the figure.
 - The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
-- **Print:** every figure on the published page, the lead included, is a `PostFigure` (`src/posts/PostFigure.tsx`), which wraps the `<img>` in `PrintedImage` (`src/print/`): newspaper-image's `NewspaperImage`, a `<span>` holding the `<img>` and an `aria-hidden` `<canvas>` with the CMYK print over it. `Figure.renderHTML` stays the plain `figure > img` form, for `parseHTML` and the editor (#11); `renderPostBody` replaces it through `nodeMapping`. The `<img>` carries the alt text, the dimensions and the server render; without WebGL2 the canvas is removed and the plain photo shows. NewspaperImage sets inline styles on the root (`position: relative`; `display: block` from PrintedImage), the `<img>` (`display: block; width: 100%; height: 100%`, object-fit cover) and the canvas (absolute, `pointer-events: none`); `.post img` still applies to the `<img>`. The print is on light paper (`#efeadf`) with ink `#161616` in both themes. Only the lead has `printIn`: its server render covers the canvas with paper, cleared by the first print or after 4s, plus a `<style>` with the cover keyframes; the other prints appear already printed.
+- **Print:** every figure on the published page, the lead included, is a `PostFigure` (`src/posts/PostFigure.tsx`), which wraps the `<img>` in `PrintedImage` (`src/print/`): newspaper-image's `NewspaperImage`, a `<span>` holding the `<img>` and an `aria-hidden` `<canvas>` with the CMYK print over it. `Figure.renderHTML` stays the plain `figure > img` form, for `parseHTML` and the editor (#11); `renderPostBody` replaces it through `nodeMapping`. The `<img>` carries the alt text, the dimensions and the server render; without WebGL2 the canvas is removed and the plain photo shows. NewspaperImage sets inline styles on the root (`position: relative`; `display: block` from PrintedImage), the `<img>` (`display: block; width: 100%; height: 100%`, object-fit cover) and the canvas (absolute, `pointer-events: none`); `.post img` still applies to the `<img>`. The print is on light paper (`#fcfbf7`) with ink `#161616` in both themes. Only the lead has `printIn`: its server render covers the canvas with paper, cleared by the first print or after 4s, plus a `<style>` with the cover keyframes; the other prints appear already printed.
 - **Reveal:** `PrintedImage` renders `<button type="button" aria-pressed aria-label="Show without print: <alt>">` (`Show without print` with an empty alt) around the print. State `{ over, kept }` (`src/print/reveal.ts`): a mouse `pointerenter`/`pointerleave` (`pointerType === 'mouse'`) sets `over`; every `click` (mouse click, touch tap, Enter or Space) toggles `kept`, which is `aria-pressed`. The target fade is `kept || over ? 1 : 0`; a `requestAnimationFrame` loop moves a linear progress towards it at a constant rate (`FADE_MS` for a full run), from the current value when the target changes mid-way, and NewspaperImage's `fade` is `easeInOut(progress)`; the loop stops on arrival and is cancelled on unmount. `fadeStyle` 0 dissolves through the screen. The kept state lives in the component only, so it resets when the reader leaves the page. Touch never sets `over`, so a tap toggles. The fade is canvas drawing; there is no CSS transition and no `prefers-reduced-motion` branch, and `respectReducedMotion` is not passed (Epic decisions 9 and 14). Without WebGL2 the button still toggles `aria-pressed` and nothing visible changes.
 - Drafts are only in `generateStaticParams` under `next dev`, and `dynamicParams = false` 404s every other slug, so a production build has no draft pages.
 - `params` is typed by hand (`Promise<{ slug: string }>`): CI runs `tsc` before `next build`, when the generated `PageProps` global does not exist.
@@ -380,5 +420,62 @@ A sentence with a note.[^1] And another.[^source]
 - `params` in admin routes is typed by hand: `RouteContext<'/admin/…'>` never exists in a production typegen.
 - **Build-verified** (Next 16.5.0, Turbopack, 2026-12-05, Task #75): a production build lists no admin route, has nothing under `.next/server/app/admin`, no `/admin` key in either app paths manifest, and no admin string outside `.next/cache/.tsbuildinfo` (the type check's file list). `next start` answers 404 for GET `/admin` (also with `Accept: text/markdown`), GET and POST `/admin/api/posts`, and PUT `/admin/api/posts/sample`. A multipart POST to `/admin/api/posts/sample/images` gets 409 "Server Action unavailable", as a multipart POST to any path (`/` included) does: Next treats it as a Server Action call. CI's `check-no-admin-route.sh` fails when `page.dev.tsx` is renamed `page.tsx` and passes with a `/administrivia` route; that regressed build still answers 404 for `/admin` through the gate.
 - Only one `next dev` runs per checkout (`.next/dev` lock), so probing a second dev server needs another worktree.
+
+### Editor
+
+`/admin/<slug>` (`src/app/admin/[slug]/page.dev.tsx`) edits a post in place, under `next dev` only. The page runs the gate, loads `getPost(slug, { includeDrafts: true })` (the parsed `doc`, footnotes numbered, figure sizes measured) and renders `PostEditor` (`src/admin/editor/`). A post slugged `api` cannot be edited: `/admin/api` is the API folder.
+
+- **Markup:** `PostEditor` renders the Post page's markup: `main > article.post[lang]` with the header, the lead `PostFigure lead printIn`, and Tiptap's `EditorContent`, whose ProseMirror root carries `post-body` (`editorProps.attributes`). `post.scss` applies unchanged; EditorContent's wrapper `div` sits between `.post` and `.post-body`, which no post.scss selector crosses with `>`. Editor-only rules live in `Editor.module.scss` on `main`, never in post.scss.
+- **Editor:** `useEditor({ immediatelyRender: false })`, so the server renders the header and lead and an empty body. `doc` is passed as content only when it has children: ProseMirror rejects `{ type: 'doc', content: [] }`. `next dev`'s Strict Mode creates and destroys the editor twice on load.
+- **Extensions:** `editorExtensions` is `postExtensions` plus editor-only extensions; the schema is the shared one, so whatever the editor holds is what the parser and renderer accept. StarterKit's editor-view plugins (TrailingNode, UndoRedo, Dropcursor, Gapcursor, ListKeymap) come with `postExtensions`; TrailingNode has `notAfter: ['footnotes']`, so no paragraph is appended after the notes. Placeholder shows "Start writing…" in an empty body.
+- **CSS:** `@tiptap/core` injects `.ProseMirror` rules that turn ligatures off and set `white-space: break-spaces`; `Editor.module.scss` restores `font-variant-ligatures` and `font-feature-settings` to `normal`, removes the root's focus outline, and draws the gap cursor in `--ink`.
+- **Frontmatter fields:**
+
+  | Field | Where | Control |
+  |---|---|---|
+  | `title` | the `h1` | `PlainEditable`, placeholder "Headline"; Enter moves focus to the standfirst |
+  | `standfirst` | `p.standfirst` | `PlainEditable`, placeholder "Standfirst" (the published page omits an empty one); Enter moves focus to the start of the body; blank is saved as no key |
+  | `date` | `label.dateline` | the live `datelineText(date, lang)` and a hidden `<input type="date">`; a click, Enter or Space calls `showPicker()`; `:focus-within` draws the focus outline |
+  | `lang` | Post settings | text field; updates `<article lang>` and the dateline live; an invalid tag is reported by the save's 400 |
+  | `draft` | Post settings | checkbox |
+  | `image.src` | Post settings, Lead image | Choose… (no image) or Replace…: one file through `uploadOne`; the returned `width`/`height` stay in state for layout and `saveMeta` drops them; choosing or replacing gives an empty `alt` and no `caption` (`replacedLeadImage`) and focuses the Alt text field; the lead caption's `PlainEditable` is keyed by `src`, so it empties; Remove deletes the key |
+  | `image.alt` | Post settings, Lead image | text field |
+  | `image.caption` | the lead's `figcaption` | a `PlainEditable` span passed as `PostFigure`'s caption, placeholder "Add a caption"; a blank caption saves as no key |
+
+  `PlainEditable` writes `singleLine(innerText)` into `meta` on every `input` event and never re-renders its text, so the caret is never reset. Its placeholder is `::before` with `content: attr(data-placeholder)` at reduced opacity, shown while `data-empty` is set.
+- **Formatting controls** (`FormatTools`, the bar's first group; each an `aria-pressed` button with `aria-label` and `title`, the section break an insert with no pressed state; active and disabled states from `useEditorState` over `editor.isActive` and `editor.can()`):
+
+  | Control | Command | Shortcut / input rule |
+  |---|---|---|
+  | Bold, Italic | `toggleBold`, `toggleItalic` | Mod-B, Mod-I; `**…**`, `*…*` |
+  | Link | opens a URL field in the bar, prefilled from the link's `href`; Enter: `extendMarkRange('link')` then `setLink`, or `unsetLink` for an empty value; Escape or blur closes it | Mod-K (an editor-only `linkShortcut` extension in `PostEditor`) |
+  | H2, H3 | `toggleHeading` | `## `, `### ` (`# ` stays text: the input rules start at the lowest level, 2) |
+  | Quote, Bullet list, Numbered list | `toggleBlockquote`, `toggleBulletList`, `toggleOrderedList` | `> `, `- `, `1. ` |
+  | Pull quote | `setNode('pullQuote')`, back with `setNode('paragraph')` | none |
+  | Section break | `insertSectionBreak`: the caret goes to the textblock after it (a paragraph is added when none follows) | none |
+
+  Block controls (headings, quote, lists, pull quote) are disabled inside `FIXED_BLOCKS` (figure captions and notes). Pull quote is also disabled where `setNode` would drop content PullQuote cannot hold (a hard break or a footnote reference) and in list items. Section break is disabled inside captions, pull quotes and notes. Bar buttons call `preventDefault` on `mousedown`, so a click leaves focus and the selection in the editor; Tiptap's `focus()` command focuses the view in the next animation frame. Enter in a pull quote moves the caret to an empty paragraph after it (`exitBlock`).
+  `blockGuardPlugin` (`blockGuard.ts`, the editor-only `BlockGuard` extension, priority 1001) drops any transaction with a `ReplaceAroundStep` that changes the type of a figure, pull quote or note (`setBlockType`: Mod-Alt-0…3, `## `) or moves one into another parent (`wrapIn`, lists, `> `, `- `), unless the transaction carries the `ALLOW_BLOCK_CHANGE` meta, which the Pull quote button sets, or is an undo or redo (`isHistoryTransaction` from `@tiptap/pm/history`, the same module StarterKit's UndoRedo uses). Deletions and same-type `setNodeMarkup` pass. A space typed inside one of those blocks is inserted by its `handleTextInput`, ahead of every input rule, so a block input rule never consumes it.
+- **Figures** (Story D1: the editor shows the print). The editor Figure (`Figure.extend` in `editorExtensions.ts`; `src/posts/nodes/figure.ts` is unchanged) renders `FigureView` with `ReactNodeViewRenderer(FigureView, { as: 'figure', className: 'figure', attrs: data-size and data-float, stopEvent })`. Its element is `figure.node-figure.figure.react-renderer[data-size][data-float]` > `div[data-node-view-wrapper]` > the print block and `figcaption` > ProseMirror's content `div`; post.scss's descendant selectors apply unchanged. `PrintedImage` gets the props `render.ts` passes (src, alt, width, height, `loading="lazy"`) and is memoised, so typing a caption does not re-render the print.
+  - **Events:** `@tiptap/core`'s default `stopEvent` stops an event only when its target itself is an input, button, select, textarea or contenteditable, so a click on the `<img>` inside the print's button would reach ProseMirror. `stopPrintEvents` returns true for every event but `drag*` and `drop` whose target is inside `[data-figure-print]`: a click toggles the print and never selects the figure. A figure is selected from its caption or with the arrow keys. The masthead print switch turns every print off, in the editor as on the site.
+  - **Caption:** an empty caption is collapsed (height 0) unless the figure is node-selected or holds the caret (`selected || selectionInside`), when it shows "Add a caption" (`data-caption-empty`, `data-caption-active`). A node-selected figure has a 2px `--ink` outline.
+  - **Keys** (priority 1000, ahead of StarterKit's keymap): Enter in a caption moves the caret to an empty paragraph after the figure (`exitBlock`). Backspace at the start of a caption, or of the textblock after a figure, node-selects the figure (an empty paragraph there is removed first); Delete at the end of the textblock before a figure does the same; a second press deletes the selected figure. Delete at the end of a caption does nothing. No key joins a caption into another block.
+  - **Bar controls** (`FigureTools`, while `figureAt` finds a node-selected figure or one holding the caret): Column, Wide, Full; No float, Float left, Float right (hidden for full; choosing full sets float `none`); an Alt text field that writes the attribute on every keystroke; Remove.
+- **Inserting figures:** three entry points, each calling `insertFiles(files, pos)`: the bar's Image button (a hidden `<input type="file" accept="image/jpeg,image/png,image/webp" multiple>`; at the selection), `editorProps.handleDrop` (files dropped on the body, at `view.posAtCoords` of the drop) and `editorProps.handlePaste` (pasted files, at the selection, only when the clipboard carries no `text/plain` or `text/html`: `pastedFiles`). A drop or paste without files, or a drag moved within the editor, falls through to ProseMirror. Dropped and pasted files are not filtered by type; the server answers 415 for anything but JPEG, PNG and WebP. Files upload one after another through `uploadImage` (POST `/admin/api/posts/<slug>/images`); the insertion point is mapped through every transaction while they run (`editor.on('transaction')`). They go through `createUploadQueue` (`uploadQueue.ts`): files dropped or pasted while an upload runs wait their turn, each batch at its own position, mapped the same way. When the queue empties, the editor is refocused only if it had focus when the queue started and focus has not moved to another element since (`shouldRefocus`). Each figure goes in at `figureSlot`: between top-level blocks (before the block when the position is at its start, else after it), before `footnotes`, or in place of an empty top-level paragraph, never inside a list or a caption; it gets `alt: ''` and the returned `width`/`height` (layout only) and is node-selected, so the bar's Alt text field is in view. The status line reads "Uploading <name>…"; a failure shows "<name>: <server copy>" in the alert line until the next upload or save.
+- **Footnotes:** `footnotePlugin` (`footnoteRules.ts`, registered by the editor-only `FootnoteRules` extension) runs `footnoteFix` in `appendTransaction` after every doc change. `FootnoteReference.renderHTML` and `Footnote.renderHTML` throw without a `number`, so numbering happens in the dispatch that creates a reference, before the view renders. Its rules, a function of the ProseMirror doc (labels compared with `fold` from `src/posts/footnotes.ts`):
+  - references and notes are numbered from 1 in order of first reference, as `numberFootnotes` does, with the notes in that order;
+  - a duplicate reference (a pasted copy) gets the smallest unused integer label and a copy of its note's text;
+  - a reference with no note gets an empty note (an empty note fails the save with the build's "is empty" message);
+  - a note whose reference is gone stays, after the referenced notes and numbered on from them, until a reference with its label returns (it is then that reference's note) or the post is saved: `toMarkdown` writes only notes that a reference points to, and no `footnotes` block when none is left;
+  - there is one `footnotes` block, the doc's last child: anything that lands after it, or a second block, makes the plugin rebuild it at the end;
+  - a reference loses any link mark.
+  When the block is already last and its notes are in the wanted order, only numbers change (`setNodeMarkup`), so the caret in a note stays put; otherwise the block is rebuilt. The appended transaction joins the user's undo step, so undoing a deleted reference restores its note.
+  The bar's Footnote button runs `insertFootnote`: a reference with the smallest unused integer label at the selection's end, its empty note inserted at its place in reference order (or a new `footnotes` block at the end), and the caret in that note. It is disabled inside a link, a caption, a pull quote or a note. In a note, Enter does nothing, nor do Backspace at its start and Delete at its end (`noteKeyBlocked`, on the editor-only Footnote, priority 1000); a note is removed by deleting its reference.
+- **Lead image:** rendered as on the published page, `PostFigure lead printIn` between the header and the body, so a new or replaced lead prints in.
+- **Saving:** Save or Cmd-S/Ctrl-S (a `keydown` on `window`, default prevented) runs `buildSave(meta, editor.getJSON())`: `saveMeta` (no `slug`, `image` without `width`/`height` and without a blank `caption`, no `standfirst` when blank) and `toMarkdown` (empty top-level paragraphs and notes with no reference dropped, then `serializeMarkdown`). A writer error (an empty `src`, a line break in a caption) is shown without a request. `submitPost` PUTs `{ meta, markdown }` to `/admin/api/posts/<slug>`; a 400 carries the build's validation message. After a successful save `useSave` calls `router.refresh()`, which re-renders the page's server component from the saved file and clears the client cache for the route; the editor's state and the client components' `useState` are kept. Save is disabled while nothing is dirty (on load and after a save) and while a save runs, outlined in `--rule` with `--ink-dim` text; Cmd-S on a clean post does nothing. The status line reads "Unsaved changes", "Saving…" or "Saved"; an error shows in the bar's `role="alert"` line until the next save. Saving `sample` with no edits leaves the file byte-identical (`toMarkdown.test.ts`).
+- **Dirty state:** the JSON of `buildSave`'s `{ meta, markdown }` differs from the last saved one. The baseline is the editor's first state, so TrailingNode's appended paragraph and default attrs never count.
+- **Leaving:** while dirty, `beforeunload` asks the browser to warn, and a capture-phase `click` listener on `window` asks `confirm()` before a link click that `navigatesAway` (same origin, another path or query, current tab, no modifier, primary button; links inside the contenteditable body are ignored). The browser back button and Next client navigations not started by a link click are not guarded.
+- **Layout:** the bar is `position: fixed` at the bottom, outside `article.post`, on `--paper` above a `--rule` hairline, its content on the wide measure. Nothing in it scrolls sideways: the row wraps (the tools take at least 20rem, so status, settings and Save drop to a new row below them when narrower), the tools wrap group by group (formatting, insert, figure; each group `flex: 0 0 auto`, so it moves to a new row whole, and wraps inside only when wider than the bar), and the figure group's alt field is at most the bar's width. A `ResizeObserver` writes the bar's height to `--editor-bar-height` on `<html>`, and `main` pads its end by it, at any number of rows. It also calls `onHeight`, and `PostEditor` sets ProseMirror's `scrollMargin`/`scrollThreshold` to `scrollMargin(height)` with `view.setProps`: 64px above the caret and the bar's height plus 32px below it (96px until the first report).
+- A headless `new Editor({ element: null })` registers no ProseMirror plugins, and building the extension list's plugins outside a browser throws (no `window`), so editor plugins are tested standalone with `EditorState.create` over `getSchema(editorExtensions)`.
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.

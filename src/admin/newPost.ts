@@ -5,7 +5,7 @@ export type NewPostResult =
   | { slug: string }
   | { error: string }
 
-type Fetcher = (
+export type Fetcher = (
   url: string,
   init: RequestInit
 ) => Promise<Response>

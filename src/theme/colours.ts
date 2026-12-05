@@ -15,7 +15,7 @@ const DARK_DESATURATE = 0.3
 const DARK_CONTRAST = 10
 
 // newspaper-image's DEFAULT_SETTINGS paper and ink.
-const SOURCE = { paper: '#efeadf', ink: '#161616' }
+const SOURCE = { paper: '#fcfbf7', ink: '#161616' }
 
 // The CMYK plate inks of newspaper-image's print.
 const PLATES = {

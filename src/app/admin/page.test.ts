@@ -80,6 +80,20 @@ describe('admin index', () => {
     )
   })
 
+  it('links each post to its editor', async () => {
+    const html = await render([
+      meta('newer'),
+      meta('older')
+    ])
+    const [first, second] = items(html)
+    expect(first).toMatch(
+      /<a (?=[^>]*href="\/admin\/newer")(?=[^>]*aria-label="Edit Title newer")[^>]*>Edit<\/a>/
+    )
+    expect(second).toMatch(
+      /<a (?=[^>]*href="\/admin\/older")(?=[^>]*aria-label="Edit Title older")[^>]*>Edit<\/a>/
+    )
+  })
+
   it('shows the date and marks drafts', async () => {
     const html = await render([
       meta('a', { draft: true }),

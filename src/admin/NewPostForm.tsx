@@ -26,7 +26,7 @@ export function NewPostForm() {
     if ('slug' in result) {
       setTitle('')
       setStatus({ kind: 'created', slug: result.slug })
-      router.refresh()
+      router.push(`/admin/${result.slug}`)
     } else {
       setStatus({ kind: 'error', message: result.error })
     }
