@@ -1,7 +1,11 @@
 import { type JSONContent, Node } from '@tiptap/core'
 import type { Token } from 'marked'
 import { MEDIA_ORIGIN } from '@/constants'
-import { formatClock, parseClock } from '@/lib/clock'
+import {
+  formatClock,
+  parseClock,
+  roundToMilliseconds
+} from '@/lib/clock'
 import { SLUG_SOURCE } from '../postFile'
 import {
   children,
@@ -25,7 +29,6 @@ import {
   writeSrc
 } from './figure'
 
-const MILLISECONDS = 1000
 const START_PREFIX = 'start='
 const ID_PREFIX = 'video-'
 
@@ -62,7 +65,7 @@ const readStart = (words: string[]) => {
     const seconds = parseClock(
       starts[0].slice(START_PREFIX.length)
     )
-    return Math.round(seconds * MILLISECONDS) / MILLISECONDS
+    return roundToMilliseconds(seconds)
   } catch {
     return undefined
   }
@@ -122,10 +125,10 @@ export const Video = Node.create({
             poster: video.getAttribute('poster'),
             alt: video.getAttribute('aria-label') ?? '',
             ...layoutFromElement(element),
-            start:
-              Number(
-                element.getAttribute('data-start') ?? 0
-              ) || 0
+            start: roundToMilliseconds(
+              Number(element.getAttribute('data-start')) ||
+                0
+            )
           }
         }
       }

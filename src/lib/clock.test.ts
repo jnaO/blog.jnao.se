@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, parseClock } from './clock.ts'
+import {
+  formatClock,
+  parseClock,
+  roundToMilliseconds
+} from './clock.ts'
 
 describe('parseClock', () => {
   it('reads m:ss and seconds', () => {
@@ -33,5 +37,13 @@ describe('formatClock', () => {
     expect(formatClock(1.5, 'floor')).toBe('0:01.5')
     expect(formatClock(1.0004, 'floor')).toBe('0:01')
     expect(formatClock(1.0004, 'ceil')).toBe('0:01.001')
+  })
+})
+
+describe('roundToMilliseconds', () => {
+  it('rounds to whole milliseconds', () => {
+    expect(roundToMilliseconds(0.0004)).toBe(0)
+    expect(roundToMilliseconds(0.0006)).toBe(0.001)
+    expect(roundToMilliseconds(67)).toBe(67)
   })
 })

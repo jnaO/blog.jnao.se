@@ -41,3 +41,6 @@ export const formatClock = (
     ? `${hours}:${String(minutes).padStart(2, '0')}:${tail}`
     : `${minutes}:${tail}`
 }
+
+export const roundToMilliseconds = (seconds: number) =>
+  Math.round(seconds * MS_PER_SECOND) / MS_PER_SECOND

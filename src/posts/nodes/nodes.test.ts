@@ -536,7 +536,7 @@ describe('video', () => {
       }[]
     ).call({})[0]
     const published: Record<string, string> = {
-      'data-start': '67',
+      'data-start': '67.0004',
       'data-size': 'wide'
     }
     const element = {
