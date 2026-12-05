@@ -3,6 +3,7 @@ import {
   Editor,
   type JSONContent
 } from '@tiptap/core'
+import { GapCursor } from '@tiptap/pm/gapcursor'
 import { NodeSelection } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vitest'
 import { doc, paragraph, text } from '@/posts/testing'
@@ -214,7 +215,7 @@ describe('video captions', () => {
     (
       (
         editorExtensions.find(
-          (extension) => extension.name === 'video'
+          (extension) => extension.name === 'captionKeys'
         ) as AnyExtension
       ).config.addKeyboardShortcuts as (
         this: unknown
@@ -253,5 +254,30 @@ describe('video captions', () => {
     editor.commands.setTextSelection(8)
     expect(keys(editor).Delete()).toBe(true)
     expect(editor.getJSON()).toEqual(withVideo().getJSON())
+  })
+})
+
+describe('a gap cursor at the edge of the doc', () => {
+  const rule = { type: 'sectionBreak' }
+  const atGap = (editor: Editor, pos: number) =>
+    editor.commands.command(({ tr }) => {
+      tr.setSelection(new GapCursor(tr.doc.resolve(pos)))
+      return true
+    })
+
+  it('Backspace at the start of the doc is left to the default keys', () => {
+    const editor = editorWith(
+      doc(rule, paragraph(text('a')))
+    )
+    atGap(editor, 0)
+    expect(figureBackspace(editor)).toBe(false)
+  })
+
+  it('Delete at the end of the doc is left to the default keys', () => {
+    const editor = editorWith(
+      doc(paragraph(text('a')), rule)
+    )
+    atGap(editor, editor.state.doc.content.size)
+    expect(figureDelete(editor)).toBe(false)
   })
 })

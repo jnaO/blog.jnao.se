@@ -56,7 +56,9 @@ export const figureBackspace = (editor: Editor) => {
   const { selection } = editor.state
   if (!selection.empty) return false
   const { $from } = selection
-  if ($from.parentOffset !== 0) return false
+  if ($from.parentOffset !== 0 || $from.depth === 0) {
+    return false
+  }
   if (CAPTIONED.has($from.parent.type.name)) {
     return selectFigure(editor, $from.before())
   }
@@ -79,7 +81,10 @@ export const figureDelete = (editor: Editor) => {
   const { selection } = editor.state
   if (!selection.empty) return false
   const { $from } = selection
-  if ($from.parentOffset !== $from.parent.content.size) {
+  if (
+    $from.parentOffset !== $from.parent.content.size ||
+    $from.depth === 0
+  ) {
     return false
   }
   if (CAPTIONED.has($from.parent.type.name)) return true
