@@ -147,10 +147,13 @@ export const publishVideo = async (
   const probe = await deps.probeVideo(input)
   if (probe.hdr) throw new HdrVideoError()
   const posterAt = options.posterAt ?? DEFAULT_POSTER_AT
-  assertPosterTime(posterAt, probe.duration)
+  assertPosterTime(
+    posterAt,
+    probe.duration,
+    'Pick an earlier time with --poster m:ss.'
+  )
   const temp = await mkdtemp(path.join(tmpdir(), 'video-'))
   const destination = posterPath(deps.publicDir, slug, stem)
-  let claimed = false
   try {
     options.onStep?.('poster')
     const frame = path.join(temp, `${stem}.jpg`)
@@ -165,19 +168,22 @@ export const publishVideo = async (
     const size = await deps.encodeVideo(input, encoded, {
       onProgress: options.onProgress
     })
-    await mkdir(path.dirname(destination), {
-      recursive: true
-    })
-    await writeFile(destination, await readFile(frame), {
-      flag: 'wx'
-    })
-    claimed = true
+    if (existsSync(destination))
+      throw new Error(
+        `${posterUrl(slug, stem)} appeared during the encode; run again`
+      )
     options.onStep?.('upload')
     await deps.uploadVideo(
       r2,
       encoded,
       objectKey(slug, stem)
     )
+    await mkdir(path.dirname(destination), {
+      recursive: true
+    })
+    await writeFile(destination, await readFile(frame), {
+      flag: 'wx'
+    })
     return {
       src: objectUrl(slug, stem),
       poster: posterUrl(slug, stem),
@@ -185,9 +191,6 @@ export const publishVideo = async (
       height: size.height,
       duration: size.duration
     }
-  } catch (error) {
-    if (claimed) await rm(destination, { force: true })
-    throw error
   } finally {
     await rm(temp, { recursive: true, force: true })
   }
@@ -222,7 +225,11 @@ export const replacePoster = async (
       `No poster to replace: ${posterUrl(slug, stem)}`
     )
   const probe = await deps.probeVideo(input)
-  assertPosterTime(atSeconds, probe.duration)
+  assertPosterTime(
+    atSeconds,
+    probe.duration,
+    'Pick an earlier time as the last argument.'
+  )
   const size = outputSize(probe)
   const temp = path.join(
     path.dirname(destination),

@@ -183,13 +183,28 @@ export const encodeArgs = (
   ]
 }
 
+const MS = 1000
+
+// m:ss with up to three decimals; the digits are cut off, not rounded, in the given direction.
+const clock = (
+  seconds: number,
+  round: 'floor' | 'ceil'
+) => {
+  const total = Math[round](seconds * MS) / MS
+  const minutes = Math.floor(total / 60)
+  const rest = Number((total - minutes * 60).toFixed(3))
+  const [whole, fraction] = String(rest).split('.')
+  return `${minutes}:${whole.padStart(2, '0')}${fraction ? `.${fraction}` : ''}`
+}
+
 export const assertPosterTime = (
   atSeconds: number,
-  duration: number
+  duration: number,
+  hint = ''
 ) => {
   if (duration > 0 && atSeconds >= duration)
     throw new Error(
-      `The video is ${Number(duration.toFixed(1))} s long, so it has no frame at ${atSeconds} s. Pick a poster time before the end with --poster m:ss.`
+      `The video is ${clock(duration, 'floor')} long, so it has no frame at ${clock(atSeconds, 'ceil')}.${hint ? ` ${hint}` : ''}`
     )
 }
 

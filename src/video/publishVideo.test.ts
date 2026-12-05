@@ -221,20 +221,26 @@ describe('publishVideo', () => {
       throw new Error('upload failed')
     }
     await expect(publish()).rejects.toThrow('upload failed')
-    expect(
-      existsSync(
-        path.join(
-          publicDir,
-          'images/santa-teresa/punka.jpg'
-        )
-      )
-    ).toBe(false)
+    expect(existsSync(path.join(publicDir, 'images'))).toBe(
+      false
+    )
+  })
+
+  it('writes nothing into the repo before the upload is done', async () => {
+    let seen: boolean | undefined
+    deps.uploadVideo = async () => {
+      seen = existsSync(path.join(publicDir, 'images'))
+    }
+    await publish()
+    expect(seen).toBe(false)
   })
 
   it('fails before encoding when the poster time is past the end', async () => {
     await expect(
       publish({ posterAt: 102 })
-    ).rejects.toThrow(/102 s long.*--poster/)
+    ).rejects.toThrow(
+      'The video is 1:42 long, so it has no frame at 1:42. Pick an earlier time with --poster m:ss.'
+    )
     expect(calls).toEqual([])
   })
 
@@ -246,7 +252,7 @@ describe('publishVideo', () => {
       hasAudio: false,
       hdr: false
     })
-    await expect(publish()).rejects.toThrow(/0\.8 s long/)
+    await expect(publish()).rejects.toThrow(/0:00\.8 long/)
     expect(calls).toEqual([])
     expect(uploaded).toEqual([])
   })
@@ -359,7 +365,9 @@ describe('replacePoster', () => {
         },
         deps([])
       )
-    ).rejects.toThrow(/10 s long/)
+    ).rejects.toThrow(
+      'The video is 0:10 long, so it has no frame at 0:10. Pick an earlier time as the last argument.'
+    )
     expect(await readFile(file, 'utf8')).toBe('old')
   })
 

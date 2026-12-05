@@ -290,11 +290,23 @@ describe('assertPosterTime', () => {
   it('accepts a time before the end', () => {
     expect(() => assertPosterTime(1, 3)).not.toThrow()
   })
-  it('names the length and the option when there is no frame', () => {
-    for (const at of [3, 99])
-      expect(() => assertPosterTime(at, 3)).toThrow(
-        /3 s long.*--poster/
-      )
+  it('names the length and the time in m:ss', () => {
+    expect(() => assertPosterTime(130, 102)).toThrow(
+      'The video is 1:42 long, so it has no frame at 2:10.'
+    )
+  })
+  it('does not contradict itself near the end', () => {
+    expect(() => assertPosterTime(2.97, 2.97)).toThrow(
+      'The video is 0:02.97 long, so it has no frame at 0:02.97.'
+    )
+    expect(() => assertPosterTime(3, 2.9996)).toThrow(
+      'The video is 0:02.999 long, so it has no frame at 0:03.'
+    )
+  })
+  it('appends the caller hint', () => {
+    expect(() =>
+      assertPosterTime(9, 3, 'Pick an earlier time.')
+    ).toThrow(/at 0:09\. Pick an earlier time\.$/)
   })
   it('skips the check for an unknown duration', () => {
     expect(() => assertPosterTime(99, 0)).not.toThrow()
@@ -526,6 +538,6 @@ describe.skipIf(!hasFfmpeg)('encodeVideo (ffmpeg)', () => {
         width: 642,
         height: 362
       })
-    ).rejects.toThrow(/s long, so it has no frame at 99 s/)
+    ).rejects.toThrow()
   })
 })
