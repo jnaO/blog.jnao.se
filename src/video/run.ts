@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process'
 
+export type Env = Record<string, string | undefined>
+
 export type RunOptions = {
-  env?: NodeJS.ProcessEnv
+  env?: Env
   onStdoutLine?: (line: string) => void
 }
 
@@ -34,7 +36,8 @@ export const runCommand = (
 ) =>
   new Promise<RunResult>((resolve, reject) => {
     const child = spawn(command, args, {
-      env: options.env ?? process.env,
+      env: (options.env ??
+        process.env) as NodeJS.ProcessEnv,
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let stdout = ''
