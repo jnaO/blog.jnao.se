@@ -307,6 +307,15 @@ describe('savePost', () => {
     await expectInvalid(input, /./)
   })
 
+  it('never writes through a slug that leaves the posts directory', async () => {
+    const outside = path.join(root, 'content', 'outside.md')
+    await writeFile(outside, 'original')
+    expect(
+      await save({ meta, markdown: 'Body.' }, '../outside')
+    ).toEqual({ ok: false, error: 'not-found' })
+    expect(await readFile(outside, 'utf8')).toBe('original')
+  })
+
   it.each([
     'missing',
     'admin',
