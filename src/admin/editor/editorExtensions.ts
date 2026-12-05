@@ -56,9 +56,7 @@ const EditorFigure = Figure.extend({
   },
   addKeyboardShortcuts() {
     return {
-      Enter: () => exitBlock(this.editor, 'figure'),
-      Backspace: () => figureBackspace(this.editor),
-      Delete: () => figureDelete(this.editor)
+      Enter: () => exitBlock(this.editor, 'figure')
     }
   }
 })
@@ -81,7 +79,17 @@ const EditorVideo = Video.extend({
   },
   addKeyboardShortcuts() {
     return {
-      Enter: () => exitBlock(this.editor, 'video'),
+      Enter: () => exitBlock(this.editor, 'video')
+    }
+  }
+})
+
+// Priority 1000: Backspace and Delete around figure and video captions run before StarterKit's.
+const CaptionKeys = Extension.create({
+  name: 'captionKeys',
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
       Backspace: () => figureBackspace(this.editor),
       Delete: () => figureDelete(this.editor)
     }
@@ -127,6 +135,7 @@ export const editorExtensions: Extensions = [
     (extension) => EDITOR_NODES[extension.name] ?? extension
   ),
   BlockGuard,
+  CaptionKeys,
   FootnoteRules,
   Placeholder.configure({
     placeholder: ({ editor, node }) =>
