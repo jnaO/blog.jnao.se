@@ -100,12 +100,16 @@ export const isRepeatHashClick = (
   link.pathname === page.pathname &&
   link.search === page.search
 
-// The target a play starts at: the hash time when the hash names this video, else the block's start.
+// The target a play starts at: the hash time when the hash names this video, the block's start when it names another video, else the current target (a hash that names no video leaves it alone).
 export const videoTarget = (
   hit: { id: string; seconds?: number } | undefined,
   id: string,
-  start: number
-) => (hit?.id === id ? (hit.seconds ?? start) : start)
+  start: number,
+  current: number
+) => {
+  if (!hit) return current
+  return hit.id === id ? (hit.seconds ?? start) : start
+}
 
 // Navigation types after which the browser restores the scroll position.
 export const restoresScroll = (type: string | undefined) =>

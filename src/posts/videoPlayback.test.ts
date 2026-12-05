@@ -228,25 +228,35 @@ describe('isRepeatHashClick', () => {
 })
 
 describe('videoTarget', () => {
-  it('is the hash time for this video, else the block start', () => {
+  it('is the hash time when the hash names this video, else the block start', () => {
     expect(
       videoTarget(
         { id: 'video-a', seconds: 20 },
         'video-a',
-        67
+        67,
+        5
       )
     ).toBe(20)
     expect(
-      videoTarget({ id: 'video-a' }, 'video-a', 67)
+      videoTarget({ id: 'video-a' }, 'video-a', 67, 5)
     ).toBe(67)
+  })
+
+  it('resets to the block start when the hash names another video', () => {
     expect(
       videoTarget(
         { id: 'video-b', seconds: 20 },
         'video-a',
-        67
+        67,
+        5
       )
     ).toBe(67)
-    expect(videoTarget(undefined, 'video-a', 67)).toBe(67)
+  })
+
+  it('keeps the current target when the hash names no video', () => {
+    expect(videoTarget(undefined, 'video-a', 67, 20)).toBe(
+      20
+    )
   })
 })
 

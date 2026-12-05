@@ -25,6 +25,9 @@ type Props = {
 // static: the server render and the first client render, with native controls. ready: controls off and the play mark shown. played: controls on for good.
 type Phase = 'static' | 'ready' | 'played'
 
+// True until the first mount-time follow of the document load; the navigation type describes only that load.
+let firstLoad = true
+
 export function PlayableVideo({
   id,
   src,
@@ -57,18 +60,25 @@ export function PlayableVideo({
   useEffect(() => {
     const follow = (scroll = true) => {
       const hit = parseVideoHash(window.location.hash)
-      const named = hit?.id === id
-      targetRef.current = videoTarget(hit, id, start)
-      if (!named) {
-        pendingSeek.current = false
+      targetRef.current = videoTarget(
+        hit,
+        id,
+        start,
+        targetRef.current
+      )
+      if (hit?.id !== id) {
+        if (hit) pendingSeek.current = false
         return
       }
       if (scroll && hit.seconds !== undefined)
         frameRef.current?.scrollIntoView()
       const video = videoRef.current
-      if (video && phaseRef.current === 'played')
+      if (!video) return
+      if (phaseRef.current === 'played')
         seekVideo(video, targetRef.current)
-      else pendingSeek.current = true
+      else
+        pendingSeek.current =
+          video.paused && video.played.length === 0
     }
     const followRepeatClick = (event: MouseEvent) => {
       const link =
@@ -84,7 +94,10 @@ export function PlayableVideo({
     const [navigation] = performance.getEntriesByType(
       'navigation'
     ) as PerformanceNavigationTiming[]
-    follow(!restoresScroll(navigation?.type))
+    follow(!(firstLoad && restoresScroll(navigation?.type)))
+    queueMicrotask(() => {
+      firstLoad = false
+    })
     const onHashChange = () => follow()
     window.addEventListener('hashchange', onHashChange)
     document.addEventListener('click', followRepeatClick)
