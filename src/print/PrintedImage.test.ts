@@ -1,16 +1,20 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { attributes } from '@/posts/testing'
 import { PrintedImage } from './PrintedImage'
 
-const render = (alt: string) =>
+const render = (alt: string, children?: ReactNode) =>
   renderToStaticMarkup(
-    createElement(PrintedImage, {
-      src: '/images/sample/photo.jpg',
-      alt,
-      loading: 'lazy'
-    })
+    createElement(
+      PrintedImage,
+      {
+        src: '/images/sample/photo.jpg',
+        alt,
+        loading: 'lazy'
+      },
+      children
+    )
   )
 
 describe('PrintedImage', () => {
@@ -22,7 +26,17 @@ describe('PrintedImage', () => {
       'aria-label': 'Show without print: A photo'
     })
     expect(html).toMatch(
-      /^<button [^>]*><span [^>]*><img [^>]*\/><canvas [^>]*><\/canvas><\/span><\/button>$/
+      /^<span class="[^"]*"><button [^>]*><span [^>]*><img [^>]*\/><canvas [^>]*><\/canvas><\/span><\/button><\/span>$/
+    )
+  })
+
+  it('renders children inside the root, before the button', () => {
+    const html = render(
+      'A photo',
+      createElement('i', { id: 'overlay' })
+    )
+    expect(html).toMatch(
+      /^<span [^>]*><i id="overlay"><\/i><button /
     )
   })
 

@@ -22,6 +22,17 @@ describe('nextReveal', () => {
     expect(revealTarget(initialReveal)).toBe(0)
   })
 
+  it('is clean whatever the state when clean is set', () => {
+    expect(revealTarget(initialReveal, true)).toBe(1)
+    expect(revealTarget(run('enter', 'leave'), true)).toBe(
+      1
+    )
+    expect(
+      revealTarget(run('toggle', 'toggle'), true)
+    ).toBe(1)
+    expect(revealTarget(initialReveal, false)).toBe(0)
+  })
+
   it('shows the clean photo while the mouse is over it', () => {
     expect(revealTarget(run('enter'))).toBe(1)
     expect(revealTarget(run('enter', 'leave'))).toBe(0)
