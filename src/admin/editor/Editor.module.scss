@@ -39,14 +39,6 @@
     outline-offset: 2px;
   }
 
-  // FigureTools shows on hover, while focus is inside the figure and
-  // while FigureView sets data-figure-active (the figure is selected or
-  // holds the caret).
-  :global(.figure):is(:hover, :focus-within) .figureTools,
-  [data-figure-active] .figureTools {
-    display: flex;
-  }
-
   // FigureView sets data-caption-empty and data-caption-active.
   figcaption[data-caption-empty]:not(
     [data-caption-active]
@@ -103,8 +95,8 @@
   flex: 1 1 auto;
   align-items: center;
   gap: 0.25rem;
-  flex-wrap: wrap;
   min-width: 0;
+  overflow-x: auto;
 }
 
 .status {
@@ -307,35 +299,4 @@
 
 .leadCaption {
   display: block;
-}
-
-.print {
-  position: relative;
-}
-
-// Over the top edge of a body figure's print (FigureView); it wraps
-// within the figure's width.
-.figureTools {
-  position: absolute;
-  inset: 0.5rem 0.5rem auto auto;
-  z-index: 2;
-  display: none;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.125rem;
-  max-width: calc(100% - 1rem);
-  padding: 0.25rem;
-  border: 1px solid var(--rule);
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  line-height: normal;
-  text-align: start;
-
-  .altInput {
-    flex: 1 1 8rem;
-    width: auto;
-    min-width: 0;
-  }
 }

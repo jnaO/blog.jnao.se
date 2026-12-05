@@ -13,6 +13,7 @@ import type { PostImage, PostMeta } from '@/posts/postFile'
 import styles from './Editor.module.scss'
 import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
+import { FigureTools } from './FigureTools'
 import { FootnoteButton } from './FootnoteButton'
 import { FormatTools } from './FormatTools'
 import { pastedFiles } from './figureInsert'
@@ -180,6 +181,7 @@ export function PostEditor({
             >
               <FootnoteButton editor={editor} />
             </InsertTools>
+            <FigureTools editor={editor} />
           </>
         }
         settings={
