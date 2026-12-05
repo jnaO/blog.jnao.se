@@ -10,6 +10,7 @@ import { Figure } from '@/posts/nodes/figure'
 import { Footnote } from '@/posts/nodes/footnote'
 import { PullQuote } from '@/posts/nodes/pullQuote'
 import { exitBlock } from './blockCommands'
+import { blockGuardPlugin } from './blockGuard'
 import { FigureView, PRINT_ATTRIBUTE } from './FigureView'
 import {
   figureBackspace,
@@ -79,6 +80,13 @@ const FootnoteRules = Extension.create({
   addProseMirrorPlugins: () => [footnotePlugin()]
 })
 
+// Priority 1001: its handleTextInput runs before every extension's input rules.
+const BlockGuard = Extension.create({
+  name: 'blockGuard',
+  priority: 1001,
+  addProseMirrorPlugins: () => [blockGuardPlugin()]
+})
+
 const EDITOR_NODES: Record<string, AnyExtension> = {
   figure: EditorFigure,
   footnote: EditorFootnote,
@@ -90,6 +98,7 @@ export const editorExtensions: Extensions = [
   ...postExtensions.map(
     (extension) => EDITOR_NODES[extension.name] ?? extension
   ),
+  BlockGuard,
   FootnoteRules,
   Placeholder.configure({
     placeholder: ({ editor, node }) =>

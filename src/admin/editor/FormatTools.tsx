@@ -14,6 +14,7 @@ import {
   insertSectionBreak,
   insideBlock
 } from './blockCommands'
+import { ALLOW_BLOCK_CHANGE } from './blockGuard'
 import styles from './Editor.module.scss'
 
 type Control = {
@@ -147,6 +148,7 @@ const CONTROLS: Control[] = [
             ? 'paragraph'
             : 'pullQuote'
         )
+        .setMeta(ALLOW_BLOCK_CHANGE, true)
         .run()
   },
   {

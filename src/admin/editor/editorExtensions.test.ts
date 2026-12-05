@@ -27,4 +27,21 @@ describe('editorExtensions', () => {
       shape(getSchema(postExtensions))
     )
   })
+
+  it('runs the block guard ahead of every other extension', () => {
+    const guard = editorExtensions.find(
+      (extension) => extension.name === 'blockGuard'
+    )
+    expect(guard).toBeDefined()
+    const priority = (extension: {
+      config: { priority?: number }
+    }) => extension.config.priority ?? 100
+    for (const extension of editorExtensions) {
+      if (extension !== guard) {
+        expect(priority(guard as never)).toBeGreaterThan(
+          priority(extension as never)
+        )
+      }
+    }
+  })
 })
