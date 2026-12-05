@@ -114,9 +114,9 @@ export function PlayableVideo({
   useEffect(() => {
     const onPlay = (event: Event) =>
       pauseUnlessStarted(videoRef.current, event.target)
-    document.addEventListener('play', onPlay, true)
+    document.addEventListener('playing', onPlay, true)
     return () =>
-      document.removeEventListener('play', onPlay, true)
+      document.removeEventListener('playing', onPlay, true)
   }, [])
 
   useEffect(() => {
