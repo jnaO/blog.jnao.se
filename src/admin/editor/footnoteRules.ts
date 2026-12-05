@@ -162,7 +162,7 @@ export const footnoteFix = (
 
 const key = new PluginKey('footnoteRules')
 
-// Runs footnoteFix after every doc change, in the same dispatch, so references and notes render with a number.
+// Runs footnoteFix after every doc change, in the same dispatch. FootnoteReference and Footnote renderHTML throw without a number.
 export const footnotePlugin = () =>
   new Plugin({
     key,
@@ -225,7 +225,7 @@ export const insertFootnote = (
   return true
 }
 
-// Enter anywhere in a note, Backspace at its start and Delete at its end do nothing: a note is one line and never joins another.
+// True for Enter anywhere in a note, Backspace at its start and Delete at its end.
 export const noteKeyBlocked = (
   state: EditorState,
   pressed: 'Enter' | 'Backspace' | 'Delete'
