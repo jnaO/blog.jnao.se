@@ -20,8 +20,10 @@ import { serializePostFile } from '@/posts/postFile'
 import {
   createPost,
   localDate,
+  MAX_SLUG_LENGTH,
   savePost,
-  slugFromTitle
+  slugFromTitle,
+  slugify
 } from './postWrites'
 
 // Signature and IHDR chunk only; image-size reads no further.
@@ -69,7 +71,14 @@ describe('slugFromTitle', () => {
     ['Åre i maj!', 'are-i-maj'],
     ['  Hello,   World  ', 'hello-world'],
     ['Café Crème 2026', 'cafe-creme-2026'],
-    ['ﬁne', 'fine']
+    ['ﬁne', 'fine'],
+    ['Straße', 'strasse'],
+    ['STRAẞE', 'strasse'],
+    ['Smørrebrød på Ærø', 'smorrebrod-pa-aero'],
+    ['Łódź', 'lodz'],
+    ['Đakovo', 'dakovo'],
+    ['Þórsmörk', 'thorsmork'],
+    ['þ Ø Ł Đ æ', 'th-o-l-d-ae']
   ])('turns %j into %j', (title, slug) => {
     expect(slugFromTitle(title)).toBe(slug)
   })
@@ -80,6 +89,45 @@ describe('slugFromTitle', () => {
       expect(slugFromTitle(title)).toBeUndefined()
     }
   )
+})
+
+describe('slug length', () => {
+  it('is capped at MAX_SLUG_LENGTH', () => {
+    expect(MAX_SLUG_LENGTH).toBe(80)
+    const slug = slugFromTitle('word '.repeat(100))
+    expect(slug?.length).toBeLessThanOrEqual(
+      MAX_SLUG_LENGTH
+    )
+  })
+
+  it('cuts at the last hyphen within the cap', () => {
+    const title = `${'a'.repeat(70)} ${'b'.repeat(20)}`
+    expect(slugFromTitle(title)).toBe('a'.repeat(70))
+  })
+
+  it('cuts a single long word at the cap', () => {
+    expect(slugFromTitle('x'.repeat(300))).toBe(
+      'x'.repeat(80)
+    )
+  })
+
+  it('keeps a slug of exactly the cap', () => {
+    const title = `${'a'.repeat(39)} ${'b'.repeat(40)}`
+    expect(slugFromTitle(title)).toBe(
+      `${'a'.repeat(39)}-${'b'.repeat(40)}`
+    )
+  })
+})
+
+describe('slugify', () => {
+  it('does not reserve admin', () => {
+    expect(slugify('Admin')).toBe('admin')
+    expect(slugFromTitle('Admin')).toBeUndefined()
+  })
+
+  it('gives an empty string for no letters or numbers', () => {
+    expect(slugify('!!!')).toBe('')
+  })
 })
 
 describe('localDate', () => {
@@ -137,6 +185,24 @@ describe('createPost', () => {
     expect(await readFile(postFile('taken'), 'utf8')).toBe(
       'original'
     )
+  })
+
+  it('creates and saves a post with a very long title', async () => {
+    const title = `${'Long words here '.repeat(40)}end`
+    const created = await createPost(title, options())
+    expect(created.ok).toBe(true)
+    const { slug } = created as { slug: string }
+    expect(slug.length).toBeLessThanOrEqual(80)
+    expect(
+      await savePost(
+        slug,
+        {
+          meta: { title, date: '2026-12-05', draft: true },
+          markdown: 'Body.'
+        },
+        { postsDir, publicDir }
+      )
+    ).toEqual({ ok: true })
   })
 
   it.each(['Admin', '!!!'])(
@@ -318,6 +384,7 @@ describe('savePost', () => {
 
   it.each([
     'missing',
+    'a'.repeat(300),
     'admin',
     '../trip',
     'Trip',

@@ -46,15 +46,52 @@ export const postExists = async (
   }
 }
 
-export const slugFromTitle = (
-  title: string
-): string | undefined => {
-  const slug = title
+export const MAX_SLUG_LENGTH = 80
+
+// Letters that NFKD does not decompose into a base letter and a mark.
+const TRANSLITERATIONS: Record<string, string> = {
+  ß: 'ss',
+  ẞ: 'SS',
+  æ: 'ae',
+  Æ: 'AE',
+  ø: 'o',
+  Ø: 'O',
+  ł: 'l',
+  Ł: 'L',
+  đ: 'd',
+  Đ: 'D',
+  þ: 'th',
+  Þ: 'TH'
+}
+const TRANSLITERATED = new RegExp(
+  `[${Object.keys(TRANSLITERATIONS).join('')}]`,
+  'g'
+)
+
+// At most MAX_SLUG_LENGTH characters, cut at the last hyphen within it when there is one; '' when nothing is left.
+export const slugify = (text: string) => {
+  const slug = text
+    .replace(
+      TRANSLITERATED,
+      (letter) => TRANSLITERATIONS[letter]
+    )
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
+  if (slug.length <= MAX_SLUG_LENGTH) return slug
+  const cut = slug.slice(0, MAX_SLUG_LENGTH + 1)
+  const hyphen = cut.lastIndexOf('-')
+  return hyphen > 0
+    ? cut.slice(0, hyphen)
+    : slug.slice(0, MAX_SLUG_LENGTH)
+}
+
+export const slugFromTitle = (
+  title: string
+): string | undefined => {
+  const slug = slugify(title)
   return isValidSlug(slug) ? slug : undefined
 }
 
