@@ -1,8 +1,13 @@
-import type { AnyExtension, Extensions } from '@tiptap/core'
+import {
+  type AnyExtension,
+  Extension,
+  type Extensions
+} from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import { ReactNodeViewRenderer } from '@tiptap/react'
 import { postExtensions } from '@/posts/extensions'
 import { Figure } from '@/posts/nodes/figure'
+import { Footnote } from '@/posts/nodes/footnote'
 import { PullQuote } from '@/posts/nodes/pullQuote'
 import { exitBlock } from './blockCommands'
 import { FigureView, PRINT_ATTRIBUTE } from './FigureView'
@@ -10,6 +15,10 @@ import {
   figureBackspace,
   figureDelete
 } from './figureCommands'
+import {
+  footnotePlugin,
+  noteKeyBlocked
+} from './footnoteRules'
 
 export const BODY_PLACEHOLDER = 'Start writing…'
 
@@ -51,8 +60,28 @@ const EditorFigure = Figure.extend({
   }
 })
 
+const EditorFootnote = Footnote.extend({
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Enter: () =>
+        noteKeyBlocked(this.editor.state, 'Enter'),
+      Backspace: () =>
+        noteKeyBlocked(this.editor.state, 'Backspace'),
+      Delete: () =>
+        noteKeyBlocked(this.editor.state, 'Delete')
+    }
+  }
+})
+
+const FootnoteRules = Extension.create({
+  name: 'footnoteRules',
+  addProseMirrorPlugins: () => [footnotePlugin()]
+})
+
 const EDITOR_NODES: Record<string, AnyExtension> = {
   figure: EditorFigure,
+  footnote: EditorFootnote,
   pullQuote: EditorPullQuote
 }
 
@@ -61,6 +90,7 @@ export const editorExtensions: Extensions = [
   ...postExtensions.map(
     (extension) => EDITOR_NODES[extension.name] ?? extension
   ),
+  FootnoteRules,
   Placeholder.configure({
     placeholder: ({ editor, node }) =>
       editor.isEmpty && node.type.name === 'paragraph'

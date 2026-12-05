@@ -14,6 +14,7 @@ import styles from './Editor.module.scss'
 import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
 import { FigureTools } from './FigureTools'
+import { FootnoteButton } from './FootnoteButton'
 import { FormatTools } from './FormatTools'
 import { InsertTools } from './InsertTools'
 import { PostHeader } from './PostHeader'
@@ -153,7 +154,9 @@ export function PostEditor({
               editor={editor}
               uploading={upload.uploading !== undefined}
               onFiles={upload.insertFiles}
-            />
+            >
+              <FootnoteButton editor={editor} />
+            </InsertTools>
             <FigureTools editor={editor} />
           </>
         }
