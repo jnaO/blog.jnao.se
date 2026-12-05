@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   isRepeatHashClick,
   parseVideoHash,
+  restoresScroll,
   type SeekableMedia,
-  seekVideo
+  seekVideo,
+  videoTarget
 } from './videoPlayback'
 
 const fakeMedia = (readyState: number, currentTime = 0) => {
@@ -222,5 +224,37 @@ describe('isRepeatHashClick', () => {
           page
         )
       ).toBe(false)
+  })
+})
+
+describe('videoTarget', () => {
+  it('is the hash time for this video, else the block start', () => {
+    expect(
+      videoTarget(
+        { id: 'video-a', seconds: 20 },
+        'video-a',
+        67
+      )
+    ).toBe(20)
+    expect(
+      videoTarget({ id: 'video-a' }, 'video-a', 67)
+    ).toBe(67)
+    expect(
+      videoTarget(
+        { id: 'video-b', seconds: 20 },
+        'video-a',
+        67
+      )
+    ).toBe(67)
+    expect(videoTarget(undefined, 'video-a', 67)).toBe(67)
+  })
+})
+
+describe('restoresScroll', () => {
+  it('is true for a reload and back or forward only', () => {
+    expect(restoresScroll('reload')).toBe(true)
+    expect(restoresScroll('back_forward')).toBe(true)
+    expect(restoresScroll('navigate')).toBe(false)
+    expect(restoresScroll(undefined)).toBe(false)
   })
 })

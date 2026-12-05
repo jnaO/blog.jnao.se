@@ -5,7 +5,9 @@ import styles from './PlayableVideo.module.scss'
 import {
   isRepeatHashClick,
   parseVideoHash,
-  seekVideo
+  restoresScroll,
+  seekVideo,
+  videoTarget
 } from './videoPlayback'
 
 type Props = {
@@ -38,6 +40,7 @@ export function PlayableVideo({
   const videoRef = useRef<HTMLVideoElement>(null)
   const targetRef = useRef(start)
   const focusAfterPlay = useRef(false)
+  const pendingSeek = useRef(false)
 
   useEffect(() => {
     const video = videoRef.current
@@ -52,15 +55,20 @@ export function PlayableVideo({
   }, [phase])
 
   useEffect(() => {
-    const follow = () => {
+    const follow = (scroll = true) => {
       const hit = parseVideoHash(window.location.hash)
-      if (hit?.id !== id) return
-      targetRef.current = hit.seconds ?? start
-      if (hit.seconds !== undefined)
+      const named = hit?.id === id
+      targetRef.current = videoTarget(hit, id, start)
+      if (!named) {
+        pendingSeek.current = false
+        return
+      }
+      if (scroll && hit.seconds !== undefined)
         frameRef.current?.scrollIntoView()
       const video = videoRef.current
       if (video && phaseRef.current === 'played')
         seekVideo(video, targetRef.current)
+      else pendingSeek.current = true
     }
     const followRepeatClick = (event: MouseEvent) => {
       const link =
@@ -73,11 +81,15 @@ export function PlayableVideo({
       )
         follow()
     }
-    follow()
-    window.addEventListener('hashchange', follow)
+    const [navigation] = performance.getEntriesByType(
+      'navigation'
+    ) as PerformanceNavigationTiming[]
+    follow(!restoresScroll(navigation?.type))
+    const onHashChange = () => follow()
+    window.addEventListener('hashchange', onHashChange)
     document.addEventListener('click', followRepeatClick)
     return () => {
-      window.removeEventListener('hashchange', follow)
+      window.removeEventListener('hashchange', onHashChange)
       document.removeEventListener(
         'click',
         followRepeatClick
@@ -86,10 +98,13 @@ export function PlayableVideo({
   }, [id, start])
 
   useEffect(() => {
-    if (phase === 'played' && focusAfterPlay.current) {
-      focusAfterPlay.current = false
-      videoRef.current?.focus()
-    }
+    if (phase !== 'played') return
+    const byMark = focusAfterPlay.current
+    focusAfterPlay.current = false
+    if (byMark) videoRef.current?.focus()
+    else if (pendingSeek.current && videoRef.current)
+      seekVideo(videoRef.current, targetRef.current)
+    pendingSeek.current = false
   }, [phase])
 
   const play = () => {
