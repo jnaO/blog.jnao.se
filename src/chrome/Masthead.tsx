@@ -1,6 +1,7 @@
 import { AUTHOR_URL, FEED_PATH } from '@/constants'
 import { ChromeBar } from './ChromeBar'
 import { HomeLink } from './HomeLink'
+import { JnaoMark } from './JnaoMark'
 import styles from './Masthead.module.scss'
 import { PrintSwitch } from './PrintSwitch'
 import { ThemeSwitch } from './ThemeSwitch'
@@ -30,9 +31,6 @@ export function Masthead() {
           <ThemeSwitch />
           <PrintSwitch />
         </div>
-        <a href={AUTHOR_URL} className={styles.link}>
-          jnao.se
-        </a>
         <a
           href={FEED_PATH}
           className={styles.icon}
@@ -40,6 +38,15 @@ export function Masthead() {
           title="RSS feed"
         >
           <FeedIcon />
+        </a>
+        <a
+          href={AUTHOR_URL}
+          className={`${styles.icon} ${styles.mark}`}
+          aria-label="jnao.se"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <JnaoMark />
         </a>
       </div>
     </ChromeBar>
