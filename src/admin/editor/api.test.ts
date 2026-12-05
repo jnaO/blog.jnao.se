@@ -4,7 +4,9 @@ import {
   buildSave,
   SAVE_OFFLINE,
   saveMeta,
-  submitPost
+  submitPost,
+  UPLOAD_OFFLINE,
+  uploadImage
 } from './api'
 
 const respond = (status: number, body?: unknown) =>
@@ -165,5 +167,81 @@ describe('buildSave', () => {
         'An image src must be non-empty'
       )
     })
+  })
+})
+
+describe('uploadImage', () => {
+  const file = new File(
+    [new Uint8Array([1, 2, 3])],
+    'a.jpg',
+    {
+      type: 'image/jpeg'
+    }
+  )
+
+  it('posts the file as multipart form data to the images route', async () => {
+    const fetcher = respond(201, {
+      src: '/images/hello/a.jpg',
+      width: 2400,
+      height: 1600
+    })
+    expect(
+      await uploadImage('hello', file, fetcher)
+    ).toEqual({
+      ok: true,
+      src: '/images/hello/a.jpg',
+      width: 2400,
+      height: 1600
+    })
+    const [url, init] = fetcher.mock
+      .calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/admin/api/posts/hello/images')
+    expect(init.method).toBe('POST')
+    expect((init.body as FormData).get('file')).toBe(file)
+  })
+
+  it.each([400, 404, 411, 413, 415])(
+    'returns the server error for %i',
+    async (status) => {
+      expect(
+        await uploadImage(
+          'hello',
+          file,
+          respond(status, { error: 'Server says no.' })
+        )
+      ).toEqual({ ok: false, error: 'Server says no.' })
+    }
+  )
+
+  it('falls back when a 201 lacks the image fields', async () => {
+    expect(
+      await uploadImage(
+        'hello',
+        file,
+        respond(201, { src: '/a.jpg' })
+      )
+    ).toEqual({ ok: false, error: UPLOAD_OFFLINE })
+  })
+
+  it('falls back when the body is not JSON', async () => {
+    expect(
+      await uploadImage(
+        'hello',
+        file,
+        respond(500, '<html>')
+      )
+    ).toEqual({ ok: false, error: UPLOAD_OFFLINE })
+  })
+
+  it('falls back when the request fails', async () => {
+    expect(
+      await uploadImage(
+        'hello',
+        file,
+        vi.fn(async () => {
+          throw new TypeError('Failed to fetch')
+        })
+      )
+    ).toEqual({ ok: false, error: UPLOAD_OFFLINE })
   })
 })

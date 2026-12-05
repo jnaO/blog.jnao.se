@@ -90,3 +90,42 @@ export const submitPost = async (
   }
   return { ok: false, error: SAVE_OFFLINE }
 }
+
+export const UPLOAD_OFFLINE =
+  "Couldn't upload the image. Check that next dev is running, then try again."
+
+export type UploadResult =
+  | { ok: true; src: string; width: number; height: number }
+  | { ok: false; error: string }
+
+export const uploadImage = async (
+  slug: string,
+  file: File,
+  fetcher: Fetcher = fetch
+): Promise<UploadResult> => {
+  const body = new FormData()
+  body.append('file', file)
+  try {
+    const response = await fetcher(
+      `/admin/api/posts/${slug}/images`,
+      { method: 'POST', body }
+    )
+    if (response.status === 201) {
+      const { src, width, height } =
+        (await response.json()) as Record<string, unknown>
+      if (
+        typeof src === 'string' &&
+        typeof width === 'number' &&
+        typeof height === 'number'
+      ) {
+        return { ok: true, src, width, height }
+      }
+    } else {
+      const error = await errorFrom(response)
+      if (error) return { ok: false, error }
+    }
+  } catch {
+    // Network failure or a body that is not JSON.
+  }
+  return { ok: false, error: UPLOAD_OFFLINE }
+}
