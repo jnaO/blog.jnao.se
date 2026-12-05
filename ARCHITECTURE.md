@@ -132,7 +132,8 @@ src/
       figureCommands.test.ts
       figureInsert.ts   figureSlot(doc, pos), insertFigure(editor, pos, image) → the position after it
       figureInsert.test.ts
-      useImageUpload.ts useImageUpload(slug, editor) → { uploading, error, insertFiles(files, pos), clearError }; IMAGE_TYPES
+      useImageUpload.ts useImageUpload(slug, editor) → { uploading, error, insertFiles(files, pos), uploadOne(file), clearError }; IMAGE_TYPES
+      LeadImageControls.tsx  'use client'; the Post settings Lead image group: Choose…/Replace…, Remove, Alt text
       InsertTools.tsx   'use client'; the bar's insert group: Image (a hidden multi-file picker), then children (FootnoteButton)
       FootnoteButton.tsx  'use client'; inserts a footnote; disabled in a link, caption, pull quote or note
       footnoteRules.ts  footnoteFix(state) → Transaction | null, footnotePlugin(), insertFootnote(state, dispatch?) (a ProseMirror command), noteKeyBlocked(state, key)
@@ -432,6 +433,9 @@ A sentence with a note.[^1] And another.[^source]
   | `date` | `label.dateline` | the live `datelineText(date, lang)` and a hidden `<input type="date">`; a click, Enter or Space calls `showPicker()`; `:focus-within` draws the focus outline |
   | `lang` | Post settings | text field; updates `<article lang>` and the dateline live; an invalid tag is reported by the save's 400 |
   | `draft` | Post settings | checkbox |
+  | `image.src` | Post settings, Lead image | Choose… (no image) or Replace…: one file through `uploadOne`; the returned `width`/`height` stay in state for layout and `saveMeta` drops them; replacing keeps `alt` and `caption`; Remove deletes the key |
+  | `image.alt` | Post settings, Lead image | text field |
+  | `image.caption` | the lead's `figcaption` | a `PlainEditable` span passed as `PostFigure`'s caption, placeholder "Add a caption"; a blank caption saves as no key |
 
   `PlainEditable` writes `singleLine(innerText)` into `meta` on every `input` event and never re-renders its text, so the caret is never reset. Its placeholder is `::before` with `content: attr(data-placeholder)` at reduced opacity, shown while `data-empty` is set.
 - **Formatting controls** (`FormatTools`, the bar's first group; each an `aria-pressed` button with `aria-label` and `title`, the section break an insert with no pressed state; active and disabled states from `useEditorState` over `editor.isActive` and `editor.can()`):
@@ -461,7 +465,8 @@ A sentence with a note.[^1] And another.[^source]
   - a reference loses any link mark.
   When the block is already last and its notes are in the wanted order, only numbers change (`setNodeMarkup`), so the caret in a note stays put; otherwise the block is rebuilt. The appended transaction joins the user's undo step, so undoing a deleted reference restores its note.
   The bar's Footnote button runs `insertFootnote`: a reference with the smallest unused integer label at the selection's end, its empty note inserted at its place in reference order (or a new `footnotes` block at the end), and the caret in that note. It is disabled inside a link, a caption, a pull quote or a note. In a note, Enter does nothing, nor do Backspace at its start and Delete at its end (`noteKeyBlocked`, on the editor-only Footnote, priority 1000); a note is removed by deleting its reference.
-- **Saving:** Save or Cmd-S/Ctrl-S (a `keydown` on `window`, default prevented) runs `buildSave(meta, editor.getJSON())`: `saveMeta` (no `slug`, `image` without `width`/`height`, no `standfirst` when blank) and `toMarkdown` (empty top-level paragraphs dropped, then `serializeMarkdown`). A writer error (an empty `src`, a line break in a caption) is shown without a request. `submitPost` PUTs `{ meta, markdown }` to `/admin/api/posts/<slug>`; a 400 carries the build's validation message. The status line reads "Unsaved changes", "Saving…" or "Saved"; an error shows in the bar's `role="alert"` line until the next save. Saving `sample` with no edits leaves the file byte-identical (`toMarkdown.test.ts`).
+- **Lead image:** rendered as on the published page, `PostFigure lead printIn` between the header and the body, so a new or replaced lead prints in.
+- **Saving:** Save or Cmd-S/Ctrl-S (a `keydown` on `window`, default prevented) runs `buildSave(meta, editor.getJSON())`: `saveMeta` (no `slug`, `image` without `width`/`height` and without a blank `caption`, no `standfirst` when blank) and `toMarkdown` (empty top-level paragraphs dropped, then `serializeMarkdown`). A writer error (an empty `src`, a line break in a caption) is shown without a request. `submitPost` PUTs `{ meta, markdown }` to `/admin/api/posts/<slug>`; a 400 carries the build's validation message. The status line reads "Unsaved changes", "Saving…" or "Saved"; an error shows in the bar's `role="alert"` line until the next save. Saving `sample` with no edits leaves the file byte-identical (`toMarkdown.test.ts`).
 - **Dirty state:** the JSON of `buildSave`'s `{ meta, markdown }` differs from the last saved one. The baseline is the editor's first state, so TrailingNode's appended paragraph and default attrs never count.
 - **Leaving:** while dirty, `beforeunload` asks the browser to warn, and a capture-phase `click` listener on `window` asks `confirm()` before a link click that `navigatesAway` (same origin, another path or query, current tab, no modifier, primary button; links inside the contenteditable body are ignored). The browser back button and Next client navigations not started by a link click are not guarded.
 - **Layout:** the bar is `position: fixed` at the bottom, outside `article.post`, on `--paper` above a `--rule` hairline, its row on the wide measure. A `ResizeObserver` writes its height to `--editor-bar-height` on `<html>`, and `main` pads its end by it. ProseMirror's `scrollMargin`/`scrollThreshold` keep 64px above and 96px below the caret.
