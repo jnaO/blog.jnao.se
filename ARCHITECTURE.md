@@ -56,18 +56,19 @@ src/
     visibility.ts       nextChrome(state, event, top): the pure show/hide reducer for the bar; initialChrome, IDLE_MS (2000), SCROLL_SLOP (8) (see Chrome)
     visibility.test.ts  every show/hide rule in cursor and touch mode
   posts/
-    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset (its paragraph off) + Paragraph, Figure, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
-    markdown.ts         parseMarkdown(md) → Tiptap JSON with footnotes numbered (assertSupported, assertFootnotes, manager.parse, numberFootnotes; throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
+    extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset (its paragraph off) + Paragraph, Figure, Video, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
+    markdown.ts         parseMarkdown(md) → Tiptap JSON with footnotes numbered (assertSupported, assertFootnotes, assertVideoIds, manager.parse, numberFootnotes; throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
     render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react; nodeMapping renders each figure node as PostFigure with loading="lazy"
     PostFigure.tsx      PostFigure({ lead?, size?, float?, caption?, ...image }): the published figure (see Post page); server component around PrintedImage. Used by render.ts for body figures and by [slug]/page.tsx for the lead
     PostFigure.test.ts
     nodes/
       paragraph.ts      Paragraph (@tiptap/extension-paragraph whose Markdown output goes through escapeBlockStarts); escapeBlockStarts(markdown): backslash-escapes a line start CommonMark reads as a heading, list item or thematic break
-      figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat
+      figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat, and the helpers pick, escapeAlt, unescapeAlt, writeAlt, writeSrc that video.ts reuses
+      video.ts          Video node (`:::video`); exports videoId(src) → `video-<stem>` (throws for a src outside the pattern) and assertVideoIds(tokens) (the duplicate-id check, called by parseMarkdown)
       pullQuote.ts      PullQuote node
       sectionBreak.ts   SectionBreak node (parses marked's `hr` token)
       footnote.ts       FootnoteReference (inline `[^label]`), Footnotes (the block of definitions) and Footnote (one definition) nodes, with their inline and block tokenizers
-      container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer; assertSingleLine for container content on write
+      container.ts      containerStart(name): the `start` function for a `:::name` block tokenizer; assertSingleLine for container content on write; escapeRegExp
       nodes.test.ts     round trips, edge cases and HTML for the custom nodes
     postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug), SLUG_SOURCE (the slug regex source, also used by feeds/negotiation.ts). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
@@ -255,7 +256,7 @@ Posts are Markdown. `postExtensions` is StarterKit with `codeBlock`, `strike`, `
 - All `@tiptap/*` packages are pinned to one exact version: their peer dependencies on `@tiptap/core`/`@tiptap/pm` are exact.
 - `MarkdownManager` registers its tokenizers on the global `marked` singleton unless it is given `marked: new Marked()`. Any other Markdown manager or editor `Markdown` extension needs its own instance too.
 - Inline code (`` `x` ``) is a `code` mark rendered as `<code>`.
-- `parseMarkdown` lexes with the same Marked instance and throws `UnsupportedMarkdownError` (`src/posts/supported.ts`) on the first construct the renderer cannot render: code blocks, strikethrough, tables, raw HTML (block or inline), task lists, headings other than H2/H3, images outside `:::figure`, and any `:::` line left in a paragraph or list item text (a malformed figure or pull quote, or an unknown container). The message quotes the line; the loader prefixes `Post "<slug>": `. Reference-style links are accepted. A new supported token type needs an entry in `SUPPORTED` there. `assertFootnotes` (`src/posts/footnotes.ts`) then rejects, naming the label or quoting the line: a reference with no definition, a definition with no reference, a label defined twice, a label referenced more than once (labels match without regard to case, as in GFM), a definition with no text, definitions anywhere but the last block of the post (including inside a blockquote or list; link reference definitions after them are allowed), a definition that continues onto a second line, and a reference inside a figure caption, a pull quote, a note or link text.
+- `parseMarkdown` lexes with the same Marked instance and throws `UnsupportedMarkdownError` (`src/posts/supported.ts`) on the first construct the renderer cannot render: code blocks, strikethrough, tables, raw HTML (block or inline), task lists, headings other than H2/H3, images outside `:::figure`, and any `:::` line left in a paragraph or list item text (a malformed figure, video or pull quote, or an unknown container). The message quotes the line; the loader prefixes `Post "<slug>": `. Reference-style links are accepted. A new supported token type needs an entry in `SUPPORTED` there. `assertFootnotes` (`src/posts/footnotes.ts`) then rejects, naming the label or quoting the line: a reference with no definition, a definition with no reference, a label defined twice, a label referenced more than once (labels match without regard to case, as in GFM), a definition with no text, definitions anywhere but the last block of the post (including inside a blockquote or list; link reference definitions after them are allowed), a definition that continues onto a second line, and a reference inside a figure caption, a video caption, a pull quote, a note or link text.
 - Paragraph text that would read back as another block is escaped on write with one backslash on its first character (`\# x`, `\- x`, `\+ x`, `1\. x`, `1\) x`, `\---`), on every line of the paragraph; `*` and `_` are escaped and `>` written as `&gt;` by the text writer. Such text round-trips as the same paragraph (`blockStarts.test.ts`).
 - Parsed JSON omits default attrs. A hard break is written as two trailing spaces. `serializeMarkdown` output is the canonical form; Markdown → Markdown is identical only from canonical input.
 
@@ -373,6 +374,12 @@ Built from the loader at build time; every route handler is `force-static`. Unde
 Caption with "quotes", *italic* and a [link](https://…).
 :::
 
+:::video wide start=0:58
+https://media.jnao.se/videos/<slug>/<name>.mp4
+![Poster alt text](/images/<slug>/<name>.jpg)
+Caption with *inline* marks.
+:::
+
 :::pullquote
 Pull quote text with *inline* marks.
 :::
@@ -389,6 +396,7 @@ A sentence with a note.[^1] And another.[^source]
 | Block | Markdown | HTML |
 |---|---|---|
 | Figure | `:::figure [size] [float]`, an image line, at most one caption line, a line that is exactly `:::` | `renderHTML`: `<figure class="figure" data-size data-float><img src alt width height loading="lazy"><figcaption>…</figcaption></figure>`; no `<figcaption>` without a caption. The published page renders `PostFigure` instead, with the print markup around the `<img>` (see Post page) |
+| Video | `:::video [size] [float] [start=<clock>]`, the src line, a poster image line, at most one caption line, `:::` | `renderHTML`: `<figure class="figure" data-size data-float data-start><video src poster aria-label width height preload="none"></video><figcaption>…</figcaption></figure>`; no `controls`, no `data-start` at 0, no `aria-label` without an alt, no `<figcaption>` without a caption |
 | PullQuote | `:::pullquote`, at most one line, `:::` | `<aside class="pull-quote"><p>…</p></aside>` |
 | SectionBreak | any thematic break; written as `* * *` | `<hr class="section-break">` |
 | FootnoteReference | `[^label]` in inline text | `<sup class="footnote-ref"><a href="#fn-N" id="fnref-N" aria-label="Footnote N">N</a></sup>` |
@@ -400,6 +408,9 @@ A sentence with a note.[^1] And another.[^source]
 - The image destination is `src`, or `<src>` when the src contains whitespace or parentheses. A src that is empty or contains `<`, `>` or a line break cannot be written.
 - Writing a caption or pull quote whose Markdown spans more than one line throws.
 - Every size × float pair parses.
+- Video attrs: `src`, `poster`, `alt`, `size`, `float`, `start` (seconds, default 0), `width`, `height`; none rendered as attributes by Tiptap, `width`/`height` (from the poster) never written to Markdown. The open line takes the figure's words in any order plus `start=<clock>`, the grammar of `parseClock` (`src/lib/clock.ts`; `7`, `1:42`, `1:02:03`, `0:01.5`). The writer emits `size` unless `column`, `float` unless `none`, `start=<formatClock(start, 'floor')>` unless 0, in that order; `start=58` and `start=00:58` are written `start=0:58`.
+- Video src line: exactly `MEDIA_ORIGIN/videos/<slug-shaped>/<slug-shaped>.mp4` and nothing else, a bare URL so `/<slug>/index.md` shows it; the writer throws for any other src. The poster line is a figure image line and is required; the file is checked by `measurePostImages`, not by the tokenizer. A `start=` word that does not parse, a second `start=`, a bad src, a missing poster or a caption over one line makes the tokenizer return `undefined`, so the block is the `malformed or unknown block: ":::video …"` error.
+- Video id: `video-<file stem>` (`videoId`), no explicit-id syntax. Two videos in one post with the same id fail `parseMarkdown` with `video id "<id>" is used twice`. Deep-link fragment: `#video-<stem>` targets the video at its block's `start`; `#video-<stem>@<clock>` targets that time (same clock grammar). Without JS only the bare form scrolls; the `@` form is implemented by #59.
 - A `:::figure` or `:::pullquote` line ends a paragraph even with no blank line before it (`containerStart`).
 - Footnote labels are one or more characters other than whitespace, `[` and `]`, written back exactly as read; writing any other label throws. Both footnote tokenizers run before marked's `def` and `reflink`, so `[^3]: https://…` is a note, not a link reference definition. A definition line, indented at most three spaces, ends a paragraph with no blank line before it. A definition's text runs to the next blank line, definition or line that starts another block (heading, `:::`, `[label]:`, quote, list item, rule); `[^a](url)` is a link with the text `^a`, not a reference. Labels compare case-insensitively when matching, numbering and checking duplicates, and each is written as read. Rendering a reference or note with no `number` throws. Text `[^1]` is written `\[^1\]` and reads back as text. `Footnote` has no group and is valid only inside `Footnotes`; its content is `text*` with `bold`, `italic`, `link` and `code` marks, and writing one whose Markdown spans more than one line throws. A bare URL in a note is autolinked, as in a paragraph, and written as `[url](url)`.
 - Footnote attrs: `label` and `number` on both `FootnoteReference` and `Footnote`, neither rendered as an attribute. `number` (N above) is filled by `numberFootnotes` at parse, by order of first reference, and never written to Markdown; ids come from it, never from the label. Notes are sorted into reference order, so the writer emits definitions in that order and the `<ol>`'s numbering equals `number`.

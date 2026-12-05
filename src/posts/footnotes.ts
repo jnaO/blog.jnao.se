@@ -8,6 +8,7 @@ import {
 
 const NO_REFERENCES_IN: Record<string, string> = {
   figure: 'a figure caption',
+  video: 'a video caption',
   pullQuote: 'a pull quote',
   footnote: 'a footnote',
   link: 'a link'

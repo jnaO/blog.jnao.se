@@ -21,7 +21,7 @@ export type FigureFloat = (typeof FIGURE_FLOATS)[number]
 const DEFAULT_SIZE: FigureSize = 'column'
 const DEFAULT_FLOAT: FigureFloat = 'none'
 
-const pick = <T extends string>(
+export const pick = <T extends string>(
   values: readonly T[],
   candidates: readonly (string | null | undefined)[],
   fallback: T
@@ -29,17 +29,17 @@ const pick = <T extends string>(
   values.find((value) => candidates.includes(value)) ??
   fallback
 
-const escapeAlt = (alt: string) =>
+export const escapeAlt = (alt: string) =>
   alt.replace(/[\\\]]/g, '\\$&')
 
-const unescapeAlt = (alt: string) =>
+export const unescapeAlt = (alt: string) =>
   alt.replace(/\\([\s\S])/g, '$1')
 
-const writeAlt = (alt: string) =>
+export const writeAlt = (alt: string) =>
   escapeAlt(alt.replace(/\s*[\r\n]+\s*/g, ' '))
 
 // A src with whitespace or parentheses is written as `<src>`.
-const writeSrc = (src: string) => {
+export const writeSrc = (src: string) => {
   if (!src || /[<>\r\n]/.test(src)) {
     throw new Error(
       `An image src must be non-empty, without <, > or line breaks: "${src}"`

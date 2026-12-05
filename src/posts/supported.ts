@@ -14,6 +14,7 @@ const SUPPORTED = new Set([
   'list_item',
   'hr',
   'figure',
+  'video',
   'pullQuote',
   'footnotes',
   'footnote',

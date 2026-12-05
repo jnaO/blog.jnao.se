@@ -148,7 +148,49 @@ describe('markdown', () => {
   })
 })
 
+const VIDEO = (open: string) =>
+  `:::video${open}\nhttps://media.jnao.se/videos/a/b.mp4\n![A](/a.jpg)`
+
 describe('unsupported Markdown', () => {
+  it.each([
+    ['a bad start', `${VIDEO(' start=1:60')}\n:::`],
+    ['an unreadable start', `${VIDEO(' start=soon')}\n:::`],
+    ['two starts', `${VIDEO(' start=1 start=2')}\n:::`],
+    [
+      'an http src',
+      ':::video\nhttp://media.jnao.se/videos/a/b.mp4\n![A](/a.jpg)\n:::'
+    ],
+    [
+      'another host',
+      ':::video\nhttps://example.com/videos/a/b.mp4\n![A](/a.jpg)\n:::'
+    ],
+    [
+      'a src that is not .mp4',
+      ':::video\nhttps://media.jnao.se/videos/a/b.mov\n![A](/a.jpg)\n:::'
+    ],
+    [
+      'a missing poster',
+      ':::video\nhttps://media.jnao.se/videos/a/b.mp4\n:::'
+    ],
+    ['a two-line caption', `${VIDEO('')}\nOne\nTwo\n:::`],
+    ['an unclosed video', VIDEO('')]
+  ])(
+    'rejects a video with %s as malformed',
+    (_case, markdown) => {
+      expect(() => parseMarkdown(markdown)).toThrow(
+        /malformed or unknown block: ":::video/
+      )
+    }
+  )
+
+  it('rejects two videos with the same id', () => {
+    expect(() =>
+      parseMarkdown(
+        `${VIDEO('')}\n:::\n\n:::video wide\nhttps://media.jnao.se/videos/c/b.mp4\n![A](/a.jpg)\n:::`
+      )
+    ).toThrow(/video id "video-b" is used twice/)
+  })
+
   it.each([
     ['an H1', '# Top', /heading level 1/],
     ['a setext H1', 'Top\n===', /heading level 1/],
@@ -278,6 +320,11 @@ describe('unsupported Markdown', () => {
       'a reference in a figure caption',
       'A[^1].\n\n:::figure\n![A](/a.jpg)\nSee[^2].\n:::\n\n[^1]: One.\n\n[^2]: Two.',
       /footnote \[\^2\] cannot be in a figure caption/
+    ],
+    [
+      'a reference in a video caption',
+      `A[^1].\n\n${VIDEO('')}\nSee[^2].\n:::\n\n[^1]: One.\n\n[^2]: Two.`,
+      /footnote \[\^2\] cannot be in a video caption/
     ],
     [
       'a reference in a pull quote',

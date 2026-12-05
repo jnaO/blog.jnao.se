@@ -1,4 +1,4 @@
-const escapeRegExp = (value: string) =>
+export const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // Marked ends an open paragraph at the index a block tokenizer's `start` returns.
