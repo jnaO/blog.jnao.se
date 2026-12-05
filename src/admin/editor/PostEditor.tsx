@@ -2,13 +2,14 @@
 
 import type { JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useState } from 'react'
-import { formatPostDate } from '@/posts/date'
+import { useCallback, useState } from 'react'
 import { PostFigure } from '@/posts/PostFigure'
 import type { PostMeta } from '@/posts/postFile'
 import styles from './Editor.module.scss'
 import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
+import { PostHeader } from './PostHeader'
+import { PostSettings } from './PostSettings'
 import { useSave } from './useSave'
 
 const SCROLL_MARGIN = {
@@ -30,7 +31,12 @@ export function PostEditor({
   meta: initialMeta,
   doc
 }: Props) {
-  const [meta] = useState(initialMeta)
+  const [meta, setMeta] = useState(initialMeta)
+  const update = useCallback(
+    (patch: Partial<PostMeta>) =>
+      setMeta((current) => ({ ...current, ...patch })),
+    []
+  )
   const editor = useEditor({
     extensions: editorExtensions,
     // ProseMirror rejects a doc with no children.
@@ -53,15 +59,14 @@ export function PostEditor({
   return (
     <main className={styles.editor}>
       <article className="post" lang={meta.lang}>
-        <header>
-          <h1>{meta.title}</h1>
-          {meta.standfirst && (
-            <p className="standfirst">{meta.standfirst}</p>
-          )}
-          <time className="dateline" dateTime={meta.date}>
-            {formatPostDate(meta.date, meta.lang)}
-          </time>
-        </header>
+        <PostHeader
+          initial={initialMeta}
+          meta={meta}
+          onChange={update}
+          onEnterBody={() =>
+            editor?.commands.focus('start')
+          }
+        />
         {image && (
           <PostFigure
             lead
@@ -80,6 +85,9 @@ export function PostEditor({
         status={status}
         dirty={dirty}
         onSave={save}
+        settings={
+          <PostSettings meta={meta} onChange={update} />
+        }
       />
     </main>
   )
