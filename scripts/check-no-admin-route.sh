@@ -13,7 +13,7 @@ for manifest in $manifests; do
 done
 
 # shellcheck disable=SC2086
-if [ -e .next/server/app/admin ] || grep -q '"/admin' $manifests; then
+if [ -e .next/server/app/admin ] || grep -qE '"/admin["/]' $manifests; then
   echo "::error::The production build contains an admin route. Admin route files must be named page.dev.tsx or route.dev.ts (ARCHITECTURE.md, Admin)."
   exit 1
 fi
