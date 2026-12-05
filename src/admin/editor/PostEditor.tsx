@@ -1,13 +1,14 @@
 'use client'
 
-import type { JSONContent } from '@tiptap/core'
+import { Extension, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { PostFigure } from '@/posts/PostFigure'
 import type { PostMeta } from '@/posts/postFile'
 import styles from './Editor.module.scss'
 import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
+import { FormatTools } from './FormatTools'
 import { PostHeader } from './PostHeader'
 import { PostSettings } from './PostSettings'
 import { useSave } from './useSave'
@@ -37,8 +38,21 @@ export function PostEditor({
       setMeta((current) => ({ ...current, ...patch })),
     []
   )
+  const [linkOpen, setLinkOpen] = useState(false)
+  const openLink = useRef(() => setLinkOpen(true))
   const editor = useEditor({
-    extensions: editorExtensions,
+    extensions: [
+      ...editorExtensions,
+      Extension.create({
+        name: 'linkShortcut',
+        addKeyboardShortcuts: () => ({
+          'Mod-k': () => {
+            openLink.current()
+            return true
+          }
+        })
+      })
+    ],
     // ProseMirror rejects a doc with no children.
     content: doc.content?.length ? doc : undefined,
     immediatelyRender: false,
@@ -85,6 +99,13 @@ export function PostEditor({
         status={status}
         dirty={dirty}
         onSave={save}
+        tools={
+          <FormatTools
+            editor={editor}
+            linkOpen={linkOpen}
+            onLinkOpen={setLinkOpen}
+          />
+        }
         settings={
           <PostSettings meta={meta} onChange={update} />
         }

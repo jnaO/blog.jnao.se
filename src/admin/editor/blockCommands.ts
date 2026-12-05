@@ -4,7 +4,7 @@ import {
   TextSelection
 } from '@tiptap/pm/state'
 
-// Textblocks whose type the block controls never change: the image or the note label would be lost.
+// Textblocks whose type the block controls never change.
 export const FIXED_BLOCKS = ['figure', 'footnote']
 
 // PullQuote content is text with marks.
@@ -43,7 +43,7 @@ export const exitBlock = (editor: Editor, name: string) => {
     .run()
 }
 
-// setNode would drop a hard break or footnote reference.
+// setNode drops the hard breaks and footnote references PullQuote content cannot hold.
 export const canPullQuote = (editor: Editor) => {
   if (insideBlock(editor, FIXED_BLOCKS)) return false
   const { from, to } = editor.state.selection
