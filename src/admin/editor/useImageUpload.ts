@@ -2,12 +2,12 @@
 
 import type { Editor } from '@tiptap/core'
 import { useCallback, useRef, useState } from 'react'
-import { uploadImage } from './api'
+import { type UploadResult, uploadImage } from './api'
 import { insertFigure } from './figureInsert'
 
 export const IMAGE_TYPES = 'image/jpeg,image/png,image/webp'
 
-// Uploads files one after another and inserts a figure for each, in order, at `pos` mapped through every edit made meanwhile.
+// Image uploads sharing one status and error. insertFiles uploads files one after another and inserts a figure for each, in order, at `pos` mapped through every edit made meanwhile.
 export function useImageUpload(
   slug: string,
   editor: Editor | null
@@ -55,10 +55,37 @@ export function useImageUpload(
     [editor, slug]
   )
 
+  // Returns the uploaded image, or undefined after a failure (reported in `error`) or while another upload runs.
+  const uploadOne = useCallback(
+    async (file: File) => {
+      if (busy.current) return undefined
+      busy.current = true
+      setError(undefined)
+      setUploading(file.name)
+      let result: UploadResult
+      try {
+        result = await uploadImage(slug, file)
+      } finally {
+        busy.current = false
+        setUploading(undefined)
+      }
+      if (result.ok) return result
+      setError(`${file.name}: ${result.error}`)
+      return undefined
+    },
+    [slug]
+  )
+
   const clearError = useCallback(
     () => setError(undefined),
     []
   )
 
-  return { uploading, error, insertFiles, clearError }
+  return {
+    uploading,
+    error,
+    insertFiles,
+    uploadOne,
+    clearError
+  }
 }

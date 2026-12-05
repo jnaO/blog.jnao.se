@@ -9,7 +9,7 @@ import {
   useState
 } from 'react'
 import { PostFigure } from '@/posts/PostFigure'
-import type { PostMeta } from '@/posts/postFile'
+import type { PostImage, PostMeta } from '@/posts/postFile'
 import styles from './Editor.module.scss'
 import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
@@ -17,6 +17,8 @@ import { FigureTools } from './FigureTools'
 import { FootnoteButton } from './FootnoteButton'
 import { FormatTools } from './FormatTools'
 import { InsertTools } from './InsertTools'
+import { LeadImageControls } from './LeadImageControls'
+import { PlainEditable } from './PlainEditable'
 import { PostHeader } from './PostHeader'
 import { PostSettings } from './PostSettings'
 import { useImageUpload } from './useImageUpload'
@@ -45,6 +47,16 @@ export function PostEditor({
   const update = useCallback(
     (patch: Partial<PostMeta>) =>
       setMeta((current) => ({ ...current, ...patch })),
+    []
+  )
+  const updateImage = useCallback(
+    (
+      change: (image?: PostImage) => PostImage | undefined
+    ) =>
+      setMeta(({ image, ...rest }) => {
+        const next = change(image)
+        return next ? { ...rest, image: next } : rest
+      }),
     []
   )
   const [linkOpen, setLinkOpen] = useState(false)
@@ -132,7 +144,20 @@ export function PostEditor({
             width={image.width}
             height={image.height}
             fetchPriority="high"
-            caption={image.caption}
+            caption={
+              <PlainEditable
+                as="span"
+                className={styles.leadCaption}
+                initial={image.caption ?? ''}
+                placeholder="Add a caption"
+                onChange={(caption) =>
+                  updateImage(
+                    (current) =>
+                      current && { ...current, caption }
+                  )
+                }
+              />
+            }
           />
         )}
         <EditorContent editor={editor} />
@@ -161,7 +186,14 @@ export function PostEditor({
           </>
         }
         settings={
-          <PostSettings meta={meta} onChange={update} />
+          <PostSettings meta={meta} onChange={update}>
+            <LeadImageControls
+              image={meta.image}
+              uploading={upload.uploading !== undefined}
+              onUpload={upload.uploadOne}
+              onChange={updateImage}
+            />
+          </PostSettings>
         }
       />
     </main>
