@@ -149,6 +149,10 @@ src/
       Editor.module.scss  editor-only rules (ligatures, gap cursor, placeholders); theme tokens only
       toMarkdown.ts     toMarkdown(doc): serializeMarkdown without empty top-level paragraphs and without notes that no reference points to
       toMarkdown.test.ts  the sample body byte for byte; empty paragraphs dropped
+  video/                the video encode module (see Video); imports only node:* and, with explicit .ts extensions, other src/video files, src/posts/postFile.ts and src/constants.ts, because Node runs it directly
+    encode.ts           Probe, Size, parseProbe(json), outputSize(size), maxrateBps(size, sourceBitrate?), encodeArgs, posterArgs, probeVideo(input), encodeVideo(input, output, { onProgress? }) → { width, height, duration }, writePoster(input, output, atSeconds, size), HdrVideoError
+    run.ts              runCommand, runChecked, CommandError: spawn with an argv array and no shell
+    encode.test.ts      pure tests, plus an ffmpeg block that is skipped when ffmpeg or ffprobe is not on PATH
   lib/
     choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
     choiceStore.test.ts with the theme's read and write, including storage that throws on every call
