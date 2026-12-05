@@ -4,7 +4,7 @@ import sharp from 'sharp'
 import {
   postExists,
   resolveDirs,
-  slugFromTitle,
+  slugify,
   type WriteOptions
 } from './postWrites'
 
@@ -12,7 +12,6 @@ import {
 export const MAX_EDGE = 2400
 export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024
 
-const MAX_STEM_LENGTH = 64
 const MAX_NAME_ATTEMPTS = 1000
 
 const EXTENSIONS = {
@@ -59,11 +58,7 @@ const encode = (bytes: Uint8Array, format: Format) => {
 }
 
 const fileStem = (name: string) =>
-  slugFromTitle(
-    name
-      .replace(/\.[^./\\]*$/, '')
-      .slice(0, MAX_STEM_LENGTH)
-  ) ?? 'image'
+  slugify(name.replace(/\.[^./\\]*$/, '')) || 'image'
 
 // Writes with the wx flag, adding -2, -3 … to the stem after EEXIST; returns the file name.
 const writeUnique = async (

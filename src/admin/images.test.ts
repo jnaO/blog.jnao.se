@@ -210,7 +210,10 @@ describe('saveUpload', () => {
     ['', 'image.jpg'],
     ['noextension', 'noextension.jpg'],
     ['../../../../evil.jpg', 'evil.jpg'],
-    ['a/b\\c.d.jpg', 'a-b-c-d.jpg']
+    ['a/b\\c.d.jpg', 'a-b-c-d.jpg'],
+    ['admin.png', 'admin.jpg'],
+    ['Straße.jpg', 'strasse.jpg'],
+    [`${'y'.repeat(300)}.jpg`, `${'y'.repeat(80)}.jpg`]
   ])('names upload %j %s', async (name, file) => {
     const result = await upload(name, await jpeg(10, 10))
     expect(result).toMatchObject({
