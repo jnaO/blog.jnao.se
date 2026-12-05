@@ -1,6 +1,12 @@
 // Editor-only rules. post.scss styles the post itself.
 
+@use "../../styles/link";
+@use "../../styles/measures";
+
 .editor {
+  // EditorBar sets --editor-bar-height.
+  padding-block-end: var(--editor-bar-height, 0);
+
   // @tiptap/core injects .ProseMirror rules that turn ligatures off.
   :global(.ProseMirror) {
     -webkit-font-variant-ligatures: normal;
@@ -21,5 +27,72 @@
     height: 0;
     color: var(--ink-dim);
     pointer-events: none;
+  }
+}
+
+// Fixed to the viewport's bottom edge, outside article.post.
+.bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  padding: 0.5rem measures.$gutter;
+  border-block-start: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+
+.row,
+.error {
+  width: min(#{measures.$wide}, 100%);
+  margin-inline: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tools {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.status {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.error {
+  margin-block: 0 0.5rem;
+  color: var(--magenta);
+  font-weight: 600;
+}
+
+.save {
+  flex: 0 0 auto;
+  min-height: 2rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  @include link.focus-outline;
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
   }
 }
