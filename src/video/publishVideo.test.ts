@@ -1,0 +1,319 @@
+import { existsSync } from 'node:fs'
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile
+} from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it
+} from 'vitest'
+import {
+  type PublishDeps,
+  parseClock,
+  pickStem,
+  publishVideo,
+  replacePoster
+} from './publishVideo.ts'
+
+describe('parseClock', () => {
+  it('reads m:ss and seconds', () => {
+    expect(parseClock('0:58')).toBe(58)
+    expect(parseClock('1:42')).toBe(102)
+    expect(parseClock('1:02:03')).toBe(3723)
+    expect(parseClock('7')).toBe(7)
+    expect(parseClock('0:01.5')).toBe(1.5)
+  })
+  it('rejects anything else', () => {
+    for (const bad of [
+      '',
+      'a',
+      '1:60',
+      '-1',
+      '1:',
+      '1:2:3:4'
+    ])
+      expect(() => parseClock(bad)).toThrow()
+  })
+})
+
+describe('pickStem', () => {
+  it('takes the name when free', async () => {
+    expect(await pickStem('punka', async () => false)).toBe(
+      'punka'
+    )
+  })
+  it('counts up from -2 past taken stems', async () => {
+    const taken = new Set(['punka', 'punka-2'])
+    expect(
+      await pickStem('punka', async (stem) =>
+        taken.has(stem)
+      )
+    ).toBe('punka-3')
+  })
+})
+
+const r2Env = {
+  R2_ACCOUNT_ID: 'acc',
+  R2_BUCKET: 'bkt',
+  R2_ACCESS_KEY_ID: 'id',
+  R2_SECRET_ACCESS_KEY: 'secret'
+}
+
+describe('publishVideo', () => {
+  let publicDir: string
+  let calls: string[]
+  let uploaded: { file: string; key: string }[]
+  let remote: Set<string>
+  let deps: PublishDeps
+
+  beforeEach(async () => {
+    publicDir = await mkdtemp(
+      path.join(tmpdir(), 'publish-')
+    )
+    calls = []
+    uploaded = []
+    remote = new Set()
+    deps = {
+      publicDir,
+      objectExists: async (_r2, key) => remote.has(key),
+      encodeVideo: async (_in, out, options) => {
+        calls.push('encode')
+        await writeFile(out, 'mp4')
+        options?.onProgress?.(0.5)
+        return { width: 1920, height: 1080, duration: 102 }
+      },
+      uploadVideo: async (_r2, file, key) => {
+        calls.push('upload')
+        expect(await readFile(file, 'utf8')).toBe('mp4')
+        uploaded.push({ file, key })
+      },
+      writePoster: async (_in, out, at, size) => {
+        calls.push(
+          `poster@${at}:${size.width}x${size.height}`
+        )
+        await writeFile(out, 'jpg')
+      }
+    }
+  })
+
+  afterEach(async () => {
+    await rm(publicDir, { recursive: true, force: true })
+  })
+
+  const publish = (extra: object = {}) =>
+    publishVideo(
+      {
+        input: '/in/Santa Teresa (1).mp4',
+        slug: 'santa-teresa',
+        name: 'punka',
+        env: r2Env,
+        ...extra
+      },
+      deps
+    )
+
+  it('encodes, uploads, then writes the poster', async () => {
+    const progress: number[] = []
+    const result = await publish({
+      posterAt: 62,
+      onProgress: (f: number) => progress.push(f)
+    })
+    expect(calls).toEqual([
+      'encode',
+      'upload',
+      'poster@62:1920x1080'
+    ])
+    expect(uploaded[0].key).toBe(
+      'videos/santa-teresa/punka.mp4'
+    )
+    expect(progress).toEqual([0.5])
+    expect(result).toEqual({
+      src: 'https://media.jnao.se/videos/santa-teresa/punka.mp4',
+      poster: '/images/santa-teresa/punka.jpg',
+      width: 1920,
+      height: 1080,
+      duration: 102
+    })
+    expect(
+      await readFile(
+        path.join(
+          publicDir,
+          'images/santa-teresa/punka.jpg'
+        ),
+        'utf8'
+      )
+    ).toBe('jpg')
+  })
+
+  it('defaults the poster to 1 s', async () => {
+    await publish()
+    expect(calls.at(-1)).toBe('poster@1:1920x1080')
+  })
+
+  it('removes the temp directory', async () => {
+    await publish()
+    expect(existsSync(path.dirname(uploaded[0].file))).toBe(
+      false
+    )
+  })
+
+  it('names the missing variable before encoding', async () => {
+    await expect(
+      publish({ env: { ...r2Env, R2_BUCKET: '' } })
+    ).rejects.toThrow('R2_BUCKET')
+    expect(calls).toEqual([])
+  })
+
+  it('skips a stem whose remote object exists', async () => {
+    remote.add('videos/santa-teresa/punka.mp4')
+    const result = await publish()
+    expect(result.src).toMatch(/punka-2\.mp4$/)
+    expect(result.poster).toBe(
+      '/images/santa-teresa/punka-2.jpg'
+    )
+  })
+
+  it('skips a stem whose local poster exists', async () => {
+    await mkdir(
+      path.join(publicDir, 'images/santa-teresa'),
+      {
+        recursive: true
+      }
+    )
+    await writeFile(
+      path.join(publicDir, 'images/santa-teresa/punka.jpg'),
+      'old'
+    )
+    const result = await publish()
+    expect(result.poster).toBe(
+      '/images/santa-teresa/punka-2.jpg'
+    )
+    expect(
+      await readFile(
+        path.join(
+          publicDir,
+          'images/santa-teresa/punka.jpg'
+        ),
+        'utf8'
+      )
+    ).toBe('old')
+  })
+
+  it('leaves nothing in the repo when the upload fails', async () => {
+    deps.uploadVideo = async () => {
+      throw new Error('upload failed')
+    }
+    await expect(publish()).rejects.toThrow('upload failed')
+    expect(existsSync(path.join(publicDir, 'images'))).toBe(
+      false
+    )
+    expect(calls).toEqual(['encode'])
+  })
+
+  it('never overwrites a poster that appears meanwhile', async () => {
+    deps.uploadVideo = async () => {
+      await mkdir(
+        path.join(publicDir, 'images/santa-teresa'),
+        {
+          recursive: true
+        }
+      )
+      await writeFile(
+        path.join(
+          publicDir,
+          'images/santa-teresa/punka.jpg'
+        ),
+        'raced'
+      )
+    }
+    await expect(publish()).rejects.toThrow()
+    expect(
+      await readFile(
+        path.join(
+          publicDir,
+          'images/santa-teresa/punka.jpg'
+        ),
+        'utf8'
+      )
+    ).toBe('raced')
+  })
+})
+
+describe('replacePoster', () => {
+  let publicDir: string
+  beforeEach(async () => {
+    publicDir = await mkdtemp(
+      path.join(tmpdir(), 'poster-')
+    )
+    await mkdir(path.join(publicDir, 'images/s'), {
+      recursive: true
+    })
+  })
+  afterEach(async () => {
+    await rm(publicDir, { recursive: true, force: true })
+  })
+
+  const deps = (calls: string[]) => ({
+    publicDir,
+    probeVideo: async () => ({
+      width: 3840,
+      height: 2160,
+      duration: 10,
+      hasAudio: true,
+      hdr: false
+    }),
+    writePoster: async (
+      _in: string,
+      out: string,
+      at: number,
+      size: { width: number; height: number }
+    ) => {
+      calls.push(`${at}:${size.width}x${size.height}`)
+      await writeFile(out, 'new')
+    }
+  })
+
+  it('replaces an existing poster at the video size', async () => {
+    const file = path.join(publicDir, 'images/s/a.jpg')
+    await writeFile(file, 'old')
+    const calls: string[] = []
+    const poster = await replacePoster(
+      {
+        input: '/in.mp4',
+        slug: 's',
+        stem: 'a',
+        atSeconds: 5
+      },
+      deps(calls)
+    )
+    expect(poster).toBe('/images/s/a.jpg')
+    expect(calls).toEqual(['5:1920x1080'])
+    expect(await readFile(file, 'utf8')).toBe('new')
+    expect(await readdir(path.dirname(file))).toEqual([
+      'a.jpg'
+    ])
+  })
+
+  it('refuses a poster that does not exist', async () => {
+    await expect(
+      replacePoster(
+        {
+          input: '/in.mp4',
+          slug: 's',
+          stem: 'nope',
+          atSeconds: 5
+        },
+        deps([])
+      )
+    ).rejects.toThrow('nope')
+  })
+})

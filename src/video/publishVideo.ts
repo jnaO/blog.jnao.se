@@ -1,0 +1,218 @@
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile
+} from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import {
+  type EncodeOptions,
+  type EncodeResult,
+  encodeVideo,
+  outputSize,
+  type Probe,
+  probeVideo,
+  type Size,
+  writePoster
+} from './encode.ts'
+import {
+  objectExists,
+  objectKey,
+  objectUrl,
+  type R2Config,
+  readR2Env,
+  uploadVideo
+} from './r2.ts'
+import type { Env } from './run.ts'
+
+export type PublishOptions = {
+  input: string
+  slug: string
+  name: string
+  posterAt?: number
+  onProgress?: EncodeOptions['onProgress']
+  env?: Env
+}
+
+export type PublishResult = Size & {
+  src: string
+  poster: string
+  duration: number
+}
+
+export type PublishDeps = {
+  publicDir: string
+  objectExists: (
+    r2: R2Config,
+    key: string
+  ) => Promise<boolean>
+  encodeVideo: (
+    input: string,
+    output: string,
+    options?: EncodeOptions
+  ) => Promise<EncodeResult>
+  uploadVideo: (
+    r2: R2Config,
+    file: string,
+    key: string
+  ) => Promise<void>
+  writePoster: typeof writePoster
+}
+
+const defaultDeps = (): PublishDeps => ({
+  publicDir: path.join(process.cwd(), 'public'),
+  objectExists,
+  encodeVideo,
+  uploadVideo,
+  writePoster
+})
+
+const MAX_STEM_ATTEMPTS = 1000
+const DEFAULT_POSTER_AT = 1
+const CLOCK = /^(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)$/
+
+// Reads "7", "1:42" and "1:02:03", with optional fractional seconds, as seconds.
+export const parseClock = (text: string) => {
+  const match = CLOCK.exec(text)
+  if (!match)
+    throw new Error(`"${text}" is not a time like 1:42`)
+  const [, hours, minutes, seconds] = match
+  const clock = hours !== undefined || minutes !== undefined
+  if (clock && Number(seconds) >= 60)
+    throw new Error(`"${text}" is not a time like 1:42`)
+  return (
+    Number(hours ?? 0) * 3600 +
+    Number(minutes ?? 0) * 60 +
+    Number(seconds)
+  )
+}
+
+export const pickStem = async (
+  name: string,
+  taken: (stem: string) => Promise<boolean>
+) => {
+  for (
+    let attempt = 1;
+    attempt <= MAX_STEM_ATTEMPTS;
+    attempt++
+  ) {
+    const stem = attempt === 1 ? name : `${name}-${attempt}`
+    if (!(await taken(stem))) return stem
+  }
+  throw new Error(`No free name for "${name}"`)
+}
+
+const posterPath = (
+  publicDir: string,
+  slug: string,
+  stem: string
+) => path.join(publicDir, 'images', slug, `${stem}.jpg`)
+
+const posterUrl = (slug: string, stem: string) =>
+  `/images/${slug}/${stem}.jpg`
+
+export const publishVideo = async (
+  options: PublishOptions,
+  overrides: Partial<PublishDeps> = {}
+): Promise<PublishResult> => {
+  const deps = { ...defaultDeps(), ...overrides }
+  const { input, slug, name } = options
+  const r2 = readR2Env(options.env ?? process.env)
+  const stem = await pickStem(
+    name,
+    async (candidate) =>
+      existsSync(
+        posterPath(deps.publicDir, slug, candidate)
+      ) ||
+      (await deps.objectExists(
+        r2,
+        objectKey(slug, candidate)
+      ))
+  )
+  const temp = await mkdtemp(path.join(tmpdir(), 'video-'))
+  try {
+    const encoded = path.join(temp, `${stem}.mp4`)
+    const size = await deps.encodeVideo(input, encoded, {
+      onProgress: options.onProgress
+    })
+    await deps.uploadVideo(
+      r2,
+      encoded,
+      objectKey(slug, stem)
+    )
+    const frame = path.join(temp, `${stem}.jpg`)
+    await deps.writePoster(
+      input,
+      frame,
+      options.posterAt ?? DEFAULT_POSTER_AT,
+      size
+    )
+    const destination = posterPath(
+      deps.publicDir,
+      slug,
+      stem
+    )
+    await mkdir(path.dirname(destination), {
+      recursive: true
+    })
+    await writeFile(destination, await readFile(frame), {
+      flag: 'wx'
+    })
+    return {
+      src: objectUrl(slug, stem),
+      poster: posterUrl(slug, stem),
+      width: size.width,
+      height: size.height,
+      duration: size.duration
+    }
+  } finally {
+    await rm(temp, { recursive: true, force: true })
+  }
+}
+
+export type ReplacePosterOptions = {
+  input: string
+  slug: string
+  stem: string
+  atSeconds: number
+}
+
+export type ReplacePosterDeps = {
+  publicDir: string
+  probeVideo: (input: string) => Promise<Probe>
+  writePoster: typeof writePoster
+}
+
+export const replacePoster = async (
+  { input, slug, stem, atSeconds }: ReplacePosterOptions,
+  overrides: Partial<ReplacePosterDeps> = {}
+) => {
+  const deps: ReplacePosterDeps = {
+    publicDir: path.join(process.cwd(), 'public'),
+    probeVideo,
+    writePoster,
+    ...overrides
+  }
+  const destination = posterPath(deps.publicDir, slug, stem)
+  if (!existsSync(destination))
+    throw new Error(
+      `No poster to replace: ${posterUrl(slug, stem)}`
+    )
+  const size = outputSize(await deps.probeVideo(input))
+  const temp = path.join(
+    path.dirname(destination),
+    `.${stem}.${randomUUID()}.tmp.jpg`
+  )
+  try {
+    await deps.writePoster(input, temp, atSeconds, size)
+    await rename(temp, destination)
+  } finally {
+    await rm(temp, { force: true })
+  }
+  return posterUrl(slug, stem)
+}
