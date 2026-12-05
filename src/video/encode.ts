@@ -21,7 +21,7 @@ export type EncodeOptions = {
 export class HdrVideoError extends Error {
   constructor() {
     super(
-      'HDR video is not supported: there is no tone mapping, so the colours would come out wrong'
+      'HDR video is not supported. Export or record the clip in SDR (standard dynamic range) and run again.'
     )
     this.name = 'HdrVideoError'
   }
@@ -35,6 +35,7 @@ const LOW_RATE = 3_000_000
 const HIGH_RATE_ABOVE_SHORT_EDGE = 720
 
 type RawStream = {
+  disposition?: { attached_pic?: number }
   codec_type?: string
   width?: number
   height?: number
@@ -70,7 +71,9 @@ const positive = (value: string | undefined) => {
 export const parseProbe = (json: unknown): Probe => {
   const { streams = [], format } = json as RawProbe
   const video = streams.find(
-    (candidate) => candidate.codec_type === 'video'
+    (candidate) =>
+      candidate.codec_type === 'video' &&
+      candidate.disposition?.attached_pic !== 1
   )
   if (!video?.width || !video.height)
     throw new Error('The file has no video stream')
@@ -142,7 +145,7 @@ export const encodeArgs = (
     '-i',
     input,
     '-map',
-    '0:v:0',
+    '0:V:0',
     '-map',
     '0:a:0?',
     '-map_metadata',
@@ -180,6 +183,16 @@ export const encodeArgs = (
   ]
 }
 
+export const assertPosterTime = (
+  atSeconds: number,
+  duration: number
+) => {
+  if (duration > 0 && atSeconds >= duration)
+    throw new Error(
+      `The video is ${Number(duration.toFixed(1))} s long, so it has no frame at ${atSeconds} s. Pick a poster time before the end with --poster m:ss.`
+    )
+}
+
 export const posterArgs = (
   input: string,
   output: string,
@@ -195,7 +208,7 @@ export const posterArgs = (
   '-i',
   input,
   '-map',
-  '0:v:0',
+  '0:V:0',
   '-map_metadata',
   '-1',
   '-frames:v',
@@ -262,6 +275,10 @@ export const writePoster = async (
   atSeconds: number,
   size: Size
 ) => {
+  assertPosterTime(
+    atSeconds,
+    (await probeVideo(input)).duration
+  )
   await runChecked(
     'ffmpeg',
     posterArgs(input, output, atSeconds, size)

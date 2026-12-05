@@ -11,9 +11,11 @@ import {
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
+  assertPosterTime,
   type EncodeOptions,
   type EncodeResult,
   encodeVideo,
+  HdrVideoError,
   outputSize,
   type Probe,
   probeVideo,
@@ -30,12 +32,15 @@ import {
 } from './r2.ts'
 import type { Env } from './run.ts'
 
+export type PublishStep = 'poster' | 'encode' | 'upload'
+
 export type PublishOptions = {
   input: string
   slug: string
   name: string
   posterAt?: number
   onProgress?: EncodeOptions['onProgress']
+  onStep?: (step: PublishStep) => void
   env?: Env
 }
 
@@ -51,6 +56,7 @@ export type PublishDeps = {
     r2: R2Config,
     key: string
   ) => Promise<boolean>
+  probeVideo: (input: string) => Promise<Probe>
   encodeVideo: (
     input: string,
     output: string,
@@ -67,6 +73,7 @@ export type PublishDeps = {
 const defaultDeps = (): PublishDeps => ({
   publicDir: path.join(process.cwd(), 'public'),
   objectExists,
+  probeVideo,
   encodeVideo,
   uploadVideo,
   writePoster
@@ -83,7 +90,10 @@ export const parseClock = (text: string) => {
     throw new Error(`"${text}" is not a time like 1:42`)
   const [, hours, minutes, seconds] = match
   const clock = hours !== undefined || minutes !== undefined
-  if (clock && Number(seconds) >= 60)
+  if (
+    (clock && Number(seconds) >= 60) ||
+    (hours !== undefined && Number(minutes) >= 60)
+  )
     throw new Error(`"${text}" is not a time like 1:42`)
   return (
     Number(hours ?? 0) * 3600 +
@@ -134,35 +144,40 @@ export const publishVideo = async (
         objectKey(slug, candidate)
       ))
   )
+  const probe = await deps.probeVideo(input)
+  if (probe.hdr) throw new HdrVideoError()
+  const posterAt = options.posterAt ?? DEFAULT_POSTER_AT
+  assertPosterTime(posterAt, probe.duration)
   const temp = await mkdtemp(path.join(tmpdir(), 'video-'))
+  const destination = posterPath(deps.publicDir, slug, stem)
+  let claimed = false
   try {
-    const encoded = path.join(temp, `${stem}.mp4`)
-    const size = await deps.encodeVideo(input, encoded, {
-      onProgress: options.onProgress
-    })
-    await deps.uploadVideo(
-      r2,
-      encoded,
-      objectKey(slug, stem)
-    )
+    options.onStep?.('poster')
     const frame = path.join(temp, `${stem}.jpg`)
     await deps.writePoster(
       input,
       frame,
-      options.posterAt ?? DEFAULT_POSTER_AT,
-      size
+      posterAt,
+      outputSize(probe)
     )
-    const destination = posterPath(
-      deps.publicDir,
-      slug,
-      stem
-    )
+    options.onStep?.('encode')
+    const encoded = path.join(temp, `${stem}.mp4`)
+    const size = await deps.encodeVideo(input, encoded, {
+      onProgress: options.onProgress
+    })
     await mkdir(path.dirname(destination), {
       recursive: true
     })
     await writeFile(destination, await readFile(frame), {
       flag: 'wx'
     })
+    claimed = true
+    options.onStep?.('upload')
+    await deps.uploadVideo(
+      r2,
+      encoded,
+      objectKey(slug, stem)
+    )
     return {
       src: objectUrl(slug, stem),
       poster: posterUrl(slug, stem),
@@ -170,6 +185,9 @@ export const publishVideo = async (
       height: size.height,
       duration: size.duration
     }
+  } catch (error) {
+    if (claimed) await rm(destination, { force: true })
+    throw error
   } finally {
     await rm(temp, { recursive: true, force: true })
   }
@@ -203,7 +221,9 @@ export const replacePoster = async (
     throw new Error(
       `No poster to replace: ${posterUrl(slug, stem)}`
     )
-  const size = outputSize(await deps.probeVideo(input))
+  const probe = await deps.probeVideo(input)
+  assertPosterTime(atSeconds, probe.duration)
+  const size = outputSize(probe)
   const temp = path.join(
     path.dirname(destination),
     `.${stem}.${randomUUID()}.tmp.jpg`

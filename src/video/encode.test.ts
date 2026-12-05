@@ -16,6 +16,7 @@ import {
   it
 } from 'vitest'
 import {
+  assertPosterTime,
   encodeArgs,
   encodeVideo,
   HdrVideoError,
@@ -144,6 +145,20 @@ describe('parseProbe', () => {
     ).toBe(13.2)
   })
 
+  it('skips attached cover art', () => {
+    const probe = parseProbe(
+      probeJson([
+        stream({
+          width: 500,
+          height: 500,
+          disposition: { attached_pic: 1 }
+        }),
+        stream({ width: 1280, height: 720 })
+      ])
+    )
+    expect([probe.width, probe.height]).toEqual([1280, 720])
+  })
+
   it('throws without a video stream', () => {
     expect(() =>
       parseProbe(probeJson([{ codec_type: 'audio' }]))
@@ -242,7 +257,7 @@ describe('encodeArgs', () => {
   })
   it('maps one video and an optional audio stream, dropping metadata', () => {
     expect(args.join(' ')).toContain(
-      '-map 0:v:0 -map 0:a:0?'
+      '-map 0:V:0 -map 0:a:0?'
     )
     expect(after('-map_metadata')).toBe('-1')
     expect(after('-map_chapters')).toBe('-1')
@@ -271,6 +286,29 @@ describe('encodeArgs', () => {
   })
 })
 
+describe('assertPosterTime', () => {
+  it('accepts a time before the end', () => {
+    expect(() => assertPosterTime(1, 3)).not.toThrow()
+  })
+  it('names the length and the option when there is no frame', () => {
+    for (const at of [3, 99])
+      expect(() => assertPosterTime(at, 3)).toThrow(
+        /3 s long.*--poster/
+      )
+  })
+  it('skips the check for an unknown duration', () => {
+    expect(() => assertPosterTime(99, 0)).not.toThrow()
+  })
+})
+
+describe('HdrVideoError', () => {
+  it('tells the user what to do', () => {
+    expect(new HdrVideoError().message).toMatch(
+      /SDR.*again/
+    )
+  })
+})
+
 describe('posterArgs', () => {
   const args = posterArgs('/in.mp4', '/p.jpg', 62.5, {
     width: 1280,
@@ -287,6 +325,9 @@ describe('posterArgs', () => {
     expect(after('-q:v')).toBe('2')
     expect(after('-vf')).toBe('scale=1280:720')
     expect(args.at(-1)).toBe('/p.jpg')
+  })
+  it('maps the first video stream that is not cover art', () => {
+    expect(after('-map')).toBe('0:V:0')
   })
   it('drops metadata', () => {
     expect(after('-map_metadata')).toBe('-1')
@@ -485,6 +526,6 @@ describe.skipIf(!hasFfmpeg)('encodeVideo (ffmpeg)', () => {
         width: 642,
         height: 362
       })
-    ).rejects.toThrow()
+    ).rejects.toThrow(/s long, so it has no frame at 99 s/)
   })
 })

@@ -37,6 +37,7 @@ describe('parseClock', () => {
       '',
       'a',
       '1:60',
+      '1:60:00',
       '-1',
       '1:',
       '1:2:3:4'
@@ -85,6 +86,13 @@ describe('publishVideo', () => {
     deps = {
       publicDir,
       objectExists: async (_r2, key) => remote.has(key),
+      probeVideo: async () => ({
+        width: 1920,
+        height: 1080,
+        duration: 102,
+        hasAudio: true,
+        hdr: false
+      }),
       encodeVideo: async (_in, out, options) => {
         calls.push('encode')
         await writeFile(out, 'mp4')
@@ -128,9 +136,9 @@ describe('publishVideo', () => {
       onProgress: (f: number) => progress.push(f)
     })
     expect(calls).toEqual([
+      'poster@62:1920x1080',
       'encode',
-      'upload',
-      'poster@62:1920x1080'
+      'upload'
     ])
     expect(uploaded[0].key).toBe(
       'videos/santa-teresa/punka.mp4'
@@ -156,7 +164,7 @@ describe('publishVideo', () => {
 
   it('defaults the poster to 1 s', async () => {
     await publish()
-    expect(calls.at(-1)).toBe('poster@1:1920x1080')
+    expect(calls[0]).toBe('poster@1:1920x1080')
   })
 
   it('removes the temp directory', async () => {
@@ -213,14 +221,47 @@ describe('publishVideo', () => {
       throw new Error('upload failed')
     }
     await expect(publish()).rejects.toThrow('upload failed')
-    expect(existsSync(path.join(publicDir, 'images'))).toBe(
-      false
-    )
-    expect(calls).toEqual(['encode'])
+    expect(
+      existsSync(
+        path.join(
+          publicDir,
+          'images/santa-teresa/punka.jpg'
+        )
+      )
+    ).toBe(false)
+  })
+
+  it('fails before encoding when the poster time is past the end', async () => {
+    await expect(
+      publish({ posterAt: 102 })
+    ).rejects.toThrow(/102 s long.*--poster/)
+    expect(calls).toEqual([])
+  })
+
+  it('fails before encoding when a short clip has no frame at 1 s', async () => {
+    deps.probeVideo = async () => ({
+      width: 640,
+      height: 360,
+      duration: 0.8,
+      hasAudio: false,
+      hdr: false
+    })
+    await expect(publish()).rejects.toThrow(/0\.8 s long/)
+    expect(calls).toEqual([])
+    expect(uploaded).toEqual([])
+  })
+
+  it('reports each step', async () => {
+    const steps: string[] = []
+    await publish({
+      onStep: (step: string) => steps.push(step)
+    })
+    expect(steps).toEqual(['poster', 'encode', 'upload'])
   })
 
   it('never overwrites a poster that appears meanwhile', async () => {
-    deps.uploadVideo = async () => {
+    deps.encodeVideo = async (_in, out) => {
+      await writeFile(out, 'mp4')
       await mkdir(
         path.join(publicDir, 'images/santa-teresa'),
         {
@@ -234,8 +275,10 @@ describe('publishVideo', () => {
         ),
         'raced'
       )
+      return { width: 1920, height: 1080, duration: 102 }
     }
     await expect(publish()).rejects.toThrow()
+    expect(uploaded).toEqual([])
     expect(
       await readFile(
         path.join(
@@ -301,6 +344,23 @@ describe('replacePoster', () => {
     expect(await readdir(path.dirname(file))).toEqual([
       'a.jpg'
     ])
+  })
+
+  it('refuses a poster time past the end', async () => {
+    const file = path.join(publicDir, 'images/s/a.jpg')
+    await writeFile(file, 'old')
+    await expect(
+      replacePoster(
+        {
+          input: '/in.mp4',
+          slug: 's',
+          stem: 'a',
+          atSeconds: 10
+        },
+        deps([])
+      )
+    ).rejects.toThrow(/10 s long/)
+    expect(await readFile(file, 'utf8')).toBe('old')
   })
 
   it('refuses a poster that does not exist', async () => {
