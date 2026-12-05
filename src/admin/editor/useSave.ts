@@ -2,6 +2,7 @@
 
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
+import { useRouter } from 'next/navigation'
 import {
   useCallback,
   useEffect,
@@ -41,6 +42,7 @@ export function useSave(
     current?.ok === true
       ? JSON.stringify(current.post)
       : undefined
+  const router = useRouter()
   const [saved, setSaved] = useState<string | null>(null)
   const [status, setStatus] = useState<SaveStatus>({
     kind: 'idle'
@@ -66,10 +68,11 @@ export function useSave(
     if (result.ok) {
       setSaved(JSON.stringify(current.post))
       setStatus({ kind: 'saved' })
+      router.refresh()
     } else {
       setStatus({ kind: 'error', message: result.error })
     }
-  }, [current, dirty, slug, status.kind])
+  }, [current, dirty, router, slug, status.kind])
 
   const saveRef = useRef(save)
   saveRef.current = save
