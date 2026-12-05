@@ -17,6 +17,8 @@ export const postExtensions: Extensions = [
     underline: false,
     horizontalRule: false,
     heading: { levels: [2, 3] },
+    // TrailingNode acts only in an editor view; footnotes must stay the last block.
+    trailingNode: { notAfter: ['footnotes'] },
     link: {
       openOnClick: false,
       HTMLAttributes: { target: null, rel: null }
