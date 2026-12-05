@@ -18,6 +18,9 @@ src/
     sitemap.test.ts     with getPosts mocked
     robots.ts           /robots.txt: allow all, Content-Signal "ai-train=no, search=yes, ai-input=yes" (Epic decision 10) via rules.other, Sitemap line
     robots.test.ts
+    admin/page.dev.tsx  the dev-only /admin index: guardAdminPage() first, then every post (drafts included), newest first: title linking to /<slug>, date, a Draft marker; or an empty state; robots noindex (see Admin)
+    admin/page.module.scss  its styles; theme tokens only
+    admin/page.test.ts  with the gate and getPosts mocked: gate runs first, order, links, drafts, empty state
     [slug]/index.md/route.ts  GET /<slug>/index.md (a post as Markdown): generateStaticParams from getPostSlugs, dynamicParams = false, postMarkdown(getPost(slug)), 404 for an unknown slug; params typed by hand
     llms.txt/route.ts   GET /llms.txt: siteSummary(getPostSummaries()), text/plain, force-static
     index.md/route.ts   GET /index.md (the front page as Markdown): the same siteSummary, text/markdown, force-static
@@ -89,6 +92,10 @@ src/
     printChoice.ts      PRINT_KEY, PrintChoice ('on' | 'off'), parsePrintChoice, readPrintChoice, storePrintChoice, applyPrintChoice, printScript (see Print switch)
     printChoice.test.ts runs printScript against a fake document and checks it matches applyPrintChoice
     printStore.ts       printStore (createChoiceStore over printChoice.ts), getPrintServerSnapshot ('on'); the one instance PrintSwitch and every PrintedImage read
+  admin/                imported only by *.dev.ts(x) route files, so no production build bundles it (see Admin)
+    gate.ts             adminGate({ nodeEnv, method, host, origin }) → 'ok' | 'not-found' | 'forbidden'; guardAdminRequest(request) → a 404/403 JSON Response or undefined; guardAdminPage() → notFound() unless ok
+    gate.test.ts        every rejection path
+    responses.ts        jsonError(status, error) → Response.json({ error }, { status })
   lib/
     choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
     choiceStore.test.ts with the theme's read and write, including storage that throws on every call
@@ -116,13 +123,14 @@ src/
     feedAlternate.ts    FEED_ALTERNATES: the alternates.types value that links the feed; used by pageMetadata and siteMetadata
   constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by app/feed.xml/route.ts and linked from the masthead and every page's head)
   constants.test.ts     asserts SITE_URL is a bare https origin
+  nextConfig.test.ts    pageExtensions per phase; the other settings in every phase
 content/
   posts/<slug>.md       one Markdown file per post
   posts/sample.md       draft sample post using every block type; renders under next dev only
 public/
   images/<slug>/        that post's images, referenced as /images/<slug>/<file>
   images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)
-next.config.ts          headers() and rewrites() from feeds/negotiation.ts; allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
+next.config.ts          exports (phase) => NextConfig: pageExtensions tsx, ts, jsx, js, plus dev.tsx and dev.ts only for PHASE_DEVELOPMENT_SERVER (see Admin); headers() and rewrites() from feeds/negotiation.ts; allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
 LICENSE                 MIT, for the code; the sample photos are excluded (public/images/sample/NOTICE.txt)
 pnpm-workspace.yaml     allowBuilds
 .github/
@@ -328,5 +336,19 @@ A sentence with a note.[^1] And another.[^source]
 - A `:::figure` or `:::pullquote` line ends a paragraph even with no blank line before it (`containerStart`).
 - Footnote labels are one or more characters other than whitespace, `[` and `]`, written back exactly as read; writing any other label throws. Both footnote tokenizers run before marked's `def` and `reflink`, so `[^3]: https://…` is a note, not a link reference definition. A definition line, indented at most three spaces, ends a paragraph with no blank line before it. A definition's text runs to the next blank line, definition or line that starts another block (heading, `:::`, `[label]:`, quote, list item, rule); `[^a](url)` is a link with the text `^a`, not a reference. Labels compare case-insensitively when matching, numbering and checking duplicates, and each is written as read. Rendering a reference or note with no `number` throws. Text `[^1]` is written `\[^1\]` and reads back as text. `Footnote` has no group and is valid only inside `Footnotes`; its content is `text*` with `bold`, `italic`, `link` and `code` marks, and writing one whose Markdown spans more than one line throws. A bare URL in a note is autolinked, as in a paragraph, and written as `[url](url)`.
 - Footnote attrs: `label` and `number` on both `FootnoteReference` and `Footnote`, neither rendered as an attribute. `number` (N above) is filled by `numberFootnotes` at parse, by order of first reference, and never written to Markdown; ids come from it, never from the label. Notes are sorted into reference order, so the writer emits definitions in that order and the `<ol>`'s numbering equals `number`.
+
+## Admin
+
+`/admin` is the owner's local editor surface. It exists only under `next dev` and writes into the repo; production has no admin route and no admin code.
+
+- **Layer 1, dev-only files:** every admin route file is named `page.dev.tsx` or `route.dev.ts`. `next.config.ts` adds `dev.tsx` and `dev.ts` to `pageExtensions` only when `phase === PHASE_DEVELOPMENT_SERVER`; Next matches app special files as `(page|route).<extension>`, so `page.dev.tsx` is a route only while `dev.tsx` is listed. Admin modules live in `src/admin/` and are imported only by those files. A new admin route is a `*.dev.ts(x)` file; plain `page.tsx`/`route.ts` under `src/app/admin/` would ship.
+- **Layer 2, the gate** (`src/admin/gate.ts`), the first call in every admin page (`await guardAdminPage()`) and handler (`const denied = guardAdminRequest(request); if (denied) return denied`):
+  - `NODE_ENV !== 'development'` → 404;
+  - a `Host` other than `localhost`, `127.0.0.1` or `[::1]` (optional `:port`, exact, lowercase) → 403 from handlers, 404 from pages. `next dev` listens on 0.0.0.0, and this covers LAN devices and DNS rebinding;
+  - any method but GET and HEAD needs `Origin` exactly `http://<Host>`, else 403. A same-origin browser `fetch` sends it; curl needs `-H 'Origin: http://localhost:3000'`.
+- **Layer 3:** Vercel's filesystem is read-only.
+- The gate is in the handlers and never in `src/proxy.ts`: the proxy clones and truncates the body of every request its matcher matches at 10 MB (`experimental.proxyClientMaxBodySize`). `/admin` matches the matcher (and `NON_POST_ROUTES` keeps it from Markdown negotiation); `/admin/api/…` does not, and must not.
+- `params` in admin routes is typed by hand: `RouteContext<'/admin/…'>` never exists in a production typegen.
+- Only one `next dev` runs per checkout (`.next/dev` lock), so probing a second dev server needs another worktree.
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.
