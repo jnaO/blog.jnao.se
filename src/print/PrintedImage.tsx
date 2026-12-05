@@ -39,7 +39,7 @@ type PrintedImageOwnProps = PrintedImageProps & {
   children?: ReactNode
   // Forces the clean photo.
   clean?: boolean
-  // Called each time the fade arrives at its target.
+  // Called once clean is set and the fade is at clean, or print is off.
   onSettled?: () => void
 }
 
@@ -73,7 +73,10 @@ export function PrintedImage({
   settled.current = onSettled
 
   useEffect(() => {
-    if (current.current === target) return
+    if (print === 'off' || current.current === target) {
+      if (clean) settled.current?.()
+      return
+    }
     let last = performance.now()
     let frame = requestAnimationFrame(function step(now) {
       current.current = stepFade(
@@ -85,10 +88,10 @@ export function PrintedImage({
       setProgress(current.current)
       if (current.current !== target)
         frame = requestAnimationFrame(step)
-      else settled.current?.()
+      else if (clean) settled.current?.()
     })
     return () => cancelAnimationFrame(frame)
-  }, [target])
+  }, [target, clean, print])
 
   return (
     <span
