@@ -19,7 +19,8 @@ const fail = (message: string): never => {
 
 const name = (label: string) => `footnote [^${label}]`
 
-const fold = (label: string) => label.toLowerCase()
+// Footnote labels match without regard to case, as in GFM.
+export const fold = (label: string) => label.toLowerCase()
 
 const isLayout = (token: Token) =>
   token.type === 'space' || token.type === 'def'
@@ -134,7 +135,7 @@ export const numberFootnotes = (
     ...node,
     attrs: {
       ...node.attrs,
-      number: numbers.get(node.attrs?.label) ?? null
+      number: numbers.get(fold(node.attrs?.label)) ?? null
     }
   })
   const visit = (node: JSONContent): JSONContent => {
