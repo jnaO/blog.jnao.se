@@ -39,6 +39,8 @@ type PrintedImageOwnProps = PrintedImageProps & {
   children?: ReactNode
   // Forces the clean photo.
   clean?: boolean
+  // Called each time the fade arrives at its target.
+  onSettled?: () => void
 }
 
 const BLOCK = { display: 'block' } as const
@@ -52,6 +54,7 @@ const isMouse = (event: PointerEvent) =>
 export function PrintedImage({
   children,
   clean,
+  onSettled,
   ...props
 }: PrintedImageOwnProps) {
   const [state, dispatch] = useReducer(
@@ -66,6 +69,8 @@ export function PrintedImage({
   )
   const [progress, setProgress] = useState(0)
   const current = useRef(0)
+  const settled = useRef(onSettled)
+  settled.current = onSettled
 
   useEffect(() => {
     if (current.current === target) return
@@ -80,6 +85,7 @@ export function PrintedImage({
       setProgress(current.current)
       if (current.current !== target)
         frame = requestAnimationFrame(step)
+      else settled.current?.()
     })
     return () => cancelAnimationFrame(frame)
   }, [target])
@@ -88,10 +94,12 @@ export function PrintedImage({
     <span
       className={styles.root}
       onPointerEnter={(event) => {
-        if (isMouse(event)) dispatch('enter')
+        if (isMouse(event) && print === 'on')
+          dispatch('enter')
       }}
       onPointerLeave={(event) => {
-        if (isMouse(event)) dispatch('leave')
+        if (isMouse(event) && print === 'on')
+          dispatch('leave')
       }}
     >
       {children}
