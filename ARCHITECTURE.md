@@ -149,6 +149,14 @@ src/
       Editor.module.scss  editor-only rules (ligatures, gap cursor, placeholders); theme tokens only
       toMarkdown.ts     toMarkdown(doc): serializeMarkdown without empty top-level paragraphs and without notes that no reference points to
       toMarkdown.test.ts  the sample body byte for byte; empty paragraphs dropped
+  video/                the video encode module (see Video); imports only node:* and, with explicit .ts extensions, other src/video files, src/posts/postFile.ts and src/constants.ts, because Node runs it directly
+    encode.ts           Probe, Size, parseProbe(json), outputSize(size), maxrateBps(size, sourceBitrate?), encodeArgs, posterArgs, probeVideo(input), formatClock(seconds, 'floor' | 'ceil'), assertPosterTime(atSeconds, duration, hint?), encodeVideo(input, output, { onProgress? }) → { width, height, duration }, writePoster(input, output, atSeconds, size), HdrVideoError
+    r2.ts               R2Config, readR2Env(env) (throws naming each missing R2_ variable), objectKey(slug, stem), objectUrl, awsEnv(r2, base), headObjectArgs, uploadArgs, objectExists, uploadVideo: the aws CLI through spawn
+    publishVideo.ts     publishVideo({ input, slug, name, posterAt?, onProgress?, onStep?, env? }) → { src, poster, width, height, duration }; replacePoster({ input, slug, stem, atSeconds }); parseClock(text); pickStem(name, taken)
+    cli.ts              parseCommand(argv) → publish or poster command, USAGE
+    run.ts              runCommand, runChecked, CommandError: spawn with an argv array and no shell
+    r2.test.ts, publishVideo.test.ts, cli.test.ts
+    encode.test.ts      pure tests, plus an ffmpeg block that is skipped when ffmpeg or ffprobe is not on PATH
   lib/
     choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
     choiceStore.test.ts with the theme's read and write, including storage that throws on every call
@@ -174,7 +182,7 @@ src/
     postMarkdown.ts     postMarkdown(meta, markdown): "# title", standfirst, "YYYY-MM-DD · <post URL>", then the source body unchanged
     postMarkdown.test.ts
     feedAlternate.ts    FEED_ALTERNATES: the alternates.types value that links the feed; used by pageMetadata and siteMetadata
-  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), FEED_PATH (/feed.xml, served by app/feed.xml/route.ts and linked from the masthead and every page's head)
+  constants.ts          SITE_URL (https origin, no trailing slash), SITE_NAME, SITE_DESCRIPTION, AUTHOR_URL (https://jnao.se), MEDIA_ORIGIN (https://media.jnao.se, the R2 bucket's custom domain; see Video), FEED_PATH (/feed.xml, served by app/feed.xml/route.ts and linked from the masthead and every page's head)
   constants.test.ts     asserts SITE_URL is a bare https origin
   nextConfig.test.ts    pageExtensions per phase; the other settings in every phase
 content/
@@ -185,6 +193,7 @@ public/
   images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)
 next.config.ts          exports (phase) => NextConfig: pageExtensions tsx, ts, jsx, js, plus dev.tsx and dev.ts only for PHASE_DEVELOPMENT_SERVER (see Admin); headers() and rewrites() from feeds/negotiation.ts; allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
 scripts/
+  video.ts            the pnpm video CLI: parseCommand, then publishVideo or replacePoster; prints progress and the result (see Video)
   check-no-admin-route.sh  fails when .next/server/app/admin exists, either app paths manifest (.next/server/app-paths-manifest.json, .next/app-path-routes-manifest.json) has a key matching `"/admin["/]` (so /administrivia passes), or a manifest is missing; run after next build (see Admin)
 LICENSE                 MIT, for the code; the sample photos are excluded (public/images/sample/NOTICE.txt)
 pnpm-workspace.yaml     allowBuilds
@@ -477,5 +486,18 @@ A sentence with a note.[^1] And another.[^source]
 - **Leaving:** while dirty, `beforeunload` asks the browser to warn, and a capture-phase `click` listener on `window` asks `confirm()` before a link click that `navigatesAway` (same origin, another path or query, current tab, no modifier, primary button; links inside the contenteditable body are ignored). The browser back button and Next client navigations not started by a link click are not guarded.
 - **Layout:** the bar is `position: fixed` at the bottom, outside `article.post`, on `--paper` above a `--rule` hairline, its content on the wide measure. Nothing in it scrolls sideways: the row wraps (the tools take at least 20rem, so status, settings and Save drop to a new row below them when narrower), the tools wrap group by group (formatting, insert, figure; each group `flex: 0 0 auto`, so it moves to a new row whole, and wraps inside only when wider than the bar), and the figure group's alt field is at most the bar's width. A `ResizeObserver` writes the bar's height to `--editor-bar-height` on `<html>`, and `main` pads its end by it, at any number of rows. It also calls `onHeight`, and `PostEditor` sets ProseMirror's `scrollMargin`/`scrollThreshold` to `scrollMargin(height)` with `view.setProps`: 64px above the caret and the bar's height plus 32px below it (96px until the first report).
 - A headless `new Editor({ element: null })` registers no ProseMirror plugins, and building the extension list's plugins outside a browser throws (no `window`), so editor plugins are tested standalone with `EditorState.create` over `getSchema(editorExtensions)`.
+
+## Video
+
+`pnpm video <original> <slug> <name> [--poster m:ss]` encodes an original, uploads it to Cloudflare R2 and writes its JPEG poster. `pnpm video poster <original> <slug> <stem> <m:ss>` writes the poster (replacing one that exists; the directory is created when missing) with no encode or upload. Both need `content/posts/<slug>.md`; `<slug>` and `<name>`/`<stem>` pass `isValidSlug`. The script is `node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/video.ts`.
+
+- **Import rule:** Node 26 runs `.ts` only with explicit extensions, with no `@/` aliases. `src/video/*` imports only `node:*`, each other, `src/posts/postFile.ts` and `src/constants.ts`, all by `.ts` path (`allowImportingTsExtensions` in `tsconfig.json`). Only `scripts/video.ts` imports `src/video/`, plus `*.dev.ts` routes from #62, so no production bundle contains it.
+- **Encode** (`encode.ts`): `ffprobe` then `ffmpeg` through `spawn`, argv arrays, no shell. `-map 0:V:0 -map 0:a:0?` (`V` skips attached cover art, as `parseProbe` does), `-map_metadata -1 -map_chapters -1`, libx264 preset slow CRF 23 High yuv420p, `-maxrate` the lower of 5 Mbit/s (output short edge over 720) or 3 Mbit/s and the source video bitrate, `-bufsize` twice that, AAC 128k stereo, `+faststart`. `outputSize`: short edge at most 1080, long edge at most 1920, both even; the size uses the rotated source size. HDR input (`smpte2084`, `arib-std-b67`) throws `HdrVideoError`. Progress is `-progress pipe:1` `out_time_us` over the duration.
+- **Poster:** one frame at `--poster` (default 1 s) at the video's exact output size, `-q:v 2`, no metadata, written with `wx` to `public/images/<slug>/<stem>.jpg`.
+- **Names:** the stem is `<name>`, then `<name>-2`, `-3` …; taken means a local poster or a remote object exists. Order: probe (HDR and a poster time at or past the duration are refused here, before any work), poster frame into a temp directory, encode, check the poster path is still free, upload, then write the poster with `wx`. Nothing enters the repo before the upload ends, so an interrupted or failed run leaves no poster and no empty directory; a failure writing the poster after the upload leaves the object in R2 and throws a message with its URL. A poster path that appeared meanwhile (EEXIST) is left alone and the message says to run `pnpm video` again, which picks the next free name; any other failure (full disk, permissions) removes the partial poster file and the message gives the `pnpm video poster` command, with the poster time as given, that writes it. The error carries the original as `cause`. `writePoster` fails on a non-zero ffmpeg exit with the last lines of its stderr.
+- **Bucket:** key `videos/<slug>/<stem>.mp4`, `Content-Type: video/mp4`, `Cache-Control: public, max-age=31536000, immutable`. The URL is `MEDIA_ORIGIN` (`https://media.jnao.se`) + `/` + key, and goes into Markdown as is.
+- **Variables** (names only; in `.env.local`, which `next dev` also loads): `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. A missing one is reported by name before ffmpeg starts.
+- **aws CLI:** `aws s3 cp` and `aws s3api head-object` with `--endpoint-url https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com --region auto`. The child's environment (`awsEnv`) has no inherited `AWS_*` variable; it gets the R2 key pair as `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, `AWS_REGION` and `AWS_DEFAULT_REGION` `auto`, `AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE` `/dev/null`, and `AWS_REQUEST_CHECKSUM_CALCULATION` and `AWS_RESPONSE_CHECKSUM_VALIDATION` `when_required`. Nothing reads `~/.aws`. Whether R2 needs the two checksum settings is unverified until a live upload.
+- **Tests:** `encode.test.ts` runs its ffmpeg block only when `ffmpeg` and `ffprobe` are on PATH (CI has neither). The HDR fixture is made with `-vf setparams=color_trc=arib-std-b67`; ffmpeg 9.0.2 does not keep `-color_trc` on a lavfi source.
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.
