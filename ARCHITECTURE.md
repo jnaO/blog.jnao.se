@@ -115,6 +115,11 @@ src/
     editor/             the post editor (see Editor)
       PostEditor.tsx    'use client'; PostEditor({ slug, meta, doc }): the post page's article markup with the body as a Tiptap editor, and the EditorBar
       EditorBar.tsx     'use client'; the bar fixed to the viewport's bottom edge: tools, save status (role=status; errors in role=alert), settings, Save; sets --editor-bar-height on <html>
+      PostHeader.tsx    'use client'; the header with the h1 and standfirst as PlainEditables and the dateline as a date picker
+      PlainEditable.tsx 'use client'; PlainEditable({ as, className, initial, placeholder, onChange, onEnter, ref }): an uncontrolled plaintext-only contenteditable; Enter is blocked and calls onEnter; data-empty and data-placeholder drive the placeholder
+      PostSettings.tsx  'use client'; the bar's "Post settings" <details>: Language (text) and Draft (checkbox), plus children
+      headerText.ts     singleLine(text) (line breaks → one space, trimmed), datelineText(date, lang) (formatPostDate, English for a tag Intl rejects)
+      headerText.test.ts
       useSave.ts        useSave(slug, editor, meta) → { dirty, status, save }: dirty state, Cmd-S/Ctrl-S, beforeunload and the link-click confirm
       api.ts            saveMeta(meta), buildSave(meta, doc) → { post } | { error }, submitPost(slug, post, fetcher) → ok | { error }; SAVE_OFFLINE
       api.test.ts
@@ -403,6 +408,17 @@ A sentence with a note.[^1] And another.[^source]
 - **Editor:** `useEditor({ immediatelyRender: false })`, so the server renders the header and lead and an empty body. `doc` is passed as content only when it has children: ProseMirror rejects `{ type: 'doc', content: [] }`. `next dev`'s Strict Mode creates and destroys the editor twice on load.
 - **Extensions:** `editorExtensions` is `postExtensions` plus editor-only extensions; the schema is the shared one, so whatever the editor holds is what the parser and renderer accept. StarterKit's editor-view plugins (TrailingNode, UndoRedo, Dropcursor, Gapcursor, ListKeymap) come with `postExtensions`; TrailingNode has `notAfter: ['footnotes']`, so no paragraph is appended after the notes. Placeholder shows "Start writing…" in an empty body.
 - **CSS:** `@tiptap/core` injects `.ProseMirror` rules that turn ligatures off and set `white-space: break-spaces`; `Editor.module.scss` restores `font-variant-ligatures` and `font-feature-settings` to `normal`, removes the root's focus outline, and draws the gap cursor in `--ink`.
+- **Frontmatter fields:**
+
+  | Field | Where | Control |
+  |---|---|---|
+  | `title` | the `h1` | `PlainEditable`, placeholder "Headline"; Enter moves focus to the standfirst |
+  | `standfirst` | `p.standfirst` | `PlainEditable`, placeholder "Standfirst" (the published page omits an empty one); Enter moves focus to the start of the body; blank is saved as no key |
+  | `date` | `label.dateline` | the live `datelineText(date, lang)` and a hidden `<input type="date">`; a click, Enter or Space calls `showPicker()`; `:focus-within` draws the focus outline |
+  | `lang` | Post settings | text field; updates `<article lang>` and the dateline live; an invalid tag is reported by the save's 400 |
+  | `draft` | Post settings | checkbox |
+
+  `PlainEditable` writes `singleLine(innerText)` into `meta` on every `input` event and never re-renders its text, so the caret is never reset. Its placeholder is `::before` with `content: attr(data-placeholder)` at reduced opacity, shown while `data-empty` is set.
 - **Saving:** Save or Cmd-S/Ctrl-S (a `keydown` on `window`, default prevented) runs `buildSave(meta, editor.getJSON())`: `saveMeta` (no `slug`, `image` without `width`/`height`, no `standfirst` when blank) and `toMarkdown` (empty top-level paragraphs dropped, then `serializeMarkdown`). A writer error (an empty `src`, a line break in a caption) is shown without a request. `submitPost` PUTs `{ meta, markdown }` to `/admin/api/posts/<slug>`; a 400 carries the build's validation message. The status line reads "Unsaved changes", "Saving…" or "Saved"; an error shows in the bar's `role="alert"` line until the next save. Saving `sample` with no edits leaves the file byte-identical (`toMarkdown.test.ts`).
 - **Dirty state:** the JSON of `buildSave`'s `{ meta, markdown }` differs from the last saved one. The baseline is the editor's first state, so TrailingNode's appended paragraph and default attrs never count.
 - **Leaving:** while dirty, `beforeunload` asks the browser to warn, and a capture-phase `click` listener on `window` asks `confirm()` before a link click that `navigatesAway` (same origin, another path or query, current tab, no modifier, primary button; links inside the contenteditable body are ignored). The browser back button and Next client navigations not started by a link click are not guarded.
