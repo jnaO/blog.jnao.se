@@ -145,10 +145,12 @@ public/
   images/<slug>/        that post's images, referenced as /images/<slug>/<file>
   images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)
 next.config.ts          exports (phase) => NextConfig: pageExtensions tsx, ts, jsx, js, plus dev.tsx and dev.ts only for PHASE_DEVELOPMENT_SERVER (see Admin); headers() and rewrites() from feeds/negotiation.ts; allowedDevOrigins for LAN dev access; experimental.agentUpgrade off (next dev then adds no upgrade block to AGENTS.md)
+scripts/
+  check-no-admin-route.sh  fails when .next/server/app/admin exists, either app paths manifest (.next/server/app-paths-manifest.json, .next/app-path-routes-manifest.json) has an /admin key, or a manifest is missing; run after next build (see Admin)
 LICENSE                 MIT, for the code; the sample photos are excluded (public/images/sample/NOTICE.txt)
 pnpm-workspace.yaml     allowBuilds
 .github/
-  workflows/ci.yml     lint, test, tsc, build on pull requests and pushes to main
+  workflows/ci.yml     lint, test, tsc, build, then scripts/check-no-admin-route.sh, on pull requests and pushes to main
   workflows/deploy.yml production deploy on pushes to main, preview deploy on same-repo pull requests, via the Vercel CLI (vercel pull/build/deploy --prebuilt). The repo is SHA-256, which Vercel's Git integration cannot clone, so the Git integration is disconnected. Needs repo secrets VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
   dependabot.yml        weekly npm and GitHub Actions updates
 ```
@@ -374,6 +376,7 @@ A sentence with a note.[^1] And another.[^source]
 - **savePost** runs the build's checks on the untrusted input: `serializePostFile({ ...meta, slug }, markdown)` (keys other than the frontmatter's are dropped), `parsePostFile`, `parseMarkdown`, `measurePostImages`; plus `draft` must be a boolean when present (`serializePostFile` writes any truthy `draft` as `true`). The file must already exist. It writes the canonical `serializePostFile(parsed)` to `.<slug>.<uuid>.tmp` in `content/posts` and renames it over the post. Paths are built only from a slug that passes `isValidSlug`.
 - **saveUpload** (`sharp`, an exact devDependency at the version Next resolves): `.rotate()` (bakes in EXIF orientation), `.resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })`, re-encoded in its own format (JPEG q85 mozjpeg, WebP q85, PNG defaults). sharp writes no EXIF (GPS included) unless `keepExif`/`withExif`/`withMetadata` is called; `images.test.ts` checks it. The file name is `slugFromTitle` of the upload's stem (first 64 characters), else `image`, plus `.jpg`/`.png`/`.webp` from the decoded format; written with `wx` into `public/images/<slug>/`, trying `-2`, `-3` … after EEXIST. The returned size is for the editor only; the loader measures images at build time and nothing goes into frontmatter.
 - `params` in admin routes is typed by hand: `RouteContext<'/admin/…'>` never exists in a production typegen.
+- **Build-verified** (Next 16.5.0, Turbopack, 2026-12-05, Task #75): a production build lists no admin route, has nothing under `.next/server/app/admin`, no `/admin` key in either app paths manifest, and no admin string outside `.next/cache/.tsbuildinfo` (the type check's file list). `next start` answers 404 for GET `/admin` (also with `Accept: text/markdown`), GET and POST `/admin/api/posts`, and PUT `/admin/api/posts/sample`. A multipart POST to `/admin/api/posts/sample/images` gets 409 "Server Action unavailable", as a multipart POST to any path (`/` included) does: Next treats it as a Server Action call. CI's `check-no-admin-route.sh` fails when `page.dev.tsx` is renamed `page.tsx`; that regressed build still answers 404 for `/admin` through the gate.
 - Only one `next dev` runs per checkout (`.next/dev` lock), so probing a second dev server needs another worktree.
 
 Tests: `pnpm test` (Vitest, Node environment, `src/**/*.test.ts`; pure logic only, no DOM). Lint: `pnpm lint` (`biome check`: lint, format, import order; includes the `next` and `react` rule domains). Biome does not type-check; `pnpm exec tsc --noEmit` does.
