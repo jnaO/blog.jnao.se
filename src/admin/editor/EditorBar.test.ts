@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { EditorBar } from './EditorBar'
+import { EditorBar, scrollMargin } from './EditorBar'
 import type { SaveStatus } from './useSave'
 
 const saveButton = (status: SaveStatus, dirty: boolean) => {
@@ -46,5 +46,17 @@ describe('EditorBar Save button', () => {
     expect(saveButton({ kind: 'saving' }, true)).toContain(
       'disabled=""'
     )
+  })
+})
+
+describe('scrollMargin', () => {
+  it('keeps the caret 32px clear of the bar, however tall', () => {
+    expect(scrollMargin(49)).toEqual({
+      top: 64,
+      bottom: 81,
+      left: 0,
+      right: 0
+    })
+    expect(scrollMargin(150).bottom).toBe(182)
   })
 })

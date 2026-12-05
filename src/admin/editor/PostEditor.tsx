@@ -11,7 +11,7 @@ import {
 import { PostFigure } from '@/posts/PostFigure'
 import type { PostImage, PostMeta } from '@/posts/postFile'
 import styles from './Editor.module.scss'
-import { EditorBar } from './EditorBar'
+import { EditorBar, scrollMargin } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
 import { FigureTools } from './FigureTools'
 import { FootnoteButton } from './FootnoteButton'
@@ -25,12 +25,7 @@ import { PostSettings } from './PostSettings'
 import { useImageUpload } from './useImageUpload'
 import { useSave } from './useSave'
 
-const SCROLL_MARGIN = {
-  top: 64,
-  bottom: 96,
-  left: 0,
-  right: 0
-}
+const SCROLL_MARGIN = scrollMargin(64)
 
 type Props = {
   slug: string
@@ -83,7 +78,7 @@ export function PostEditor({
     immediatelyRender: false,
     editorProps: {
       attributes: { class: 'post-body' },
-      // Pixels kept between the caret and the viewport edges, which the masthead and the editor bar cover.
+      // Until the bar reports its height (onBarHeight).
       scrollMargin: SCROLL_MARGIN,
       scrollThreshold: SCROLL_MARGIN,
       handleDrop: (view, event, _slice, moved) => {
@@ -122,6 +117,17 @@ export function PostEditor({
     if (status.kind === 'saving') clearError()
   }, [status.kind, clearError])
   const { image } = meta
+  const onBarHeight = useCallback(
+    (height: number) => {
+      if (!editor || editor.isDestroyed) return
+      const margin = scrollMargin(height)
+      editor.view.setProps({
+        scrollMargin: margin,
+        scrollThreshold: margin
+      })
+    },
+    [editor]
+  )
 
   return (
     <main className={styles.editor}>
@@ -167,6 +173,7 @@ export function PostEditor({
         onSave={save}
         uploading={upload.uploading}
         uploadError={upload.error}
+        onHeight={onBarHeight}
         tools={
           <>
             <FormatTools

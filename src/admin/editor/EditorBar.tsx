@@ -12,9 +12,19 @@ type Props = {
   settings?: ReactNode
   uploading?: string
   uploadError?: string
+  // Called with the bar's height whenever it changes.
+  onHeight?: (height: number) => void
 }
 
 export const BAR_HEIGHT_PROPERTY = '--editor-bar-height'
+
+// ProseMirror's scrollMargin and scrollThreshold: pixels kept between the caret and the masthead above and the bar below.
+export const scrollMargin = (barHeight: number) => ({
+  top: 64,
+  bottom: barHeight + 32,
+  left: 0,
+  right: 0
+})
 
 const statusText = (status: SaveStatus, dirty: boolean) => {
   if (status.kind === 'saving') return 'Saving…'
@@ -23,7 +33,7 @@ const statusText = (status: SaveStatus, dirty: boolean) => {
   return status.kind === 'saved' ? 'Saved' : ''
 }
 
-// The editor's controls, fixed to the bottom of the viewport. Sets --editor-bar-height on <html> to its own height.
+// The editor's controls, fixed to the bottom of the viewport; its groups wrap onto more rows. Sets --editor-bar-height on <html> to its own height.
 export function EditorBar({
   status,
   dirty,
@@ -31,22 +41,27 @@ export function EditorBar({
   tools,
   settings,
   uploading,
-  uploadError
+  uploadError,
+  onHeight
 }: Props) {
   const error =
     uploadError ??
     (status.kind === 'error' ? status.message : undefined)
   const bar = useRef<HTMLElement>(null)
+  const heightChanged = useRef(onHeight)
+  heightChanged.current = onHeight
 
   useEffect(() => {
     const element = bar.current
     if (!element) return
     const root = document.documentElement
     const observer = new ResizeObserver(() => {
+      const height = element.offsetHeight
       root.style.setProperty(
         BAR_HEIGHT_PROPERTY,
-        `${element.offsetHeight}px`
+        `${height}px`
       )
+      heightChanged.current?.(height)
     })
     observer.observe(element)
     return () => {
