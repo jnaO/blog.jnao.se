@@ -71,6 +71,14 @@ const readStart = (words: string[]) => {
   }
 }
 
+// A published data-start as seconds; anything not a positive finite number is 0.
+const pastedStart = (value: string | null) => {
+  const seconds = Number(value)
+  return Number.isFinite(seconds) && seconds > 0
+    ? roundToMilliseconds(seconds)
+    : 0
+}
+
 // Throws when two videos in the post share a file name.
 export const assertVideoIds = (tokens: Token[]) => {
   const seen = new Set<string>()
@@ -125,9 +133,8 @@ export const Video = Node.create({
             poster: video.getAttribute('poster'),
             alt: video.getAttribute('aria-label') ?? '',
             ...layoutFromElement(element),
-            start: roundToMilliseconds(
-              Number(element.getAttribute('data-start')) ||
-                0
+            start: pastedStart(
+              element.getAttribute('data-start')
             )
           }
         }

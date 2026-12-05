@@ -558,6 +558,30 @@ describe('video', () => {
     })
   })
 
+  it.each(['Infinity', '1e400', '-5', 'x'])(
+    'reads a pasted data-start of %s as 0',
+    (value) => {
+      const rule = (
+        Video.config.parseHTML as unknown as () => {
+          getAttrs: (
+            element: unknown
+          ) => Record<string, unknown>
+        }[]
+      ).call({})[0]
+      const element = {
+        getAttribute: (name: string) =>
+          name === 'data-start' ? value : null,
+        querySelector: () => ({
+          getAttribute: (name: string) =>
+            name === 'src' ? VIDEO_SRC : POSTER
+        })
+      }
+      expect(rule.getAttrs(element)).toMatchObject({
+        start: 0
+      })
+    }
+  )
+
   it('derives the id from the file name', () => {
     expect(videoId(VIDEO_SRC)).toBe('video-punka')
   })
