@@ -5,6 +5,7 @@ import styles from './PlayableVideo.module.scss'
 import {
   isRepeatHashClick,
   parseVideoHash,
+  pauseUnlessStarted,
   restoresScroll,
   seekVideo,
   videoTarget
@@ -109,6 +110,14 @@ export function PlayableVideo({
       )
     }
   }, [id, start])
+
+  useEffect(() => {
+    const onPlay = (event: Event) =>
+      pauseUnlessStarted(videoRef.current, event.target)
+    document.addEventListener('play', onPlay, true)
+    return () =>
+      document.removeEventListener('play', onPlay, true)
+  }, [])
 
   useEffect(() => {
     if (phase !== 'played') return
