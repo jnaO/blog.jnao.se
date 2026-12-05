@@ -81,6 +81,20 @@ describe('parseCommand', () => {
     ).toThrow('name')
   })
 
+  it('rejects --poster on the poster command', () => {
+    expect(() =>
+      parseCommand([
+        'poster',
+        'a.mp4',
+        'santa-teresa',
+        'punka',
+        '0:58',
+        '--poster',
+        '1:00'
+      ])
+    ).toThrow('--poster')
+  })
+
   it('rejects missing arguments and unknown options', () => {
     expect(() => parseCommand([])).toThrow('Usage')
     expect(() =>

@@ -56,6 +56,10 @@ export const parseCommand = (argv: string[]): Command => {
   if (positional[0] === 'poster') {
     const [, input, slug, stem, time] = positional
     if (positional.length !== 5) throw usage()
+    if (posterAt !== undefined)
+      throw usage(
+        '--poster applies to publishing; the poster command takes the time as its last argument'
+      )
     checkSlug(slug)
     checkName(stem)
     return {

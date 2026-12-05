@@ -6,6 +6,21 @@ import {
   replacePoster
 } from '../src/video/publishVideo.ts'
 
+const STEP_TEXT = {
+  poster: 'rendering the poster',
+  encode: 'encoding',
+  upload: 'uploading'
+} as const
+
+let shown = -1
+let progressOpen = false
+
+const endProgressLine = () => {
+  if (!progressOpen) return
+  process.stdout.write('\n')
+  progressOpen = false
+}
+
 const main = async () => {
   const command = parseCommand(process.argv.slice(2))
   const postFile = path.join(
@@ -24,17 +39,23 @@ const main = async () => {
     return
   }
 
-  let shown = -1
   const result = await publishVideo({
     ...command,
+    onStep: (step) => {
+      endProgressLine()
+      console.log(STEP_TEXT[step])
+    },
     onProgress: (fraction) => {
       const percent = Math.floor(fraction * 100)
       if (percent === shown) return
       shown = percent
-      process.stdout.write(`\rencoding ${percent}%`)
+      progressOpen = true
+      process.stdout.write(
+        `\r${STEP_TEXT.encode} ${percent}%`
+      )
     }
   })
-  process.stdout.write('\n')
+  endProgressLine()
   console.log(`src:      ${result.src}`)
   console.log(`poster:   ${result.poster}`)
   console.log(`size:     ${result.width}×${result.height}`)
@@ -42,6 +63,7 @@ const main = async () => {
 }
 
 main().catch((error: unknown) => {
+  endProgressLine()
   console.error(
     error instanceof Error ? error.message : error
   )
