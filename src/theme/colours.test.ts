@@ -17,19 +17,19 @@ describe('theme colours', () => {
     expect(lightColours).toMatchObject({
       paper: '#fcfbf7',
       ink: '#161616',
-      'ink-dim': '#575652',
-      rule: '#c4c0b7',
-      'code-bg': '#e0dbd1'
+      'ink-dim': '#5b5b5a',
+      rule: '#cecdca',
+      'code-bg': '#ecebe7'
     })
   })
 
   it('derives the dark palette', () => {
     expect(darkColours).toMatchObject({
-      paper: '#212120',
-      ink: '#cdcac3',
-      'ink-dim': '#999792',
-      rule: '#434341',
-      'code-bg': '#2d2d2b'
+      paper: '#222121',
+      ink: '#cccbc9',
+      'ink-dim': '#999897',
+      rule: '#444343',
+      'code-bg': '#2e2d2d'
     })
   })
 
@@ -46,8 +46,8 @@ describe('theme colours', () => {
         darkColours.yellow
       ]
     }).toStrictEqual({
-      light: ['#0b5f82', '#a01563', '#686113'],
-      dark: ['#48b4de', '#e1549f', '#eee14d']
+      light: ['#0875a2', '#a01563', '#686113'],
+      dark: ['#47b4e0', '#e054a1', '#ede14f']
     })
   })
 
@@ -70,7 +70,7 @@ describe('theme colours', () => {
   it('exports the light and dark paper', () => {
     expect(PAPER).toStrictEqual({
       light: '#fcfbf7',
-      dark: '#212120'
+      dark: '#222121'
     })
   })
 
@@ -82,6 +82,6 @@ describe('theme colours', () => {
         .sort()
     )
     expect(vars['--light-paper']).toBe('#fcfbf7')
-    expect(vars['--dark-ink']).toBe('#cdcac3')
+    expect(vars['--dark-ink']).toBe('#cccbc9')
   })
 })
