@@ -79,9 +79,11 @@ In mid September I was off for a two-three week road trip, so I left Mal Pais fo
 
 On our way to the Caribbean we made a few stops, one when the battery died, one in San Jose to break up the coast to coast trip, and then this one an hour or so before Limon:
 
-https://vimeo.com/159066125/6711695c85
-
-*Punka*
+:::video wide
+https://media.jnao.se/videos/santa-teresa/punka.mp4
+![Two people changing a tyre on a blue jeep with a surfboard on its roof, seen from gravel level](/images/santa-teresa/punka.jpg)
+Punka
+:::
 
 Sami did his best to keep us awake.
 
@@ -129,15 +131,19 @@ Mid November through December I have friends flying into Santa Teresa. That’s 
 
 It’s also the time when surf is good:
 
-https://vimeo.com/159057699
-
-*When the surf is good*
+:::video wide
+https://media.jnao.se/videos/santa-teresa/surf-good.mp4
+![A surfer in orange shorts and a bucket hat crouching on a board as a green wave breaks beside him, the sun behind](/images/santa-teresa/surf-good.jpg)
+When the surf is good
+:::
 
 And the thing in Santa Teresa is that there’s always surf, but sometimes it’s not all that good. Here’s a typical surf session in the infamous Santa Teresa Cork Screw Close Out, conditions that were more common than the superb condition in the previous clip:
 
-https://vimeo.com/159049438
-
-*When it's not*
+:::video wide
+https://media.jnao.se/videos/santa-teresa/surf-close-out.mp4
+![A surfer in a bucket hat standing on a board in low sun, spray and whitewater around his feet](/images/santa-teresa/surf-close-out.jpg)
+When it's not
+:::
 
 * * *
 
@@ -194,11 +200,13 @@ It’s a nice drive, but it takes a couple of hours with Sami, so we stopped to 
 
 When we were driving back though, Sami started to act up on me while driving, this was new. Basically he was dying on me as soon as I let off on the gas pedal. Worrisome, for sure, especially when we were just about to cross the first and largest of the three rivers that we needed to cross to get back.
 
-Rio Bongo (if it’s not automatically taking you there, el rio is one minute in):
+Rio Bongo:
 
-https://www.youtube.com/watch?time_continue=102&v=NRytg4LbMWU
-
-*Rio Bongo and the road to Playa Coyote*
+:::video wide start=0:58
+https://media.jnao.se/videos/santa-teresa/rio-bongo.mp4
+![A dirt road between dry grass and green trees, seen from the car on a sunny day](/images/santa-teresa/rio-bongo.jpg)
+Rio Bongo and the road to Playa Coyote
+:::
 
 Rio Bongo had at the time, when approaching from the north, a small bump in the river bed just after entering the river. However, since I knew about this, I was not all that worried, after all, I had now made this crossing three times before and knew the riverbed topography, what could possibly go wrong!?
 
