@@ -1,0 +1,58 @@
+@use "../../styles/dateline";
+@use "../../styles/link";
+@use "../../styles/measures";
+
+.admin {
+  width: min(
+    #{measures.$column},
+    100% - 2 * #{measures.$gutter}
+  );
+  margin-inline: auto;
+  padding-block: 2rem 6rem;
+  font-family: var(--font-sans);
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.posts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.75rem;
+
+  & + & {
+    border-block-start: 1px solid var(--rule);
+  }
+
+  a {
+    @include link.text-link;
+  }
+}
+
+.date {
+  @include dateline.dateline;
+}
+
+.draft {
+  padding: 0.1rem 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--code-bg);
+}
+
+.empty {
+  margin: 0;
+  color: var(--ink-dim);
+}
