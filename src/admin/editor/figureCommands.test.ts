@@ -249,6 +249,39 @@ describe('video captions', () => {
     expect(selectedNode(editor)).toBe('video@4')
   })
 
+  it.each([
+    'Backspace',
+    'Mod-Backspace',
+    'Shift-Backspace',
+    'Alt-Backspace',
+    'Ctrl-h'
+  ])(
+    '%s at the start of the caption selects the video',
+    (key) => {
+      const editor = withVideo()
+      editor.commands.setTextSelection(5)
+      expect(keys(editor)[key]()).toBe(true)
+      expect(selectedNode(editor)).toBe('video@4')
+    }
+  )
+
+  it.each([
+    'Delete',
+    'Mod-Delete',
+    'Alt-Delete',
+    'Ctrl-d',
+    'Alt-d',
+    'Ctrl-Alt-Backspace'
+  ])(
+    '%s at the end of the block before the video selects it',
+    (key) => {
+      const editor = withVideo()
+      editor.commands.setTextSelection(3)
+      expect(keys(editor)[key]()).toBe(true)
+      expect(selectedNode(editor)).toBe('video@4')
+    }
+  )
+
   it('Delete at the end of the caption changes nothing', () => {
     const editor = withVideo()
     editor.commands.setTextSelection(8)

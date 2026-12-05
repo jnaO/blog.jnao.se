@@ -40,7 +40,7 @@ const stopPrintEvents = ({ event }: { event: Event }) =>
   event.target instanceof Element &&
   event.target.closest(`[${PRINT_ATTRIBUTE}]`) !== null
 
-// Priority 1000: its shortcuts run before StarterKit's Enter, Backspace and Delete.
+// Priority 1000: its Enter runs before StarterKit's.
 const EditorFigure = Figure.extend({
   priority: 1000,
   addNodeView() {
@@ -61,7 +61,7 @@ const EditorFigure = Figure.extend({
   }
 })
 
-// Priority 1000: its shortcuts run before StarterKit's Enter, Backspace and Delete.
+// Priority 1000: its Enter runs before StarterKit's.
 const EditorVideo = Video.extend({
   priority: 1000,
   addNodeView() {
@@ -85,13 +85,40 @@ const EditorVideo = Video.extend({
 })
 
 // Priority 1000: Backspace and Delete around figure and video captions run before StarterKit's.
+// The keys @tiptap/core's keymap sends to joinBackward and joinForward, for every platform. Ctrl-Alt-Backspace is a forward delete there.
+const BACKSPACE_KEYS = [
+  'Backspace',
+  'Mod-Backspace',
+  'Shift-Backspace',
+  'Alt-Backspace',
+  'Ctrl-h'
+]
+const DELETE_KEYS = [
+  'Delete',
+  'Mod-Delete',
+  'Alt-Delete',
+  'Ctrl-d',
+  'Alt-d',
+  'Ctrl-Alt-Backspace'
+]
+
 const CaptionKeys = Extension.create({
   name: 'captionKeys',
   priority: 1000,
   addKeyboardShortcuts() {
     return {
-      Backspace: () => figureBackspace(this.editor),
-      Delete: () => figureDelete(this.editor)
+      ...Object.fromEntries(
+        BACKSPACE_KEYS.map((key) => [
+          key,
+          () => figureBackspace(this.editor)
+        ])
+      ),
+      ...Object.fromEntries(
+        DELETE_KEYS.map((key) => [
+          key,
+          () => figureDelete(this.editor)
+        ])
+      )
     }
   }
 })
