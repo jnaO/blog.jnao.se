@@ -20,7 +20,10 @@ src/
     robots.test.ts
     admin/page.dev.tsx  the dev-only /admin index: guardAdminPage() first, then every post (drafts included), newest first: title linking to /<slug>, date, a Draft marker; or an empty state; robots noindex (see Admin)
     admin/page.module.scss  its styles; theme tokens only
-    admin/page.test.ts  with the gate and getPosts mocked: gate runs first, order, links, drafts, empty state
+    admin/page.test.ts  with the gate and getPosts mocked: gate runs first, order, links, drafts, the form, empty state
+    admin/api/posts/route.dev.ts  POST /admin/api/posts { title } → createPost (see Admin)
+    admin/api/posts/[slug]/route.dev.ts  PUT /admin/api/posts/<slug> { meta, markdown } → savePost; params typed by hand
+    admin/api/posts/route.test.ts  both handlers with postWrites mocked: status mapping, 415, bad JSON, the gate first
     [slug]/index.md/route.ts  GET /<slug>/index.md (a post as Markdown): generateStaticParams from getPostSlugs, dynamicParams = false, postMarkdown(getPost(slug)), 404 for an unknown slug; params typed by hand
     llms.txt/route.ts   GET /llms.txt: siteSummary(getPostSummaries()), text/plain, force-static
     index.md/route.ts   GET /index.md (the front page as Markdown): the same siteSummary, text/markdown, force-static
@@ -95,7 +98,14 @@ src/
   admin/                imported only by *.dev.ts(x) route files, so no production build bundles it (see Admin)
     gate.ts             adminGate({ nodeEnv, method, host, origin }) → 'ok' | 'not-found' | 'forbidden'; guardAdminRequest(request) → a 404/403 JSON Response or undefined; guardAdminPage() → notFound() unless ok
     gate.test.ts        every rejection path
-    responses.ts        jsonError(status, error) → Response.json({ error }, { status })
+    responses.ts        jsonError(status, error) → Response.json({ error }, { status }); readJsonBody(request): 415 unless the content-type is application/json, 400 for unparseable JSON
+    postWrites.ts       slugFromTitle(title) (NFKD, marks dropped, lowercased, non-[a-z0-9] runs → '-', trimmed; undefined unless isValidSlug), localDate, createPost(title, { postsDir, today }), savePost(slug, input, { postsDir, publicDir }), postExists, postPath
+    postWrites.test.ts  temp-directory fixtures as loader.test.ts
+    newPost.ts          submitNewPost(title, fetcher) → { slug } | { error }; NEW_POST_OFFLINE for a network failure or a body that is not JSON
+    newPost.test.ts
+    NewPostForm.tsx     'use client'; the admin index's title field and New post button: on 201 clears the field, announces "Created /<slug>." (role=status) and calls router.refresh(); errors in a role=alert under the field
+    NewPostForm.module.scss  its styles; theme tokens only
+    NewPostForm.test.ts the server render: label, required field, submit button
   lib/
     choiceStore.ts      createChoiceStore<T>({ read, write, apply }): subscribe, getSnapshot, choose, sync; the external store behind ThemeSwitch and the print store, with the choice held in memory
     choiceStore.test.ts with the theme's read and write, including storage that throws on every call
@@ -348,6 +358,15 @@ A sentence with a note.[^1] And another.[^source]
   - any method but GET and HEAD needs `Origin` exactly `http://<Host>`, else 403. A same-origin browser `fetch` sends it; curl needs `-H 'Origin: http://localhost:3000'`.
 - **Layer 3:** Vercel's filesystem is read-only.
 - The gate is in the handlers and never in `src/proxy.ts`: the proxy clones and truncates the body of every request its matcher matches at 10 MB (`experimental.proxyClientMaxBodySize`). `/admin` matches the matcher (and `NON_POST_ROUTES` keeps it from Markdown negotiation); `/admin/api/…` does not, and must not.
+- **Endpoints** (JSON; every error is `{ error }` in user-facing copy; 404/403 from the gate come first):
+
+  | Route | Method | Body | Result |
+  |---|---|---|---|
+  | `/admin/api/posts` | POST | `{ title }` | 201 `{ slug }`; 400 for no usable slug; 409 when the file exists; 415 for a non-JSON content-type |
+  | `/admin/api/posts/<slug>` | PUT | `{ meta, markdown }` | 204; 400 with the build's validation message; 404 for an invalid or unknown slug; 415 for a non-JSON content-type |
+
+- **createPost** writes `serializePostFile({ slug, title (trimmed), date: today (local), lang: en, draft: true }, '')` with the `wx` flag: an existing post is never overwritten (409), and a colliding title is never suffixed.
+- **savePost** runs the build's checks on the untrusted input: `serializePostFile({ ...meta, slug }, markdown)` (keys other than the frontmatter's are dropped), `parsePostFile`, `parseMarkdown`, `measurePostImages`; plus `draft` must be a boolean when present (`serializePostFile` writes any truthy `draft` as `true`). The file must already exist. It writes the canonical `serializePostFile(parsed)` to `.<slug>.<uuid>.tmp` in `content/posts` and renames it over the post. Paths are built only from a slug that passes `isValidSlug`.
 - `params` in admin routes is typed by hand: `RouteContext<'/admin/…'>` never exists in a production typegen.
 - Only one `next dev` runs per checkout (`.next/dev` lock), so probing a second dev server needs another worktree.
 
