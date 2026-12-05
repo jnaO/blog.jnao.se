@@ -81,7 +81,7 @@ src/
     excerpt.test.ts
     date.ts             formatPostDate(date, lang): Intl long date, in UTC
     content.test.ts     every post in content/posts (drafts included) loads, and no summary contains a footnote marker
-    sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block (footnotes included), size and float, and floats every size
+    sample.test.ts      content/posts/sample.md loads, re-serialises byte for byte, uses every block (footnotes and a video with a start time and a caption included), size and float, and floats every size
     testing.ts          test fixture helpers (text, paragraph, doc, link, renderHtml, attributes(html, tag): the first tag's attributes)
     supported.ts        assertSupported(tokens), UnsupportedMarkdownError: rejects marked tokens the renderer has no handler for; also exports snippet and children for footnotes.ts
     footnotes.ts        assertFootnotes(tokens): the footnote rejections (see Posts); numberFootnotes(doc): sets `number` on every reference and note by order of first reference (labels case-folded), and sorts the notes into that order; fold(label)
@@ -192,7 +192,7 @@ src/
   nextConfig.test.ts    pageExtensions per phase; the other settings in every phase
 content/
   posts/<slug>.md       one Markdown file per post
-  posts/sample.md       draft sample post using every block type; renders under next dev only
+  posts/sample.md       draft sample post using every block type, with a Punka video (the published clip, no file in the repo); renders under next dev only
 public/
   images/<slug>/        that post's images, referenced as /images/<slug>/<file>
   images/sample/        bg.jpg, forest.jpg, fireweed.jpg (the owner's photos, all rights reserved, not under LICENSE; see NOTICE.txt there)

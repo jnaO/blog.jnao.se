@@ -62,6 +62,7 @@ describe('content/posts/sample.md', () => {
         'orderedList',
         'hardBreak',
         'figure',
+        'video',
         'pullQuote',
         'sectionBreak',
         'footnoteReference',
@@ -82,6 +83,16 @@ describe('content/posts/sample.md', () => {
       'italic',
       'link'
     ])
+    const videos = nodes.filter(
+      (node) => node.type === 'video'
+    )
+    expect(
+      videos.some(
+        (node) =>
+          Number(node.attrs?.start) > 0 &&
+          (node.content?.length ?? 0) > 0
+      )
+    ).toBe(true)
     expect(
       new Set(figures.map((node) => node.attrs?.size))
     ).toEqual(new Set(FIGURE_SIZES))
