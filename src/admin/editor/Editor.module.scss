@@ -1,0 +1,25 @@
+// Editor-only rules. post.scss styles the post itself.
+
+.editor {
+  // @tiptap/core injects .ProseMirror rules that turn ligatures off.
+  :global(.ProseMirror) {
+    -webkit-font-variant-ligatures: normal;
+    font-variant-ligatures: normal;
+    font-feature-settings: normal;
+    outline: none;
+  }
+
+  :global(.ProseMirror-gapcursor)::after {
+    border-top-color: var(--ink);
+  }
+
+  // Placeholder (@tiptap/extensions) sets data-placeholder on empty
+  // textblocks.
+  :global(.is-editor-empty):first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--ink-dim);
+    pointer-events: none;
+  }
+}
