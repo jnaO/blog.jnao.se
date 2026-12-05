@@ -21,7 +21,7 @@ export type WriteOptions = {
   publicDir?: string
 }
 
-const resolveDirs = (options: WriteOptions) => ({
+export const resolveDirs = (options: WriteOptions) => ({
   postsDir:
     options.postsDir ??
     path.join(process.cwd(), 'content', 'posts'),
