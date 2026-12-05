@@ -1,33 +1,11 @@
 import type { Editor } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
 import {
-  type EditorState,
   NodeSelection,
   type Transaction
 } from '@tiptap/pm/state'
 
 const FIGURE = 'figure'
-
-// The figure that is node-selected or holds the caret.
-export const figureAt = (
-  state: EditorState
-): { node: Node; pos: number } | undefined => {
-  const { selection } = state
-  if (
-    selection instanceof NodeSelection &&
-    selection.node.type.name === FIGURE
-  ) {
-    return { node: selection.node, pos: selection.from }
-  }
-  const { $from } = selection
-  for (let depth = $from.depth; depth > 0; depth--) {
-    const node = $from.node(depth)
-    if (node.type.name === FIGURE) {
-      return { node, pos: $from.before(depth) }
-    }
-  }
-  return undefined
-}
 
 const isEmptyParagraph = (node: Node) =>
   node.type.name === 'paragraph' && node.content.size === 0
@@ -89,33 +67,36 @@ export const figureDelete = (editor: Editor) => {
     : selectFigure(editor, after)
 }
 
-// Sets attributes on figureAt's figure; a full figure is never floated.
+const figureNodeAt = (editor: Editor, pos: number) => {
+  const node = editor.state.doc.nodeAt(pos)
+  return node?.type.name === FIGURE ? node : undefined
+}
+
+// Sets attributes on the figure at `pos` and node-selects it; a full figure is never floated.
 export const setFigureAttrs = (
   editor: Editor,
+  pos: number,
   attrs: Record<string, unknown>
 ) => {
-  const figure = figureAt(editor.state)
-  if (!figure) return false
-  const next = { ...figure.node.attrs, ...attrs }
+  const node = figureNodeAt(editor, pos)
+  if (!node) return false
+  const next = { ...node.attrs, ...attrs }
   if (next.size === 'full') next.float = 'none'
-  const selected =
-    editor.state.selection instanceof NodeSelection
   return editor.commands.command(({ tr }) => {
-    tr.setNodeMarkup(figure.pos, undefined, next)
-    if (selected) {
-      tr.setSelection(
-        NodeSelection.create(tr.doc, figure.pos)
-      )
-    }
+    tr.setNodeMarkup(pos, undefined, next)
+    tr.setSelection(NodeSelection.create(tr.doc, pos))
     return true
   })
 }
 
-export const removeFigure = (editor: Editor) => {
-  const figure = figureAt(editor.state)
-  if (!figure) return false
+export const removeFigure = (
+  editor: Editor,
+  pos: number
+) => {
+  const node = figureNodeAt(editor, pos)
+  if (!node) return false
   return editor.commands.deleteRange({
-    from: figure.pos,
-    to: figure.pos + figure.node.nodeSize
+    from: pos,
+    to: pos + node.nodeSize
   })
 }

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { doc, paragraph, text } from '@/posts/testing'
 import { editorExtensions } from './editorExtensions'
 import {
-  figureAt,
   figureBackspace,
   figureDelete,
   removeFigure,
@@ -48,28 +47,6 @@ const types = (editor: Editor) =>
   editor.state.doc.content.content.map(
     (node) => node.type.name
   )
-
-describe('figureAt', () => {
-  it('finds the figure holding the caret', () => {
-    const editor = sample()
-    editor.commands.setTextSelection(6)
-    expect(figureAt(editor.state)?.pos).toBe(4)
-  })
-
-  it('finds a selected figure', () => {
-    const editor = sample()
-    editor.commands.setNodeSelection(4)
-    expect(figureAt(editor.state)?.node.attrs.src).toBe(
-      '/a.jpg'
-    )
-  })
-
-  it('is undefined elsewhere', () => {
-    const editor = sample()
-    editor.commands.setTextSelection(2)
-    expect(figureAt(editor.state)).toBeUndefined()
-  })
-})
 
 describe('figureBackspace', () => {
   it('selects the figure from the start of its caption', () => {
@@ -144,10 +121,15 @@ describe('figureDelete', () => {
 })
 
 describe('setFigureAttrs', () => {
-  it('updates the figure holding the caret', () => {
+  it('updates the figure at pos and node-selects it', () => {
     const editor = sample()
-    editor.commands.setTextSelection(6)
-    setFigureAttrs(editor, { size: 'wide', float: 'left' })
+    editor.commands.setTextSelection(1)
+    expect(
+      setFigureAttrs(editor, 4, {
+        size: 'wide',
+        float: 'left'
+      })
+    ).toBe(true)
     expect(
       editor.getJSON().content?.[1].attrs
     ).toMatchObject({
@@ -155,34 +137,47 @@ describe('setFigureAttrs', () => {
       float: 'left',
       src: '/a.jpg'
     })
+    expect(selectedNode(editor)).toBe('figure@4')
   })
 
   it('sets float to none for a full figure', () => {
     const editor = editorWith(
       doc(figure('Cap', { size: 'column', float: 'right' }))
     )
-    editor.commands.setNodeSelection(0)
-    setFigureAttrs(editor, { size: 'full' })
+    setFigureAttrs(editor, 0, { size: 'full' })
     expect(
       editor.getJSON().content?.[0].attrs
     ).toMatchObject({ size: 'full', float: 'none' })
   })
 
-  it('keeps the node selection', () => {
+  it('does nothing where there is no figure', () => {
     const editor = sample()
-    editor.commands.setNodeSelection(4)
-    setFigureAttrs(editor, { alt: 'New' })
-    expect(selectedNode(editor)).toBe('figure@4')
+    expect(setFigureAttrs(editor, 0, { alt: 'x' })).toBe(
+      false
+    )
+    expect(editor.getJSON().content?.[1].attrs?.alt).toBe(
+      'Alt'
+    )
   })
 })
 
 describe('removeFigure', () => {
-  it('removes the figure holding the caret', () => {
+  it('removes the figure at pos', () => {
     const editor = sample()
-    editor.commands.setTextSelection(6)
-    expect(removeFigure(editor)).toBe(true)
+    editor.commands.setTextSelection(1)
+    expect(removeFigure(editor, 4)).toBe(true)
     expect(types(editor)).toEqual([
       'paragraph',
+      'paragraph'
+    ])
+  })
+
+  it('does nothing where there is no figure', () => {
+    const editor = sample()
+    expect(removeFigure(editor, 0)).toBe(false)
+    expect(types(editor)).toEqual([
+      'paragraph',
+      'figure',
       'paragraph'
     ])
   })

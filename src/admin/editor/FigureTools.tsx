@@ -1,7 +1,5 @@
 'use client'
 
-import type { Editor } from '@tiptap/core'
-import { useEditorState } from '@tiptap/react'
 import {
   FIGURE_FLOATS,
   FIGURE_SIZES,
@@ -10,11 +8,6 @@ import {
 } from '@/posts/nodes/figure'
 import styles from './Editor.module.scss'
 import { keepEditorFocus } from './FormatTools'
-import {
-  figureAt,
-  removeFigure,
-  setFigureAttrs
-} from './figureCommands'
 
 const SIZE_LABELS: Record<FigureSize, string> = {
   column: 'Column',
@@ -28,59 +21,55 @@ const FLOAT_LABELS: Record<FigureFloat, string> = {
   right: 'Float right'
 }
 
-// The bar's figure group, shown while a figure is selected or holds the caret. Floats are offered for column and wide figures only (ARCHITECTURE.md, Post page).
-export function FigureTools({
-  editor
-}: {
-  editor: Editor | null
-}) {
-  const figure = useEditorState({
-    editor,
-    selector: ({ editor }) => {
-      const found = editor && figureAt(editor.state)
-      if (!found) return null
-      const { size, float, alt } = found.node.attrs
-      return {
-        size: size as FigureSize,
-        float: float as FigureFloat,
-        alt: alt as string
-      }
-    }
-  })
-  if (!editor || !figure) return null
+type Props = {
+  size: FigureSize
+  float: FigureFloat
+  alt: string
+  onChange: (attrs: {
+    size?: FigureSize
+    float?: FigureFloat
+    alt?: string
+  }) => void
+  onRemove: () => void
+}
 
+// A body figure's toolbar, over the top of its print (FigureView). Floats are offered for column and wide figures only (ARCHITECTURE.md, Post page).
+export function FigureTools({
+  size,
+  float,
+  alt,
+  onChange,
+  onRemove
+}: Props) {
   return (
-    <fieldset
-      className={`${styles.group} ${styles.fieldset}`}
+    <div
+      role="toolbar"
+      aria-label="Figure"
+      className={styles.figureTools}
     >
-      <legend className={styles.visuallyHidden}>
-        Figure
-      </legend>
-      {FIGURE_SIZES.map((size) => (
+      {FIGURE_SIZES.map((value) => (
         <button
-          key={size}
+          key={value}
           type="button"
           className={styles.button}
-          aria-pressed={figure.size === size}
+          aria-pressed={size === value}
           onMouseDown={keepEditorFocus}
-          onClick={() => setFigureAttrs(editor, { size })}
+          onClick={() => onChange({ size: value })}
         >
-          {SIZE_LABELS[size]}
+          {SIZE_LABELS[value]}
         </button>
       ))}
-      {figure.size !== 'full' &&
-        FIGURE_FLOATS.map((float) => (
+      {size !== 'full' &&
+        FIGURE_FLOATS.map((value) => (
           <button
-            key={float}
+            key={value}
             type="button"
             className={styles.button}
-            aria-pressed={figure.float === float}
+            aria-pressed={float === value}
             onMouseDown={keepEditorFocus}
-            onClick={() =>
-              setFigureAttrs(editor, { float })
-            }
+            onClick={() => onChange({ float: value })}
           >
-            {FLOAT_LABELS[float]}
+            {FLOAT_LABELS[value]}
           </button>
         ))}
       <input
@@ -88,24 +77,19 @@ export function FigureTools({
         type="text"
         aria-label="Alt text"
         placeholder="Alt text"
-        value={figure.alt}
+        value={alt}
         onChange={(event) =>
-          setFigureAttrs(editor, {
-            alt: event.target.value
-          })
+          onChange({ alt: event.target.value })
         }
       />
       <button
         type="button"
         className={styles.button}
         onMouseDown={keepEditorFocus}
-        onClick={() => {
-          removeFigure(editor)
-          editor.commands.focus()
-        }}
+        onClick={onRemove}
       >
         Remove
       </button>
-    </fieldset>
+    </div>
   )
 }
