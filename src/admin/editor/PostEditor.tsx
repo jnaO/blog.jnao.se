@@ -15,6 +15,7 @@ import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
 import { FootnoteButton } from './FootnoteButton'
 import { FormatTools } from './FormatTools'
+import { pastedFiles } from './figureInsert'
 import { InsertTools } from './InsertTools'
 import { LeadImageControls } from './LeadImageControls'
 import { PlainEditable } from './PlainEditable'
@@ -97,9 +98,7 @@ export function PostEditor({
         return true
       },
       handlePaste: (view, event) => {
-        const files = [
-          ...(event.clipboardData?.files ?? [])
-        ]
+        const files = pastedFiles(event.clipboardData)
         if (files.length === 0) return false
         event.preventDefault()
         insertFiles.current(

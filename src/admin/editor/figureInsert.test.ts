@@ -3,7 +3,11 @@ import { NodeSelection } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vitest'
 import { doc, paragraph, text } from '@/posts/testing'
 import { editorExtensions } from './editorExtensions'
-import { figureSlot, insertFigure } from './figureInsert'
+import {
+  figureSlot,
+  insertFigure,
+  pastedFiles
+} from './figureInsert'
 
 const editorWith = (content: JSONContent) =>
   new Editor({
@@ -137,5 +141,28 @@ describe('insertFigure', () => {
       '/second.jpg',
       'paragraph'
     ])
+  })
+})
+
+describe('pastedFiles', () => {
+  const file = { name: 'a.png' } as File
+  const data = (types: string[]) => ({
+    types,
+    files: [file]
+  })
+
+  it('returns the files of a paste that carries only files', () => {
+    expect(pastedFiles(data(['Files']))).toEqual([file])
+  })
+
+  it.each(['text/plain', 'text/html'])(
+    'returns none when the paste also carries %s',
+    (type) => {
+      expect(pastedFiles(data(['Files', type]))).toEqual([])
+    }
+  )
+
+  it('returns none without clipboard data', () => {
+    expect(pastedFiles(null)).toEqual([])
   })
 })

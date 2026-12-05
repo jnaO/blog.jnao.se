@@ -52,3 +52,18 @@ export const insertFigure = (
   })
   return from + figure.nodeSize
 }
+
+const TEXT_TYPES = ['text/plain', 'text/html']
+
+// The files of a paste, or none when it also carries text or HTML (a copy from a web page or a document puts both on the clipboard).
+export const pastedFiles = (
+  data:
+    | (Pick<DataTransfer, 'types'> & {
+        files: ArrayLike<File>
+      })
+    | null
+) =>
+  !data ||
+  data.types.some((type) => TEXT_TYPES.includes(type))
+    ? []
+    : Array.from(data.files)
