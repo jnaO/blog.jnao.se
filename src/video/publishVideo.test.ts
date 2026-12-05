@@ -297,6 +297,43 @@ describe('publishVideo', () => {
     expect(existsSync(file)).toBe(false)
   })
 
+  it('reports the write error even when the cleanup fails', async () => {
+    const file = path.join(
+      publicDir,
+      'images/santa-teresa/punka.jpg'
+    )
+    deps.writeFile = async (target) => {
+      await mkdir(path.join(String(target), 'inner'), {
+        recursive: true
+      })
+      throw Object.assign(new Error('no space left'), {
+        code: 'ENOSPC'
+      })
+    }
+    await expect(publish()).rejects.toThrow(
+      'its poster could not be saved (no space left)'
+    )
+    expect(existsSync(file)).toBe(true)
+  })
+
+  it('leaves a file alone when the failure was not the write', async () => {
+    const file = path.join(
+      publicDir,
+      'images/santa-teresa/punka.jpg'
+    )
+    deps.uploadVideo = async (_r2, encoded) => {
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, 'other')
+      await rm(
+        path.join(path.dirname(encoded), 'punka.jpg')
+      )
+    }
+    await expect(publish()).rejects.toThrow(
+      'its poster could not be saved'
+    )
+    expect(await readFile(file, 'utf8')).toBe('other')
+  })
+
   it('reports each step', async () => {
     const steps: string[] = []
     await publish({

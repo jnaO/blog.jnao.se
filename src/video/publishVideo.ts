@@ -186,15 +186,16 @@ export const publishVideo = async (
       objectKey(slug, stem)
     )
     const uploaded = `The video is uploaded to ${objectUrl(slug, stem)}, but`
+    let writing = false
     try {
       await mkdir(path.dirname(destination), {
         recursive: true
       })
-      await deps.writeFile(
-        destination,
-        await readFile(frame),
-        { flag: 'wx' }
-      )
+      const bytes = await readFile(frame)
+      writing = true
+      await deps.writeFile(destination, bytes, {
+        flag: 'wx'
+      })
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code
       if (code === 'EEXIST')
@@ -202,7 +203,10 @@ export const publishVideo = async (
           `${uploaded} ${posterUrl(slug, stem)} was created meanwhile, so its poster was not saved. Run pnpm video again to publish under the next free name.`,
           { cause: error }
         )
-      await rm(destination, { force: true })
+      if (writing)
+        await rm(destination, { force: true }).catch(
+          () => undefined
+        )
       const reason =
         error instanceof Error
           ? error.message
