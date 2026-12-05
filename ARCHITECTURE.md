@@ -438,7 +438,7 @@ A sentence with a note.[^1] And another.[^source]
   | `date` | `label.dateline` | the live `datelineText(date, lang)` and a hidden `<input type="date">`; a click, Enter or Space calls `showPicker()`; `:focus-within` draws the focus outline |
   | `lang` | Post settings | text field; updates `<article lang>` and the dateline live; an invalid tag is reported by the save's 400 |
   | `draft` | Post settings | checkbox |
-  | `image.src` | Post settings, Lead image | Choose… (no image) or Replace…: one file through `uploadOne`; the returned `width`/`height` stay in state for layout and `saveMeta` drops them; replacing keeps `alt` and `caption`; Remove deletes the key |
+  | `image.src` | Post settings, Lead image | Choose… (no image) or Replace…: one file through `uploadOne`; the returned `width`/`height` stay in state for layout and `saveMeta` drops them; choosing or replacing gives an empty `alt` and no `caption` (`replacedLeadImage`) and focuses the Alt text field; the lead caption's `PlainEditable` is keyed by `src`, so it empties; Remove deletes the key |
   | `image.alt` | Post settings, Lead image | text field |
   | `image.caption` | the lead's `figcaption` | a `PlainEditable` span passed as `PostFigure`'s caption, placeholder "Add a caption"; a blank caption saves as no key |
 

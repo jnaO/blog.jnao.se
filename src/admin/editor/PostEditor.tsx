@@ -151,6 +151,7 @@ export function PostEditor({
             fetchPriority="high"
             caption={
               <PlainEditable
+                key={image.src}
                 as="span"
                 className={styles.leadCaption}
                 initial={image.caption ?? ''}
