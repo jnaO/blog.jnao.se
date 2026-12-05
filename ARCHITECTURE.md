@@ -58,9 +58,11 @@ src/
   posts/
     extensions.ts       postExtensions: the one Tiptap extension list used to parse, write and render posts; StarterKit subset (its paragraph off) + Paragraph, Figure, Video, PullQuote, SectionBreak, FootnoteReference, Footnotes, Footnote
     markdown.ts         parseMarkdown(md) → Tiptap JSON with footnotes numbered (assertSupported, assertFootnotes, assertVideoIds, manager.parse, numberFootnotes; throws UnsupportedMarkdownError first), serializeMarkdown(doc) → Markdown; one module-scope MarkdownManager with its own Marked instance
-    render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react; nodeMapping renders each figure node as PostFigure with loading="lazy"
+    render.ts           renderPostBody(doc) → React element, via @tiptap/static-renderer/pm/react; nodeMapping renders each figure node as PostFigure with loading="lazy" and each video node as PostVideo
     PostFigure.tsx      PostFigure({ lead?, size?, float?, caption?, ...image }): the published figure (see Post page); server component around PrintedImage. Used by render.ts for body figures and by [slug]/page.tsx for the lead
     PostFigure.test.ts
+    PostVideo.tsx       PostVideo({ src, poster, alt?, width?, height?, size?, float?, start?, caption? }): the published video (see Post page); server component. Used by render.ts
+    PostVideo.test.ts
     nodes/
       paragraph.ts      Paragraph (@tiptap/extension-paragraph whose Markdown output goes through escapeBlockStarts); escapeBlockStarts(markdown): backslash-escapes a line start CommonMark reads as a heading, list item or thematic break
       figure.ts         Figure node; exports FIGURE_SIZES, FIGURE_FLOATS and their types FigureSize, FigureFloat, and the helpers pick, escapeAlt, unescapeAlt, writeAlt, writeSrc that video.ts reuses
@@ -73,7 +75,7 @@ src/
     postFile.ts         PostMeta, PostImage; parsePostFile(source, slug) → { meta, markdown }, serializePostFile(meta, markdown), isValidSlug(slug), SLUG_SOURCE (the slug regex source, also used by feeds/negotiation.ts). No fs or Tiptap imports
     postFile.test.ts    defaults, write order, round trips, validation errors, slugs
     loader.ts           getPosts, getPostSummaries, getPost, getPostSlugs, newestFirst (see Loader below)
-    imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes and meta.image; orientedSize for EXIF 5–8
+    imageDimensions.ts  measurePostImages(meta, doc, publicDir): fills width/height on figure nodes (from `src`), video nodes (from `poster`) and meta.image; orientedSize for EXIF 5–8
     loader.test.ts      temp-directory fixtures with generated PNG headers
     excerpt.ts          excerpt(doc, max = 200): the first top-level paragraph with text, as plain text; over max code points it is cut at the last word boundary if that keeps more than half of max, else hard at max, then trailing punctuation is dropped and an ellipsis added; undefined without one
     excerpt.test.ts
@@ -282,7 +284,8 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 - `getPosts()` → `PostMeta[]`, newest first, ties by slug ascending (`newestFirst`). Skips non-`.md` files, throws on a file name that is not a valid slug. Image dimensions are not measured here.
 - `getPostSummaries()` → `{ meta, summary? }[]` in `getPosts` order; `summary` is the trimmed standfirst, else (no standfirst or a blank one) `excerpt` of the parsed body. It parses a body only when that fallback is needed, and measures no images. A parse error names the slug, as in `getPost`.
 - `getPostSlugs()` → slugs for `generateStaticParams`.
-- `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure and lead image `width`/`height` measured from the files (`image-size`).
+- `getPost(slug)` → `{ meta, markdown, doc }`, or `undefined` for an invalid, unknown or excluded slug. `markdown` is the source body; `doc` is the parsed Tiptap JSON with figure, video poster and lead image `width`/`height` measured from the files (`image-size`).
+- A video's `poster` is measured like a figure's `src`, and its size is the video's box (the poster is the video's exact output size). A missing poster, or one outside `public/`, fails with the slug and the poster src.
 - An image `src` is measured by its URL path: `?query` and `#fragment` removed, percent-encoding decoded (malformed encoding throws). That path must start with a single `/` and resolve inside `publicDir`; a src that does not, or a file that cannot be measured, throws with the slug and src, which fails the build.
 
 ### Post page
@@ -322,6 +325,16 @@ A post file is YAML frontmatter (YAML 1.2, via `yaml`) between `---` fences, a b
 
   Floats have a 1.75rem gap on their inner side and `clear` their own side; every non-floated figure, pull quote and section break `clear: both`.
   Below 45rem (`$bleed-below`: the column plus two gutters) every figure, the lead included, is `100cqi` edge to edge, whatever its size or float, and its caption is column width. The wide size's gutters come from `--figure-inset`, which that query sets to `0px` on the figure.
+- **Video:** a `:::video` block is a `PostVideo` (`src/posts/PostVideo.tsx`) inside the same `figure.figure`, so every size, float and bleed rule above applies to it; `post.scss` adds `video` to the `img` rule (`display: block; width: 100%; height: auto`) and no video-specific layout rule. Markup:
+
+  ```html
+  <figure class="figure" id="video-<stem>" data-size data-float data-start="<seconds>">  <!-- data-start only when start > 0 -->
+    <video src="<src>#t=<seconds>" poster width height controls preload="none" playsinline aria-label="<alt>"></video>  <!-- #t= only when start > 0; aria-label only with an alt -->
+    <figcaption>…</figcaption>  <!-- only with a caption -->
+  </figure>
+  ```
+
+  `#t=` starts no-JS playback at the start time; `controls` is the no-JS baseline. `Video.renderHTML` (nodes/video.ts) has no `controls` and no `#t=`: React drops an empty-string `controls`, so the published page maps the node to `PostVideo` through `nodeMapping`.
 - The lead `<img>` has no `loading="lazy"`; React emits a `<link rel="preload" as="image">` for it. Figure images in the body are lazy and get no preload.
 - **Print:** every figure on the published page, the lead included, is a `PostFigure` (`src/posts/PostFigure.tsx`), which wraps the `<img>` in `PrintedImage` (`src/print/`): newspaper-image's `NewspaperImage`, a `<span>` holding the `<img>` and an `aria-hidden` `<canvas>` with the CMYK print over it. `Figure.renderHTML` stays the plain `figure > img` form, for `parseHTML` and the editor (#11); `renderPostBody` replaces it through `nodeMapping`. The `<img>` carries the alt text, the dimensions and the server render; without WebGL2 the canvas is removed and the plain photo shows. NewspaperImage sets inline styles on the root (`position: relative`; `display: block` from PrintedImage), the `<img>` (`display: block; width: 100%; height: 100%`, object-fit cover) and the canvas (absolute, `pointer-events: none`); `.post img` still applies to the `<img>`. The print is on light paper (`#fcfbf7`) with ink `#161616` in both themes. Only the lead has `printIn`: its server render covers the canvas with paper, cleared by the first print or after 4s, plus a `<style>` with the cover keyframes; the other prints appear already printed.
 - **Reveal:** `PrintedImage` renders `<button type="button" aria-pressed aria-label="Show without print: <alt>">` (`Show without print` with an empty alt) around the print. State `{ over, kept }` (`src/print/reveal.ts`): a mouse `pointerenter`/`pointerleave` (`pointerType === 'mouse'`) sets `over`; every `click` (mouse click, touch tap, Enter or Space) toggles `kept`, which is `aria-pressed`. The target fade is `kept || over ? 1 : 0`; a `requestAnimationFrame` loop moves a linear progress towards it at a constant rate (`FADE_MS` for a full run), from the current value when the target changes mid-way, and NewspaperImage's `fade` is `easeInOut(progress)`; the loop stops on arrival and is cancelled on unmount. `fadeStyle` 0 dissolves through the screen. The kept state lives in the component only, so it resets when the reader leaves the page. Touch never sets `over`, so a tap toggles. The fade is canvas drawing; there is no CSS transition and no `prefers-reduced-motion` branch, and `respectReducedMotion` is not passed (Epic decisions 9 and 14). Without WebGL2 the button still toggles `aria-pressed` and nothing visible changes.

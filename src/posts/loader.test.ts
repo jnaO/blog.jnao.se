@@ -74,6 +74,8 @@ afterEach(async () => {
   await rm(root, { recursive: true })
 })
 
+const VIDEO_SRC = 'https://media.jnao.se/videos/p/clip.mp4'
+
 describe('getPosts', () => {
   beforeEach(async () => {
     await writePost(
@@ -293,6 +295,42 @@ describe('getPost', () => {
       height: 34
     })
   })
+
+  it('measures a video poster into the video node', async () => {
+    await writeImage('/images/p/clip.png', 16, 9)
+    await writePost(
+      'p',
+      'title: P\ndate: 2026-01-01',
+      `:::video\n${VIDEO_SRC}\n![Clip](/images/p/clip.png)\n:::`
+    )
+    const post = await getPost('p', options())
+    expect(post?.doc.content?.[0].attrs).toMatchObject({
+      poster: '/images/p/clip.png',
+      width: 16,
+      height: 9
+    })
+  })
+
+  it.each([
+    ['a missing poster', '/images/p/none.png'],
+    ['a poster outside public/', '/../outside.png']
+  ])(
+    'throws on %s, naming slug and poster',
+    async (_case, poster) => {
+      await writeFile(
+        path.join(root, 'outside.png'),
+        png(1, 1)
+      )
+      await writePost(
+        'p',
+        'title: P\ndate: 2026-01-01',
+        `:::video\n${VIDEO_SRC}\n![Clip](${poster})\n:::`
+      )
+      const load = getPost('p', options())
+      await expect(load).rejects.toThrow(/"p"/)
+      await expect(load).rejects.toThrow(poster)
+    }
+  )
 
   it.each([
     ['a missing image', '/images/p/none.png'],
