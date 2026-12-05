@@ -61,7 +61,6 @@
   display: none;
 }
 
-.link,
 .icon {
   display: inline-flex;
   align-items: center;
@@ -77,4 +76,26 @@
   }
 
   @include link.focus-outline;
+}
+
+.mark {
+  --mark-lift: 1;
+  filter: grayscale(1) brightness(var(--mark-lift))
+    opacity(0.75);
+  transition: filter var(--fade-duration) var(--ease-in-out);
+
+  &:hover,
+  &:focus-visible {
+    filter: grayscale(0) brightness(1) opacity(1);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mark {
+    --mark-lift: 1.8;
+  }
+}
+
+:root[data-theme="dark"] .mark {
+  --mark-lift: 1.8;
 }
