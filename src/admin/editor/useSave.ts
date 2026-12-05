@@ -54,7 +54,9 @@ export function useSave(
   const dirty = saved !== null && key !== saved
 
   const save = useCallback(async () => {
-    if (!current || status.kind === 'saving') return
+    if (!current || !dirty || status.kind === 'saving') {
+      return
+    }
     if (!current.ok) {
       setStatus({ kind: 'error', message: current.error })
       return
@@ -67,7 +69,7 @@ export function useSave(
     } else {
       setStatus({ kind: 'error', message: result.error })
     }
-  }, [current, slug, status.kind])
+  }, [current, dirty, slug, status.kind])
 
   const saveRef = useRef(save)
   saveRef.current = save

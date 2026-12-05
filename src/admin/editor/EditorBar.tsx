@@ -78,7 +78,7 @@ export function EditorBar({
           type="button"
           className={styles.save}
           onClick={onSave}
-          disabled={status.kind === 'saving'}
+          disabled={!dirty || status.kind === 'saving'}
           title="Save (⌘S)"
         >
           Save

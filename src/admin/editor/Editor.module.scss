@@ -126,9 +126,13 @@
 
   @include link.focus-outline;
 
+  // Nothing to save, or a save running: an outlined button in the
+  // caption colour.
   &:disabled {
-    cursor: progress;
-    opacity: 0.6;
+    border-color: var(--rule);
+    background: none;
+    color: var(--ink-dim);
+    cursor: default;
   }
 }
 
