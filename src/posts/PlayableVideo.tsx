@@ -140,11 +140,7 @@ export function PlayableVideo({
     if (phase !== 'played') return
     const byMark = focusAfterPlay.current
     focusAfterPlay.current = false
-    if (
-      byMark ||
-      printRef.current?.contains(document.activeElement)
-    )
-      videoRef.current?.focus()
+    if (byMark) videoRef.current?.focus()
     else if (pendingSeek.current && videoRef.current)
       seekVideo(videoRef.current, targetRef.current)
     pendingSeek.current = false
@@ -172,7 +168,15 @@ export function PlayableVideo({
         preload="none"
         playsInline
         aria-label={alt || undefined}
-        onPlay={() => setPhase('played')}
+        onPlay={() => {
+          if (
+            printRef.current?.contains(
+              document.activeElement
+            )
+          )
+            focusAfterPlay.current = true
+          setPhase('played')
+        }}
       />
       {printed && (
         <div
@@ -188,10 +192,11 @@ export function PlayableVideo({
             height={height}
             loading="lazy"
             clean={phase === 'played'}
-            onSettled={() => {
-              if (phaseRef.current === 'played')
-                setPrinted(false)
-            }}
+            onSettled={
+              phase === 'played'
+                ? () => setPrinted(false)
+                : undefined
+            }
           >
             {phase === 'ready' && (
               <button
