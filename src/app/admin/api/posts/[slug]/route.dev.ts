@@ -1,6 +1,10 @@
 import { guardAdminRequest } from '@/admin/gate'
 import { savePost } from '@/admin/postWrites'
-import { jsonError, readJsonBody } from '@/admin/responses'
+import {
+  jsonError,
+  postNotFound,
+  readJsonBody
+} from '@/admin/responses'
 
 export async function PUT(
   request: Request,
@@ -14,10 +18,7 @@ export async function PUT(
   const result = await savePost(slug, json.body)
   if (result.ok) return new Response(null, { status: 204 })
   if (result.error === 'not-found') {
-    return jsonError(
-      404,
-      'This post no longer exists. Reload the admin.'
-    )
+    return postNotFound()
   }
   return jsonError(400, result.message)
 }

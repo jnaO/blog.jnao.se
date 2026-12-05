@@ -1,6 +1,12 @@
 export const jsonError = (status: number, error: string) =>
   Response.json({ error }, { status })
 
+export const postNotFound = () =>
+  jsonError(
+    404,
+    'This post no longer exists. Reload the admin.'
+  )
+
 const mediaType = (request: Request) =>
   (request.headers.get('content-type') ?? '')
     .split(';')[0]
