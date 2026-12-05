@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { PrintedImage } from '@/print/PrintedImage'
+import { FADE_MS } from '@/print/reveal'
 import styles from './PlayableVideo.module.scss'
 import {
   isRepeatHashClick,
@@ -39,6 +41,7 @@ export function PlayableVideo({
   start
 }: Props) {
   const [phase, setPhase] = useState<Phase>('static')
+  const [printed, setPrinted] = useState(false)
   const phaseRef = useRef(phase)
   const frameRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -52,7 +55,17 @@ export function PlayableVideo({
       video !== null &&
       (!video.paused || video.played.length > 0)
     setPhase(started ? 'played' : 'ready')
+    setPrinted(!started)
   }, [])
+
+  useEffect(() => {
+    if (phase !== 'played' || !printed) return
+    const timer = setTimeout(
+      () => setPrinted(false),
+      FADE_MS
+    )
+    return () => clearTimeout(timer)
+  }, [phase, printed])
 
   useEffect(() => {
     phaseRef.current = phase
@@ -153,23 +166,39 @@ export function PlayableVideo({
         aria-label={alt || undefined}
         onPlay={() => setPhase('played')}
       />
-      {phase === 'ready' && (
-        <button
-          type="button"
-          className={styles.mark}
-          aria-label={
-            alt ? `Play video: ${alt}` : 'Play video'
-          }
-          onClick={play}
+      {printed && (
+        <div
+          className={styles.print}
+          data-leaving={phase === 'played' || undefined}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="currentColor"
+          <PrintedImage
+            src={poster}
+            alt={alt ?? ''}
+            width={width}
+            height={height}
+            loading="lazy"
+            clean={phase === 'played'}
           >
-            <path d="M6 3.5v17l14-8.5z" />
-          </svg>
-        </button>
+            {phase === 'ready' && (
+              <button
+                type="button"
+                className={styles.mark}
+                aria-label={
+                  alt ? `Play video: ${alt}` : 'Play video'
+                }
+                onClick={play}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M6 3.5v17l14-8.5z" />
+                </svg>
+              </button>
+            )}
+          </PrintedImage>
+        </div>
       )}
     </div>
   )

@@ -5,7 +5,17 @@
   display: block;
 }
 
+.print {
+  position: absolute;
+  inset: 0;
+
+  &[data-leaving] {
+    pointer-events: none;
+  }
+}
+
 .mark {
+  z-index: 2;
   position: absolute;
   inset: 0;
   margin: auto;
