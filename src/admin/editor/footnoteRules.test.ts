@@ -185,23 +185,50 @@ describe('insertFootnote', () => {
 })
 
 describe('footnotePlugin', () => {
-  it('removes the note of a deleted reference and renumbers', () => {
+  it('keeps the note of a deleted reference after the referenced notes', () => {
     const state = apply(twoNotes(), (tr) => tr.delete(2, 3))
     expect(json(state)).toEqual(
       doc(
         paragraph(text('A B'), ref('b', 1)),
-        notes(note('b', 1, 'Note B.'))
+        notes(
+          note('b', 1, 'Note B.'),
+          note('a', 2, 'Note A.')
+        )
       )
     )
     roundTrips(state)
   })
 
-  it('removes footnotes with the last note', () => {
+  it('keeps every note when the last reference goes', () => {
     let state = twoNotes()
     state = apply(state, (tr) => tr.delete(5, 6))
     state = apply(state, (tr) => tr.delete(2, 3))
-    expect(json(state)).toEqual(doc(paragraph(text('A B'))))
+    expect(json(state)).toEqual(
+      doc(
+        paragraph(text('A B')),
+        notes(
+          note('a', 1, 'Note A.'),
+          note('b', 2, 'Note B.')
+        )
+      )
+    )
     roundTrips(state)
+  })
+
+  it('gives a kept note back to a reference with its label', () => {
+    let state = apply(twoNotes(), (tr) => tr.delete(2, 3))
+    state = apply(state, (tr) =>
+      tr.insert(1, schema.nodeFromJSON(ref('A')))
+    )
+    expect(json(state)).toEqual(
+      doc(
+        paragraph(ref('A', 1), text('A B'), ref('b', 2)),
+        notes(
+          note('a', 1, 'Note A.'),
+          note('b', 2, 'Note B.')
+        )
+      )
+    )
   })
 
   it('gives a pasted duplicate reference a new label and a copy of its note', () => {

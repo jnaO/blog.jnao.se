@@ -80,4 +80,26 @@ describe('toMarkdown', () => {
     expect(toMarkdown(doc(empty, empty))).toBe('')
     expect(toMarkdown({ type: 'doc' })).toBe('')
   })
+
+  it('writes no note whose reference is gone', () => {
+    const orphan = {
+      type: 'footnote',
+      attrs: { label: 'Gone', number: 2 },
+      content: [text('Orphan.')]
+    }
+    expect(
+      toMarkdown(
+        doc(withReference, {
+          ...footnotes,
+          content: [...(footnotes.content ?? []), orphan]
+        })
+      )
+    ).toBe('A[^1]\n\n[^1]: Note.')
+  })
+
+  it('writes no notes block when no note has a reference', () => {
+    expect(
+      toMarkdown(doc(paragraph(text('A')), footnotes))
+    ).toBe('A')
+  })
 })

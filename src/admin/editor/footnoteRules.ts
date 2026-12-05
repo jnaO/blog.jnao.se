@@ -62,7 +62,7 @@ const freshLabel = (used: Set<string>) => {
   return String(number)
 }
 
-// The changes that bring a doc into the shape assertFootnotes accepts, numbered as numberFootnotes numbers it: notes in order of first reference, one per reference; a duplicate reference relabelled with a copy of its note; a reference with no note given an empty one; unreferenced notes removed; one footnotes block, last, or none; no link mark on a reference.
+// The changes that bring a doc into the shape assertFootnotes accepts, numbered as numberFootnotes numbers it: notes in order of first reference, one per reference; a duplicate reference relabelled with a copy of its note; a reference with no note given an empty one; a note with no reference kept after the referenced notes, numbered on from them (toMarkdown does not write it); one footnotes block, last, or none; no link mark on a reference.
 export const footnoteFix = (
   state: EditorState
 ): Transaction | null => {
@@ -117,6 +117,20 @@ export const footnoteFix = (
       tr.removeMark(pos, pos + 1, link)
     }
   })
+
+  for (const { node } of blocks) {
+    node.forEach((note) => {
+      const label = labelOf(note)
+      if (!label || seen.has(fold(label))) return
+      seen.add(fold(label))
+      wanted.push(
+        schema.nodes[NOTE].create(
+          { label, number: wanted.length + 1 },
+          note.content
+        )
+      )
+    })
+  }
 
   const [only] = blocks
   const inPlace =
