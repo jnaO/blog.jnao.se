@@ -65,6 +65,8 @@ describe('adminGate', () => {
     '10.0.0.2:3000',
     'evil.example:3000',
     'localhost.evil.example:3000',
+    'evil.localhost:3000',
+    'evil127.0.0.1:3000',
     'localhost:3000@evil.example',
     'localhost.:3000',
     'LOCALHOST:3000',
