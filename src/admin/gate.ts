@@ -11,6 +11,7 @@ export type GateInput = {
 
 export type GateResult = 'ok' | 'not-found' | 'forbidden'
 
+// Host and Origin are client-sent: a non-browser client on the LAN can send loopback values and pass the gate.
 const LOOPBACK_HOST =
   /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/
 const SAFE_METHODS = new Set(['GET', 'HEAD'])

@@ -358,10 +358,12 @@ A sentence with a note.[^1] And another.[^source]
 `/admin` is the owner's local editor surface. It exists only under `next dev` and writes into the repo; production has no admin route and no admin code.
 
 - **Layer 1, dev-only files:** every admin route file is named `page.dev.tsx` or `route.dev.ts`. `next.config.ts` adds `dev.tsx` and `dev.ts` to `pageExtensions` only when `phase === PHASE_DEVELOPMENT_SERVER`; Next matches app special files as `(page|route).<extension>`, so `page.dev.tsx` is a route only while `dev.tsx` is listed. Admin modules live in `src/admin/` and are imported only by those files. A new admin route is a `*.dev.ts(x)` file; plain `page.tsx`/`route.ts` under `src/app/admin/` would ship.
-- **Layer 2, the gate** (`src/admin/gate.ts`), the first call in every admin page (`await guardAdminPage()`) and handler (`const denied = guardAdminRequest(request); if (denied) return denied`):
+- **Layer 2, the gate** (`src/admin/gate.ts`; it checks client-sent headers, see below), the first call in every admin page (`await guardAdminPage()`) and handler (`const denied = guardAdminRequest(request); if (denied) return denied`):
   - `NODE_ENV !== 'development'` → 404;
-  - a `Host` other than `localhost`, `127.0.0.1` or `[::1]` (optional `:port`, exact, lowercase) → 403 from handlers, 404 from pages. `next dev` listens on 0.0.0.0, and this covers LAN devices and DNS rebinding;
+  - a `Host` other than `localhost`, `127.0.0.1` or `[::1]` (optional `:port`, exact, lowercase) → 403 from handlers, 404 from pages;
   - any method but GET and HEAD needs `Origin` exactly `http://<Host>`, else 403. A same-origin browser `fetch` sends it; curl needs `-H 'Origin: http://localhost:3000'`.
+  - **What it blocks:** browsers on other devices (they send the LAN address as `Host`), cross-site requests from pages open in the owner's browser (their `Origin` differs), and DNS rebinding (`Host` is the attacker's name).
+  - **What it does not block (accepted risk, owner decision on #10):** `next dev` listens on all interfaces, and `Host` and `Origin` are client-sent headers. A non-browser client on the LAN (curl, a script) can send `Host: localhost:3000` and `Origin: http://localhost:3000` to `<LAN address>:3000` and pass the gate while `next dev` runs. Anyone with repo access can already publish posts.
 - **Layer 3:** Vercel's filesystem is read-only.
 - The gate is in the handlers and never in `src/proxy.ts`: the proxy clones and truncates the body of every request its matcher matches at 10 MB (`experimental.proxyClientMaxBodySize`). `/admin` matches the matcher (and `NON_POST_ROUTES` keeps it from Markdown negotiation); `/admin/api/…` does not, and must not.
 - **Endpoints** (JSON; every error is `{ error }` in user-facing copy; 404/403 from the gate come first):
