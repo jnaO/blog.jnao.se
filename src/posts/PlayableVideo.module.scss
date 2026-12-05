@@ -3,6 +3,7 @@
 .frame {
   position: relative;
   display: block;
+  isolation: isolate;
 }
 
 .print {

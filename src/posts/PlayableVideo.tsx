@@ -28,6 +28,9 @@ type Props = {
 // static: the server render and the first client render, with native controls. ready: controls off and the play mark shown. played: controls on for good.
 type Phase = 'static' | 'ready' | 'played'
 
+// Unmounts the print if its fade never settles (requestAnimationFrame paused).
+const PRINT_FALLBACK_MS = FADE_MS * 10
+
 // True until the first mount-time follow of the document load; the navigation type describes only that load.
 let firstLoad = true
 
@@ -45,6 +48,7 @@ export function PlayableVideo({
   const phaseRef = useRef(phase)
   const frameRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const printRef = useRef<HTMLDivElement>(null)
   const targetRef = useRef(start)
   const focusAfterPlay = useRef(false)
   const pendingSeek = useRef(false)
@@ -62,7 +66,7 @@ export function PlayableVideo({
     if (phase !== 'played' || !printed) return
     const timer = setTimeout(
       () => setPrinted(false),
-      FADE_MS
+      PRINT_FALLBACK_MS
     )
     return () => clearTimeout(timer)
   }, [phase, printed])
@@ -136,7 +140,11 @@ export function PlayableVideo({
     if (phase !== 'played') return
     const byMark = focusAfterPlay.current
     focusAfterPlay.current = false
-    if (byMark) videoRef.current?.focus()
+    if (
+      byMark ||
+      printRef.current?.contains(document.activeElement)
+    )
+      videoRef.current?.focus()
     else if (pendingSeek.current && videoRef.current)
       seekVideo(videoRef.current, targetRef.current)
     pendingSeek.current = false
@@ -168,7 +176,9 @@ export function PlayableVideo({
       />
       {printed && (
         <div
+          ref={printRef}
           className={styles.print}
+          inert={phase === 'played'}
           data-leaving={phase === 'played' || undefined}
         >
           <PrintedImage
@@ -178,6 +188,10 @@ export function PlayableVideo({
             height={height}
             loading="lazy"
             clean={phase === 'played'}
+            onSettled={() => {
+              if (phaseRef.current === 'played')
+                setPrinted(false)
+            }}
           >
             {phase === 'ready' && (
               <button
