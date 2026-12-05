@@ -8,6 +8,7 @@ import type { PostMeta } from '@/posts/postFile'
 import styles from './Editor.module.scss'
 import { EditorBar } from './EditorBar'
 import { editorExtensions } from './editorExtensions'
+import { FigureTools } from './FigureTools'
 import { FormatTools } from './FormatTools'
 import { PostHeader } from './PostHeader'
 import { PostSettings } from './PostSettings'
@@ -100,11 +101,14 @@ export function PostEditor({
         dirty={dirty}
         onSave={save}
         tools={
-          <FormatTools
-            editor={editor}
-            linkOpen={linkOpen}
-            onLinkOpen={setLinkOpen}
-          />
+          <>
+            <FormatTools
+              editor={editor}
+              linkOpen={linkOpen}
+              onLinkOpen={setLinkOpen}
+            />
+            <FigureTools editor={editor} />
+          </>
         }
         settings={
           <PostSettings meta={meta} onChange={update} />

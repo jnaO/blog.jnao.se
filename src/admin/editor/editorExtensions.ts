@@ -1,8 +1,15 @@
 import type { AnyExtension, Extensions } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
+import { ReactNodeViewRenderer } from '@tiptap/react'
 import { postExtensions } from '@/posts/extensions'
+import { Figure } from '@/posts/nodes/figure'
 import { PullQuote } from '@/posts/nodes/pullQuote'
 import { exitBlock } from './blockCommands'
+import { FigureView, PRINT_ATTRIBUTE } from './FigureView'
+import {
+  figureBackspace,
+  figureDelete
+} from './figureCommands'
 
 export const BODY_PLACEHOLDER = 'Start writing…'
 
@@ -14,7 +21,38 @@ const EditorPullQuote = PullQuote.extend({
   }
 })
 
+// Every event inside a print but drag and drop goes to the print's button.
+const stopPrintEvents = ({ event }: { event: Event }) =>
+  !event.type.startsWith('drag') &&
+  event.type !== 'drop' &&
+  event.target instanceof Element &&
+  event.target.closest(`[${PRINT_ATTRIBUTE}]`) !== null
+
+// Priority 1000: its shortcuts run before StarterKit's Enter, Backspace and Delete.
+const EditorFigure = Figure.extend({
+  priority: 1000,
+  addNodeView() {
+    return ReactNodeViewRenderer(FigureView, {
+      as: 'figure',
+      className: 'figure',
+      attrs: ({ node }) => ({
+        'data-size': node.attrs.size,
+        'data-float': node.attrs.float
+      }),
+      stopEvent: stopPrintEvents
+    })
+  },
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => exitBlock(this.editor, 'figure'),
+      Backspace: () => figureBackspace(this.editor),
+      Delete: () => figureDelete(this.editor)
+    }
+  }
+})
+
 const EDITOR_NODES: Record<string, AnyExtension> = {
+  figure: EditorFigure,
   pullQuote: EditorPullQuote
 }
 
