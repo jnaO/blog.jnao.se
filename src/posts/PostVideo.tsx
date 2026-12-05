@@ -4,6 +4,7 @@ import type {
   FigureSize
 } from './nodes/figure'
 import { videoId } from './nodes/video'
+import { PlayableVideo } from './PlayableVideo'
 
 type Props = {
   src: string
@@ -20,7 +21,7 @@ type Props = {
 
 // A post video as published. The Video node's renderHTML
 // (nodes/video.ts) writes the same figure attributes around a
-// <video> without controls.
+// <video> without controls; PlayableVideo renders the video.
 export function PostVideo({
   src,
   poster,
@@ -32,24 +33,23 @@ export function PostVideo({
   start = 0,
   caption
 }: Props) {
+  const id = videoId(src)
   return (
     <figure
       className="figure"
-      id={videoId(src)}
+      id={id}
       data-size={size}
       data-float={float}
       data-start={start > 0 ? start : undefined}
     >
-      {/* biome-ignore lint/a11y/useMediaCaption: a post video has no caption track */}
-      <video
+      <PlayableVideo
+        id={id}
         src={start > 0 ? `${src}#t=${start}` : src}
         poster={poster}
+        alt={alt}
         width={width}
         height={height}
-        controls
-        preload="none"
-        playsInline
-        aria-label={alt || undefined}
+        start={start}
       />
       {caption && <figcaption>{caption}</figcaption>}
     </figure>

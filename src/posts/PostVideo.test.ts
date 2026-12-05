@@ -76,7 +76,15 @@ describe('PostVideo', () => {
   it('renders a figcaption only with a caption', () => {
     expect(render()).not.toContain('<figcaption')
     expect(render({ caption: 'Words' })).toMatch(
-      /<\/video><figcaption>Words<\/figcaption><\/figure>$/
+      /<\/video><\/div><figcaption>Words<\/figcaption><\/figure>$/
     )
+  })
+
+  it('wraps the video in a frame and renders no play mark on the server', () => {
+    const html = render({ alt: 'A clip' })
+    expect(html).toMatch(
+      /^<figure[^>]*><div class="[^"]*"><video /
+    )
+    expect(html).not.toContain('<button')
   })
 })

@@ -72,6 +72,8 @@ https://media.jnao.se/videos/santa-teresa/punka.mp4
 A video, wide, starting at 1:07: a caption with *italic*.
 :::
 
+Jump to the video by [a time before its start](#video-punka@0:20) or [its start](#video-punka).
+
 The last paragraph closes the sample.
 
 [^float]: A footnote. The number in the text links here, and the arrow links back to it.

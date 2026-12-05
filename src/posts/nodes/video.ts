@@ -12,6 +12,7 @@ import {
   snippet,
   UnsupportedMarkdownError
 } from '../supported'
+import { VIDEO_ID_PREFIX } from '../videoPlayback'
 import {
   assertSingleLine,
   containerStart,
@@ -30,7 +31,6 @@ import {
 } from './figure'
 
 const START_PREFIX = 'start='
-const ID_PREFIX = 'video-'
 
 const SRC_SOURCE = `${escapeRegExp(MEDIA_ORIGIN)}/videos/${SLUG_SOURCE}/(${SLUG_SOURCE})\\.mp4`
 const SRC_PATTERN = new RegExp(`^${SRC_SOURCE}$`)
@@ -51,7 +51,7 @@ export const videoId = (src: string) => {
       `A video src must be ${MEDIA_ORIGIN}/videos/<slug>/<name>.mp4: "${src}"`
     )
   }
-  return `${ID_PREFIX}${match[1]}`
+  return `${VIDEO_ID_PREFIX}${match[1]}`
 }
 
 // Reads the `start=<clock>` word as seconds to whole milliseconds, 0 without one; undefined for a second word or one that does not parse.
