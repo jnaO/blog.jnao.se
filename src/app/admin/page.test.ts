@@ -17,6 +17,9 @@ vi.mock('@/admin/gate', () => ({
 vi.mock('@/posts/loader', () => ({
   getPosts: vi.fn()
 }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() })
+}))
 
 const meta = (
   slug: string,
@@ -87,6 +90,13 @@ describe('admin index', () => {
     expect(draft).toContain('Draft')
     expect(published).toContain('dateTime="2026-01-02"')
     expect(published).not.toContain('Draft')
+  })
+
+  it('has the New post form above the list', async () => {
+    const html = await render([meta('a')])
+    const button = html.indexOf('>New post</button>')
+    expect(button).toBeGreaterThan(-1)
+    expect(button).toBeLessThan(html.indexOf('<ol'))
   })
 
   it('shows an empty state without posts', async () => {

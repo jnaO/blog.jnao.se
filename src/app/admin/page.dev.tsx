@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { guardAdminPage } from '@/admin/gate'
+import { NewPostForm } from '@/admin/NewPostForm'
 import { formatPostDate } from '@/posts/date'
 import { getPosts } from '@/posts/loader'
 import styles from './page.module.scss'
@@ -16,6 +17,7 @@ export default async function AdminPage() {
   return (
     <main className={styles.admin}>
       <h1 className={styles.title}>Admin</h1>
+      <NewPostForm />
       {posts.length > 0 ? (
         <ol className={styles.posts}>
           {posts.map((meta) => (
