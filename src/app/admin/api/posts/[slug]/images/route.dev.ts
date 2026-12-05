@@ -16,10 +16,14 @@ export async function POST(
 ) {
   const denied = guardAdminRequest(request)
   if (denied) return denied
-  const length = Number(
-    request.headers.get('content-length')
-  )
-  if (length > MAX_UPLOAD_BYTES) {
+  const length = request.headers.get('content-length')
+  if (length === null || !/^\d+$/.test(length)) {
+    return jsonError(
+      411,
+      'Upload the image from the admin page, which sends its size.'
+    )
+  }
+  if (Number(length) > MAX_UPLOAD_BYTES) {
     return jsonError(413, TOO_LARGE)
   }
   let file: FormDataEntryValue | null
@@ -30,9 +34,6 @@ export async function POST(
   }
   if (!(file instanceof File))
     return jsonError(400, NO_FILE)
-  if (file.size > MAX_UPLOAD_BYTES) {
-    return jsonError(413, TOO_LARGE)
-  }
   const { slug } = await params
   const result = await saveUpload(slug, {
     name: file.name,

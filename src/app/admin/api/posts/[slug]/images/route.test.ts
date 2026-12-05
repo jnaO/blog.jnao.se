@@ -27,20 +27,50 @@ const form = (file?: Blob | string, name = 'photo.jpg') => {
   return body
 }
 
-const post = (
+// Encodes the body first so the request carries Content-Length.
+const post = async (
   body: BodyInit,
   headers: Record<string, string> = {}
-) =>
-  POST(
+) => {
+  const encoded = new Request(URL, { method: 'POST', body })
+  const bytes = await encoded.arrayBuffer()
+  return POST(
     new Request(URL, {
       method: 'POST',
-      body,
+      body: bytes,
       headers: {
         host: 'localhost:3000',
         origin: ORIGIN,
+        'content-type':
+          encoded.headers.get('content-type') ?? '',
+        'content-length': String(bytes.byteLength),
         ...headers
       }
     }),
+    { params: Promise.resolve({ slug: 'trip' }) }
+  )
+}
+
+const unreadable = () =>
+  new ReadableStream({
+    pull() {
+      throw new Error('body was read')
+    }
+  })
+
+const streamed = (headers: Record<string, string>) =>
+  POST(
+    new Request(URL, {
+      method: 'POST',
+      body: unreadable(),
+      duplex: 'half',
+      headers: {
+        host: 'localhost:3000',
+        origin: ORIGIN,
+        'content-type': 'multipart/form-data; boundary=x',
+        ...headers
+      }
+    } as RequestInit),
     { params: Promise.resolve({ slug: 'trip' }) }
   )
 
@@ -108,11 +138,30 @@ describe('POST /admin/api/posts/<slug>/images', () => {
     expect(saveUpload).not.toHaveBeenCalled()
   })
 
-  it('returns 413 for a file over the limit without Content-Length', async () => {
+  it('returns 413 for a form over the limit', async () => {
     const response = await post(form(jpegBlob(1001)))
     expect(response.status).toBe(413)
     expect(saveUpload).not.toHaveBeenCalled()
   })
+
+  it('returns 411 without Content-Length, before reading the body', async () => {
+    const response = await streamed({})
+    expect(response.status).toBe(411)
+    expect(await response.json()).toEqual({
+      error: expect.any(String)
+    })
+    expect(saveUpload).not.toHaveBeenCalled()
+  })
+
+  it.each(['abc', '', '-1', '1.5'])(
+    'returns 411 for Content-Length %j',
+    async (length) => {
+      const response = await streamed({
+        'content-length': length
+      })
+      expect(response.status).toBe(411)
+    }
+  )
 
   it('returns 415 for an unsupported image', async () => {
     vi.mocked(saveUpload).mockResolvedValue({
