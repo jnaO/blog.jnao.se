@@ -1,4 +1,9 @@
-import { Editor, type JSONContent } from '@tiptap/core'
+import {
+  type AnyExtension,
+  Editor,
+  type JSONContent
+} from '@tiptap/core'
+import { GapCursor } from '@tiptap/pm/gapcursor'
 import { NodeSelection } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vitest'
 import { doc, paragraph, text } from '@/posts/testing'
@@ -185,5 +190,127 @@ describe('removeFigure', () => {
       'paragraph',
       'paragraph'
     ])
+  })
+})
+
+describe('video captions', () => {
+  const video = (caption?: string): JSONContent => ({
+    type: 'video',
+    attrs: {
+      src: 'https://media.jnao.se/videos/p/a.mp4',
+      poster: '/a.jpg'
+    },
+    ...(caption ? { content: [text(caption)] } : {})
+  })
+  // doc(p('ab'), video('Cap'), p('cd')): p 0–4, video 4–9, p 9–13.
+  const withVideo = () =>
+    editorWith(
+      doc(
+        paragraph(text('ab')),
+        video('Cap'),
+        paragraph(text('cd'))
+      )
+    )
+  const keys = (editor: Editor) =>
+    (
+      (
+        editorExtensions.find(
+          (extension) => extension.name === 'captionKeys'
+        ) as AnyExtension
+      ).config.addKeyboardShortcuts as (
+        this: unknown
+      ) => Record<string, () => boolean>
+    ).call({ editor })
+
+  it('Backspace at the start of the caption selects the video', () => {
+    const editor = withVideo()
+    editor.commands.setTextSelection(5)
+    expect(keys(editor).Backspace()).toBe(true)
+    expect(selectedNode(editor)).toBe('video@4')
+    expect(types(editor)).toEqual([
+      'paragraph',
+      'video',
+      'paragraph'
+    ])
+  })
+
+  it('Backspace at the start of the block after it selects the video', () => {
+    const editor = withVideo()
+    editor.commands.setTextSelection(10)
+    expect(keys(editor).Backspace()).toBe(true)
+    expect(selectedNode(editor)).toBe('video@4')
+    expect(editor.getText()).toContain('cd')
+  })
+
+  it('Delete at the end of the block before it selects the video', () => {
+    const editor = withVideo()
+    editor.commands.setTextSelection(3)
+    expect(keys(editor).Delete()).toBe(true)
+    expect(selectedNode(editor)).toBe('video@4')
+  })
+
+  it.each([
+    'Backspace',
+    'Mod-Backspace',
+    'Shift-Backspace',
+    'Alt-Backspace',
+    'Ctrl-h'
+  ])(
+    '%s at the start of the caption selects the video',
+    (key) => {
+      const editor = withVideo()
+      editor.commands.setTextSelection(5)
+      expect(keys(editor)[key]()).toBe(true)
+      expect(selectedNode(editor)).toBe('video@4')
+    }
+  )
+
+  it.each([
+    'Delete',
+    'Mod-Delete',
+    'Alt-Delete',
+    'Ctrl-d',
+    'Alt-d',
+    'Ctrl-Alt-Backspace'
+  ])(
+    '%s at the end of the block before the video selects it',
+    (key) => {
+      const editor = withVideo()
+      editor.commands.setTextSelection(3)
+      expect(keys(editor)[key]()).toBe(true)
+      expect(selectedNode(editor)).toBe('video@4')
+    }
+  )
+
+  it('Delete at the end of the caption changes nothing', () => {
+    const editor = withVideo()
+    editor.commands.setTextSelection(8)
+    expect(keys(editor).Delete()).toBe(true)
+    expect(editor.getJSON()).toEqual(withVideo().getJSON())
+  })
+})
+
+describe('a gap cursor at the edge of the doc', () => {
+  const rule = { type: 'sectionBreak' }
+  const atGap = (editor: Editor, pos: number) =>
+    editor.commands.command(({ tr }) => {
+      tr.setSelection(new GapCursor(tr.doc.resolve(pos)))
+      return true
+    })
+
+  it('Backspace at the start of the doc is left to the default keys', () => {
+    const editor = editorWith(
+      doc(rule, paragraph(text('a')))
+    )
+    atGap(editor, 0)
+    expect(figureBackspace(editor)).toBe(false)
+  })
+
+  it('Delete at the end of the doc is left to the default keys', () => {
+    const editor = editorWith(
+      doc(paragraph(text('a')), rule)
+    )
+    atGap(editor, editor.state.doc.content.size)
+    expect(figureDelete(editor)).toBe(false)
   })
 })

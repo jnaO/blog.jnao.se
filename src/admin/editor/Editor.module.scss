@@ -39,7 +39,7 @@
     outline-offset: 2px;
   }
 
-  // FigureView sets data-caption-empty and data-caption-active.
+  // FigureView and VideoView set data-caption-empty and data-caption-active.
   figcaption[data-caption-empty]:not(
     [data-caption-active]
   ) {

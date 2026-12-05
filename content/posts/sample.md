@@ -66,6 +66,12 @@ Full width runs edge to edge and ignores its float.
 ![A fireweed stem against a pink sunset sky](/images/sample/fireweed.jpg)
 :::
 
+:::video wide start=1:07
+https://media.jnao.se/videos/santa-teresa/punka.mp4
+![Two people changing a tyre on a blue jeep with a surfboard on its roof, seen from gravel level](/images/santa-teresa/punka.jpg)
+A video, wide, starting at 1:07: a caption with *italic*.
+:::
+
 The last paragraph closes the sample.
 
 [^float]: A footnote. The number in the text links here, and the arrow links back to it.

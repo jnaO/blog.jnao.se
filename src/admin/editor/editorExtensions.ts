@@ -9,6 +9,7 @@ import { postExtensions } from '@/posts/extensions'
 import { Figure } from '@/posts/nodes/figure'
 import { Footnote } from '@/posts/nodes/footnote'
 import { PullQuote } from '@/posts/nodes/pullQuote'
+import { Video } from '@/posts/nodes/video'
 import { exitBlock } from './blockCommands'
 import { blockGuardPlugin } from './blockGuard'
 import { FigureView, PRINT_ATTRIBUTE } from './FigureView'
@@ -20,6 +21,7 @@ import {
   footnotePlugin,
   noteKeyBlocked
 } from './footnoteRules'
+import { VideoView } from './VideoView'
 
 export const BODY_PLACEHOLDER = 'Start writing…'
 
@@ -38,7 +40,7 @@ const stopPrintEvents = ({ event }: { event: Event }) =>
   event.target instanceof Element &&
   event.target.closest(`[${PRINT_ATTRIBUTE}]`) !== null
 
-// Priority 1000: its shortcuts run before StarterKit's Enter, Backspace and Delete.
+// Priority 1000: its Enter runs before StarterKit's.
 const EditorFigure = Figure.extend({
   priority: 1000,
   addNodeView() {
@@ -54,9 +56,69 @@ const EditorFigure = Figure.extend({
   },
   addKeyboardShortcuts() {
     return {
-      Enter: () => exitBlock(this.editor, 'figure'),
-      Backspace: () => figureBackspace(this.editor),
-      Delete: () => figureDelete(this.editor)
+      Enter: () => exitBlock(this.editor, 'figure')
+    }
+  }
+})
+
+// Priority 1000: its Enter runs before StarterKit's.
+const EditorVideo = Video.extend({
+  priority: 1000,
+  addNodeView() {
+    return ReactNodeViewRenderer(VideoView, {
+      as: 'figure',
+      className: 'figure',
+      attrs: ({ node }) => ({
+        'data-size': node.attrs.size,
+        'data-float': node.attrs.float,
+        ...(node.attrs.start > 0
+          ? { 'data-start': node.attrs.start }
+          : {})
+      })
+    })
+  },
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => exitBlock(this.editor, 'video')
+    }
+  }
+})
+
+// Priority 1000: Backspace and Delete around figure and video captions run before StarterKit's.
+// The keys @tiptap/core's keymap sends to joinBackward and joinForward, for every platform. Ctrl-Alt-Backspace is a forward delete there.
+const BACKSPACE_KEYS = [
+  'Backspace',
+  'Mod-Backspace',
+  'Shift-Backspace',
+  'Alt-Backspace',
+  'Ctrl-h'
+]
+const DELETE_KEYS = [
+  'Delete',
+  'Mod-Delete',
+  'Alt-Delete',
+  'Ctrl-d',
+  'Alt-d',
+  'Ctrl-Alt-Backspace'
+]
+
+const CaptionKeys = Extension.create({
+  name: 'captionKeys',
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      ...Object.fromEntries(
+        BACKSPACE_KEYS.map((key) => [
+          key,
+          () => figureBackspace(this.editor)
+        ])
+      ),
+      ...Object.fromEntries(
+        DELETE_KEYS.map((key) => [
+          key,
+          () => figureDelete(this.editor)
+        ])
+      )
     }
   }
 })
@@ -90,7 +152,8 @@ const BlockGuard = Extension.create({
 const EDITOR_NODES: Record<string, AnyExtension> = {
   figure: EditorFigure,
   footnote: EditorFootnote,
-  pullQuote: EditorPullQuote
+  pullQuote: EditorPullQuote,
+  video: EditorVideo
 }
 
 // postExtensions with editor-only node behaviour swapped in by name, plus editor-only extensions; the schema is postExtensions' schema.
@@ -99,6 +162,7 @@ export const editorExtensions: Extensions = [
     (extension) => EDITOR_NODES[extension.name] ?? extension
   ),
   BlockGuard,
+  CaptionKeys,
   FootnoteRules,
   Placeholder.configure({
     placeholder: ({ editor, node }) =>

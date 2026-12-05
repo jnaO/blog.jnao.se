@@ -13,6 +13,7 @@ export const ALLOW_BLOCK_CHANGE = 'allowBlockChange'
 // Textblocks whose type and parent only change through a transaction marked ALLOW_BLOCK_CHANGE.
 export const GUARDED_BLOCKS = new Set([
   'figure',
+  'video',
   'pullQuote',
   'footnote'
 ])

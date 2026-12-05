@@ -8,6 +8,9 @@ import {
 
 const FIGURE = 'figure'
 
+// Node types with a caption that Backspace and Delete guard like a figure's.
+const CAPTIONED = new Set([FIGURE, 'video'])
+
 // The figure that is node-selected or holds the caret.
 export const figureAt = (
   state: EditorState
@@ -48,18 +51,22 @@ const selectFigure = (
     return true
   })
 
-// Backspace: at the start of a caption, or of the textblock right after a figure, node-selects the figure.
+// Backspace: at the start of a caption, or of the textblock right after a figure or video, node-selects it.
 export const figureBackspace = (editor: Editor) => {
   const { selection } = editor.state
   if (!selection.empty) return false
   const { $from } = selection
-  if ($from.parentOffset !== 0) return false
-  if ($from.parent.type.name === FIGURE) {
+  if ($from.parentOffset !== 0 || $from.depth === 0) {
+    return false
+  }
+  if (CAPTIONED.has($from.parent.type.name)) {
     return selectFigure(editor, $from.before())
   }
   const before = editor.state.doc.resolve($from.before())
   const previous = before.nodeBefore
-  if (previous?.type.name !== FIGURE) return false
+  if (!previous || !CAPTIONED.has(previous.type.name)) {
+    return false
+  }
   const figure = before.pos - previous.nodeSize
   return isEmptyParagraph($from.parent)
     ? selectFigure(editor, figure, {
@@ -69,18 +76,21 @@ export const figureBackspace = (editor: Editor) => {
     : selectFigure(editor, figure)
 }
 
-// Delete: at the end of the textblock right before a figure, node-selects the figure; at the end of a caption, does nothing.
+// Delete: at the end of the textblock right before a figure or video, node-selects it; at the end of a caption, does nothing.
 export const figureDelete = (editor: Editor) => {
   const { selection } = editor.state
   if (!selection.empty) return false
   const { $from } = selection
-  if ($from.parentOffset !== $from.parent.content.size) {
+  if (
+    $from.parentOffset !== $from.parent.content.size ||
+    $from.depth === 0
+  ) {
     return false
   }
-  if ($from.parent.type.name === FIGURE) return true
+  if (CAPTIONED.has($from.parent.type.name)) return true
   const after = $from.after()
   const next = editor.state.doc.resolve(after).nodeAfter
-  if (next?.type.name !== FIGURE) return false
+  if (!next || !CAPTIONED.has(next.type.name)) return false
   return isEmptyParagraph($from.parent)
     ? selectFigure(editor, after, {
         from: $from.before(),

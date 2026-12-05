@@ -62,7 +62,8 @@ $bleed-below: measures.$column + 2 * measures.$gutter;
     @include dateline.dateline;
   }
 
-  img {
+  img,
+  video {
     display: block;
     width: 100%;
     height: auto;

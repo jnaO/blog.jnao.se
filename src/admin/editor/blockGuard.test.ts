@@ -28,6 +28,14 @@ const figure: JSONContent = {
   },
   content: [text('Caption')]
 }
+const video: JSONContent = {
+  type: 'video',
+  attrs: {
+    src: 'https://media.jnao.se/videos/p/punka.mp4',
+    poster: '/images/p/punka.jpg'
+  },
+  content: [text('Caption')]
+}
 const pullQuote: JSONContent = {
   type: 'pullQuote',
   content: [text('Quote')]
@@ -106,6 +114,7 @@ const typedWrap =
 
 const cases: [string, JSONContent, number][] = [
   ['a figure caption', doc(figure), 3],
+  ['a video caption', doc(video), 3],
   ['a pull quote', doc(pullQuote), 3],
   ['a footnote', doc(withReference, footnotes), 7]
 ]

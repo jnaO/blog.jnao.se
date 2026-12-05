@@ -9,6 +9,7 @@ import {
 import { Paragraph } from './nodes/paragraph'
 import { PullQuote } from './nodes/pullQuote'
 import { SectionBreak } from './nodes/sectionBreak'
+import { Video } from './nodes/video'
 
 // Imported by markdown.ts and render.ts; parsing, writing and rendering share this list.
 export const postExtensions: Extensions = [
@@ -28,6 +29,7 @@ export const postExtensions: Extensions = [
   }),
   Paragraph,
   Figure,
+  Video,
   PullQuote,
   SectionBreak,
   FootnoteReference,

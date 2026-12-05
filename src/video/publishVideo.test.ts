@@ -18,33 +18,10 @@ import {
 } from 'vitest'
 import {
   type PublishDeps,
-  parseClock,
   pickStem,
   publishVideo,
   replacePoster
 } from './publishVideo.ts'
-
-describe('parseClock', () => {
-  it('reads m:ss and seconds', () => {
-    expect(parseClock('0:58')).toBe(58)
-    expect(parseClock('1:42')).toBe(102)
-    expect(parseClock('1:02:03')).toBe(3723)
-    expect(parseClock('7')).toBe(7)
-    expect(parseClock('0:01.5')).toBe(1.5)
-  })
-  it('rejects anything else', () => {
-    for (const bad of [
-      '',
-      'a',
-      '1:60',
-      '1:60:00',
-      '-1',
-      '1:',
-      '1:2:3:4'
-    ])
-      expect(() => parseClock(bad)).toThrow()
-  })
-})
 
 describe('pickStem', () => {
   it('takes the name when free', async () => {

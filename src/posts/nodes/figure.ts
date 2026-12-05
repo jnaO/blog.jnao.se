@@ -18,10 +18,10 @@ export const FIGURE_FLOATS = [
 ] as const
 export type FigureFloat = (typeof FIGURE_FLOATS)[number]
 
-const DEFAULT_SIZE: FigureSize = 'column'
-const DEFAULT_FLOAT: FigureFloat = 'none'
+export const DEFAULT_SIZE: FigureSize = 'column'
+export const DEFAULT_FLOAT: FigureFloat = 'none'
 
-const pick = <T extends string>(
+export const pick = <T extends string>(
   values: readonly T[],
   candidates: readonly (string | null | undefined)[],
   fallback: T
@@ -29,17 +29,17 @@ const pick = <T extends string>(
   values.find((value) => candidates.includes(value)) ??
   fallback
 
-const escapeAlt = (alt: string) =>
+export const escapeAlt = (alt: string) =>
   alt.replace(/[\\\]]/g, '\\$&')
 
-const unescapeAlt = (alt: string) =>
+export const unescapeAlt = (alt: string) =>
   alt.replace(/\\([\s\S])/g, '$1')
 
-const writeAlt = (alt: string) =>
+export const writeAlt = (alt: string) =>
   escapeAlt(alt.replace(/\s*[\r\n]+\s*/g, ' '))
 
 // A src with whitespace or parentheses is written as `<src>`.
-const writeSrc = (src: string) => {
+export const writeSrc = (src: string) => {
   if (!src || /[<>\r\n]/.test(src)) {
     throw new Error(
       `An image src must be non-empty, without <, > or line breaks: "${src}"`
@@ -48,9 +48,42 @@ const writeSrc = (src: string) => {
   return /[\s()]/.test(src) ? `<${src}>` : src
 }
 
+// An image line; groups: alt, `<src>`, bare src.
+export const IMAGE_LINE = String.raw`!\[((?:\\[^\n]|[^\\\]\n])*)\]\((?:<([^<>\n]+)>|([^\s)<>]+))\)`
+
 // Open line, image line, at most one caption line, closing `:::` line.
-const FIGURE_PATTERN =
-  /^:::figure((?:[ \t][^\n]*)?)\n!\[((?:\\[^\n]|[^\\\]\n])*)\]\((?:<([^<>\n]+)>|([^\s)<>]+))\)\n(?:([^\n]+)\n)?:::[ \t]*(?:\n|$)/
+const FIGURE_PATTERN = new RegExp(
+  String.raw`^:::figure((?:[ \t][^\n]*)?)\n${IMAGE_LINE}\n(?:([^\n]+)\n)?:::[ \t]*(?:\n|$)`
+)
+
+// Size and float from the words of an open line.
+export const layoutFromWords = (words: string[]) => ({
+  size: pick(FIGURE_SIZES, words, DEFAULT_SIZE),
+  float: pick(FIGURE_FLOATS, words, DEFAULT_FLOAT)
+})
+
+// Size and float from a published figure's data attributes.
+export const layoutFromElement = (element: Element) => ({
+  size: pick(
+    FIGURE_SIZES,
+    [element.getAttribute('data-size')],
+    DEFAULT_SIZE
+  ),
+  float: pick(
+    FIGURE_FLOATS,
+    [element.getAttribute('data-float')],
+    DEFAULT_FLOAT
+  )
+})
+
+// The open line's size and float words, defaults omitted.
+export const layoutWords = (
+  size: string,
+  float: string
+) => [
+  size !== DEFAULT_SIZE && size,
+  float !== DEFAULT_FLOAT && float
+]
 
 export const Figure = Node.create({
   name: 'figure',
@@ -82,16 +115,7 @@ export const Figure = Node.create({
           return {
             src: img.getAttribute('src'),
             alt: img.getAttribute('alt') ?? '',
-            size: pick(
-              FIGURE_SIZES,
-              [element.getAttribute('data-size')],
-              DEFAULT_SIZE
-            ),
-            float: pick(
-              FIGURE_FLOATS,
-              [element.getAttribute('data-float')],
-              DEFAULT_FLOAT
-            )
+            ...layoutFromElement(element)
           }
         }
       }
@@ -154,12 +178,7 @@ export const Figure = Node.create({
       attrs: {
         src: token.src,
         alt: token.alt,
-        size: pick(FIGURE_SIZES, token.words, DEFAULT_SIZE),
-        float: pick(
-          FIGURE_FLOATS,
-          token.words,
-          DEFAULT_FLOAT
-        )
+        ...layoutFromWords(token.words)
       }
     }
     const content = helpers.parseInline(token.tokens ?? [])
@@ -168,11 +187,7 @@ export const Figure = Node.create({
 
   renderMarkdown: (node, helpers) => {
     const { src, alt, size, float } = node.attrs ?? {}
-    const open = [
-      ':::figure',
-      size !== DEFAULT_SIZE && size,
-      float !== DEFAULT_FLOAT && float
-    ]
+    const open = [':::figure', ...layoutWords(size, float)]
       .filter(Boolean)
       .join(' ')
     const caption = assertSingleLine(

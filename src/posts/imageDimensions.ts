@@ -70,23 +70,29 @@ const measure = async (
   }
 }
 
+// The attr that holds the image file of each node type that carries one.
+const IMAGE_SOURCE: Record<string, string> = {
+  figure: 'src',
+  video: 'poster'
+}
+
 const measureNode = async (
   node: JSONContent,
   context: Context
 ): Promise<JSONContent> => {
-  const measured: JSONContent =
-    node.type === 'figure'
-      ? {
-          ...node,
-          attrs: {
-            ...node.attrs,
-            ...(await measure(
-              String(node.attrs?.src),
-              context
-            ))
-          }
+  const source = IMAGE_SOURCE[node.type ?? '']
+  const measured: JSONContent = source
+    ? {
+        ...node,
+        attrs: {
+          ...node.attrs,
+          ...(await measure(
+            String(node.attrs?.[source]),
+            context
+          ))
         }
-      : { ...node }
+      }
+    : { ...node }
   if (node.content) {
     measured.content = await Promise.all(
       node.content.map((child) =>
@@ -97,7 +103,7 @@ const measureNode = async (
   return measured
 }
 
-// Returns copies of meta and doc with width/height set on meta.image and every figure node.
+// Returns copies of meta and doc with width/height set on meta.image and every node in IMAGE_SOURCE (figure and video).
 export const measurePostImages = async (
   meta: PostMeta,
   doc: JSONContent,
