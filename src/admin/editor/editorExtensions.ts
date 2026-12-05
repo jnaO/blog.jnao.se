@@ -62,12 +62,14 @@ const EditorFigure = Figure.extend({
   }
 })
 
-// Priority 1000: its Enter runs before StarterKit's, which would split the caption into two videos.
+// Priority 1000: its shortcuts run before StarterKit's Enter, Backspace and Delete.
 const EditorVideo = Video.extend({
   priority: 1000,
   addKeyboardShortcuts() {
     return {
-      Enter: () => exitBlock(this.editor, 'video')
+      Enter: () => exitBlock(this.editor, 'video'),
+      Backspace: () => figureBackspace(this.editor),
+      Delete: () => figureDelete(this.editor)
     }
   }
 })
