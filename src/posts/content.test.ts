@@ -11,7 +11,9 @@ describe('content/posts', () => {
         ?.summary
     ).toBeDefined()
     for (const { meta, summary } of summaries) {
-      expect(summary ?? '', meta.slug).not.toMatch(/\[\^?\w+\]/)
+      expect(summary ?? '', meta.slug).not.toMatch(
+        /\[\^?\w+\]/
+      )
     }
   })
 })
