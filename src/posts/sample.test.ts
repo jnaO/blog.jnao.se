@@ -114,4 +114,14 @@ describe('content/posts/sample.md', () => {
       )
     ).toBe(true)
   })
+
+  it('links to the video by a time and by the bare id', async () => {
+    const links = walk((await load()).doc).flatMap((node) =>
+      (node.marks ?? [])
+        .filter((mark) => mark.type === 'link')
+        .map((mark) => mark.attrs?.href)
+    )
+    expect(links).toContain('#video-punka@0:20')
+    expect(links).toContain('#video-punka')
+  })
 })

@@ -33,15 +33,17 @@ export function PostVideo({
   start = 0,
   caption
 }: Props) {
+  const id = videoId(src)
   return (
     <figure
       className="figure"
-      id={videoId(src)}
+      id={id}
       data-size={size}
       data-float={float}
       data-start={start > 0 ? start : undefined}
     >
       <PlayableVideo
+        id={id}
         src={start > 0 ? `${src}#t=${start}` : src}
         poster={poster}
         alt={alt}

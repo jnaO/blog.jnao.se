@@ -1,3 +1,8 @@
+import {
+  parseClock,
+  roundToMilliseconds
+} from '@/lib/clock'
+
 // Metadata is loaded from this readyState (HTMLMediaElement.HAVE_METADATA).
 const HAVE_METADATA = 1
 
@@ -29,3 +34,68 @@ export const seekVideo = (
     { once: true }
   )
 }
+
+export const VIDEO_ID_PREFIX = 'video-'
+
+const decode = (text: string) => {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
+}
+
+// Reads #video-<stem> and #video-<stem>@<clock>; a time that does not parse leaves out seconds.
+export const parseVideoHash = (
+  hash: string
+): { id: string; seconds?: number } | undefined => {
+  const text = decode(hash.replace(/^#/, ''))
+  if (!text.startsWith(VIDEO_ID_PREFIX)) return undefined
+  const at = text.indexOf('@')
+  if (at === -1) return { id: text }
+  const id = text.slice(0, at)
+  try {
+    return {
+      id,
+      seconds: roundToMilliseconds(
+        parseClock(text.slice(at + 1))
+      )
+    }
+  } catch {
+    return { id }
+  }
+}
+
+type Place = {
+  origin: string
+  pathname: string
+  search: string
+  hash: string
+}
+
+type ClickLike = {
+  button: number
+  metaKey: boolean
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  defaultPrevented: boolean
+}
+
+// A primary, unmodified click on a link to the hash already in the address bar: the browser fires no hashchange for it.
+export const isRepeatHashClick = (
+  click: ClickLike,
+  link: Place,
+  page: Place
+) =>
+  click.button === 0 &&
+  !click.metaKey &&
+  !click.ctrlKey &&
+  !click.shiftKey &&
+  !click.altKey &&
+  !click.defaultPrevented &&
+  link.hash !== '' &&
+  link.hash === page.hash &&
+  link.origin === page.origin &&
+  link.pathname === page.pathname &&
+  link.search === page.search

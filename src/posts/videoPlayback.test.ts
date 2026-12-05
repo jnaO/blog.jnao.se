@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isRepeatHashClick,
+  parseVideoHash,
   type SeekableMedia,
   seekVideo
 } from './videoPlayback'
@@ -80,5 +82,145 @@ describe('seekVideo', () => {
     media.fire('loadedmetadata')
     expect(media.currentTime).toBe(30)
     expect(media.listenerCount()).toBe(0)
+  })
+})
+
+describe('parseVideoHash', () => {
+  it('is undefined for an empty hash, a bare # and other fragments', () => {
+    expect(parseVideoHash('')).toBeUndefined()
+    expect(parseVideoHash('#')).toBeUndefined()
+    expect(parseVideoHash('#fn-1')).toBeUndefined()
+    expect(parseVideoHash('#t=5')).toBeUndefined()
+  })
+
+  it('reads the bare form as an id', () => {
+    expect(parseVideoHash('#video-punka')).toEqual({
+      id: 'video-punka'
+    })
+  })
+
+  it('reads the time after the first @ in whole milliseconds', () => {
+    expect(parseVideoHash('#video-punka@1:10')).toEqual({
+      id: 'video-punka',
+      seconds: 70
+    })
+    expect(parseVideoHash('#video-punka@0')).toEqual({
+      id: 'video-punka',
+      seconds: 0
+    })
+    expect(parseVideoHash('#video-punka@0:01.5')).toEqual({
+      id: 'video-punka',
+      seconds: 1.5
+    })
+    expect(
+      parseVideoHash('#video-punka@0:01.0004')
+    ).toEqual({
+      id: 'video-punka',
+      seconds: 1
+    })
+  })
+
+  it('decodes percent-encoding, @ included', () => {
+    expect(parseVideoHash('#video-punka%400:20')).toEqual({
+      id: 'video-punka',
+      seconds: 20
+    })
+    expect(parseVideoHash('#%76ideo-punka@5')).toEqual({
+      id: 'video-punka',
+      seconds: 5
+    })
+  })
+
+  it('keeps the raw text when percent-encoding is malformed', () => {
+    expect(parseVideoHash('#video-punka@%E0%A4%A')).toEqual(
+      {
+        id: 'video-punka'
+      }
+    )
+    expect(parseVideoHash('#video-pun%ka')).toEqual({
+      id: 'video-pun%ka'
+    })
+  })
+
+  it('lands on the video without a time when the time does not parse', () => {
+    expect(parseVideoHash('#video-punka@bad')).toEqual({
+      id: 'video-punka'
+    })
+    expect(parseVideoHash('#video-punka@')).toEqual({
+      id: 'video-punka'
+    })
+    expect(parseVideoHash('#video-punka@1@2')).toEqual({
+      id: 'video-punka'
+    })
+  })
+})
+
+describe('isRepeatHashClick', () => {
+  const page = {
+    origin: 'https://x.test',
+    pathname: '/sample',
+    search: '',
+    hash: '#video-punka@0:20'
+  }
+  const click = {
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    defaultPrevented: false
+  }
+
+  it('accepts a primary click on a link to the hash already shown', () => {
+    expect(isRepeatHashClick(click, page, page)).toBe(true)
+  })
+
+  it('rejects another hash, path, origin or query', () => {
+    expect(
+      isRepeatHashClick(
+        click,
+        { ...page, hash: '#fn-1' },
+        page
+      )
+    ).toBe(false)
+    expect(
+      isRepeatHashClick(
+        click,
+        { ...page, pathname: '/other' },
+        page
+      )
+    ).toBe(false)
+    expect(
+      isRepeatHashClick(
+        click,
+        { ...page, origin: 'https://y.test' },
+        page
+      )
+    ).toBe(false)
+    expect(
+      isRepeatHashClick(
+        click,
+        { ...page, search: '?a=1' },
+        page
+      )
+    ).toBe(false)
+  })
+
+  it('rejects a secondary button, a modifier and a prevented click', () => {
+    for (const change of [
+      { button: 1 },
+      { metaKey: true },
+      { ctrlKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { defaultPrevented: true }
+    ])
+      expect(
+        isRepeatHashClick(
+          { ...click, ...change },
+          page,
+          page
+        )
+      ).toBe(false)
   })
 })
