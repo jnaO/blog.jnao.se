@@ -25,6 +25,12 @@ export default async function AdminPage() {
               <Link href={`/${meta.slug}`}>
                 {meta.title}
               </Link>
+              <Link
+                href={`/admin/${meta.slug}`}
+                aria-label={`Edit ${meta.title}`}
+              >
+                Edit
+              </Link>
               <time
                 className={styles.date}
                 dateTime={meta.date}
