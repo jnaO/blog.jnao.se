@@ -15,7 +15,7 @@ const themes = {
 describe('theme colours', () => {
   it('derives the light palette from the source paper and ink', () => {
     expect(lightColours).toMatchObject({
-      paper: '#efeadf',
+      paper: '#fcfbf7',
       ink: '#161616',
       'ink-dim': '#575652',
       rule: '#c4c0b7',
@@ -69,7 +69,7 @@ describe('theme colours', () => {
 
   it('exports the light and dark paper', () => {
     expect(PAPER).toStrictEqual({
-      light: '#efeadf',
+      light: '#fcfbf7',
       dark: '#212120'
     })
   })
@@ -81,7 +81,7 @@ describe('theme colours', () => {
         .flatMap((k) => [`--dark-${k}`, `--light-${k}`])
         .sort()
     )
-    expect(vars['--light-paper']).toBe('#efeadf')
+    expect(vars['--light-paper']).toBe('#fcfbf7')
     expect(vars['--dark-ink']).toBe('#cdcac3')
   })
 })
