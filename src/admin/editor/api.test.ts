@@ -74,6 +74,15 @@ describe('saveMeta', () => {
       }).image
     ).toEqual({ src: '/a.jpg', alt: '' })
   })
+
+  it('writes no caption key for a blank caption', () => {
+    expect(
+      saveMeta({
+        ...meta,
+        image: { src: '/a.jpg', alt: 'A', caption: ' ' }
+      }).image
+    ).toEqual({ src: '/a.jpg', alt: 'A' })
+  })
 })
 
 describe('submitPost', () => {

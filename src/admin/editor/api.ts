@@ -26,9 +26,9 @@ export const saveMeta = ({
         image: {
           src: image.src,
           alt: image.alt,
-          ...(image.caption === undefined
-            ? {}
-            : { caption: image.caption })
+          ...(image.caption?.trim()
+            ? { caption: image.caption }
+            : {})
         }
       }
     : {})
