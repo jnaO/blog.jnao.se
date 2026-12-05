@@ -1,0 +1,36 @@
+@use "../styles/link";
+
+.frame {
+  position: relative;
+  display: block;
+}
+
+.mark {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid var(--light-rule);
+  border-radius: 50%;
+  background: var(--light-paper);
+  color: var(--light-ink);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--light-ink);
+    color: var(--light-paper);
+  }
+
+  @include link.focus-outline;
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-inline-start: 0.125rem;
+  }
+}
