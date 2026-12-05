@@ -8,7 +8,6 @@ import {
 
 const STEP_TEXT = {
   poster: 'rendering the poster',
-  encode: 'encoding',
   upload: 'uploading'
 } as const
 
@@ -43,16 +42,14 @@ const main = async () => {
     ...command,
     onStep: (step) => {
       endProgressLine()
-      console.log(STEP_TEXT[step])
+      if (step !== 'encode') console.log(STEP_TEXT[step])
     },
     onProgress: (fraction) => {
       const percent = Math.floor(fraction * 100)
       if (percent === shown) return
       shown = percent
       progressOpen = true
-      process.stdout.write(
-        `\r${STEP_TEXT.encode} ${percent}%`
-      )
+      process.stdout.write(`\r${'encoding'} ${percent}%`)
     }
   })
   endProgressLine()

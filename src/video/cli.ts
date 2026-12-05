@@ -36,30 +36,30 @@ const checkName = (name: string) => {
 
 const split = (argv: string[]) => {
   const positional: string[] = []
-  let posterAt: number | undefined
+  let poster: string | undefined
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index]
     if (argument === '--poster') {
       const value = argv[++index]
       if (value === undefined)
         throw usage('--poster needs a time like 1:42')
-      posterAt = parseClock(value)
+      poster = value
     } else if (argument.startsWith('--')) {
       throw usage(`Unknown option ${argument}`)
     } else positional.push(argument)
   }
-  return { positional, posterAt }
+  return { positional, poster }
 }
 
 export const parseCommand = (argv: string[]): Command => {
-  const { positional, posterAt } = split(argv)
+  const { positional, poster } = split(argv)
   if (positional[0] === 'poster') {
     const [, input, slug, stem, time] = positional
-    if (positional.length !== 5) throw usage()
-    if (posterAt !== undefined)
+    if (poster !== undefined)
       throw usage(
         '--poster applies to publishing; the poster command takes the time as its last argument'
       )
+    if (positional.length !== 5) throw usage()
     checkSlug(slug)
     checkName(stem)
     return {
@@ -79,6 +79,8 @@ export const parseCommand = (argv: string[]): Command => {
     input,
     slug,
     name,
-    ...(posterAt === undefined ? {} : { posterAt })
+    ...(poster === undefined
+      ? {}
+      : { posterAt: parseClock(poster) })
   }
 }

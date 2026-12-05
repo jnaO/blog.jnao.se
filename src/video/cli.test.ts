@@ -95,6 +95,12 @@ describe('parseCommand', () => {
     ).toThrow('--poster')
   })
 
+  it('names --poster before counting the poster arguments', () => {
+    expect(() =>
+      parseCommand(['poster', 'a.mp4', '--poster', '1:00'])
+    ).toThrow('--poster applies to publishing')
+  })
+
   it('rejects missing arguments and unknown options', () => {
     expect(() => parseCommand([])).toThrow('Usage')
     expect(() =>
