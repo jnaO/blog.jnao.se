@@ -14,28 +14,31 @@ import {
   escapeRegExp
 } from './container'
 import {
-  FIGURE_FLOATS,
-  FIGURE_SIZES,
-  type FigureFloat,
-  type FigureSize,
-  pick,
+  DEFAULT_FLOAT,
+  DEFAULT_SIZE,
+  IMAGE_LINE,
+  layoutFromElement,
+  layoutFromWords,
+  layoutWords,
   unescapeAlt,
   writeAlt,
   writeSrc
 } from './figure'
 
-const DEFAULT_SIZE: FigureSize = 'column'
-const DEFAULT_FLOAT: FigureFloat = 'none'
+const MILLISECONDS = 1000
 const START_PREFIX = 'start='
 const ID_PREFIX = 'video-'
 
 const SRC_SOURCE = `${escapeRegExp(MEDIA_ORIGIN)}/videos/${SLUG_SOURCE}/(${SLUG_SOURCE})\\.mp4`
 const SRC_PATTERN = new RegExp(`^${SRC_SOURCE}$`)
 
-// Open line, src line, poster line, at most one caption line, closing `:::` line.
-const VIDEO_PATTERN = new RegExp(
-  `^:::video((?:[ \\t][^\\n]*)?)\\n(${SRC_SOURCE})\\n!\\[((?:\\\\[^\\n]|[^\\\\\\]\\n])*)\\]\\((?:<([^<>\\n]+)>|([^\\s)<>]+))\\)\\n(?:([^\\n]+)\\n)?:::[ \\t]*(?:\\n|$)`
-)
+// Open line, src line, image line, at most one caption line, closing `:::` line; the src line is any text until it is checked.
+const videoPattern = (srcLine: string) =>
+  new RegExp(
+    String.raw`^:::video((?:[ \t][^\n]*)?)\n(${srcLine})\n${IMAGE_LINE}\n(?:([^\n]+)\n)?:::[ \t]*(?:\n|$)`
+  )
+const VIDEO_PATTERN = videoPattern(SRC_SOURCE)
+const LOOSE_VIDEO_PATTERN = videoPattern(String.raw`[^\n]+`)
 
 // The id is the file name of a src that matches SRC_PATTERN.
 export const videoId = (src: string) => {
@@ -48,17 +51,20 @@ export const videoId = (src: string) => {
   return `${ID_PREFIX}${match[1]}`
 }
 
-// Reads the `start=<clock>` word as seconds, 0 without one; null for a second word or one that does not parse.
+// Reads the `start=<clock>` word as seconds to whole milliseconds, 0 without one; undefined for a second word or one that does not parse.
 const readStart = (words: string[]) => {
   const starts = words.filter((word) =>
     word.startsWith(START_PREFIX)
   )
-  if (starts.length > 1) return null
+  if (starts.length > 1) return undefined
   if (starts.length === 0) return 0
   try {
-    return parseClock(starts[0].slice(START_PREFIX.length))
+    const seconds = parseClock(
+      starts[0].slice(START_PREFIX.length)
+    )
+    return Math.round(seconds * MILLISECONDS) / MILLISECONDS
   } catch {
-    return null
+    return undefined
   }
 }
 
@@ -110,19 +116,12 @@ export const Video = Node.create({
           const video = element.querySelector('video')
           if (!video) return false
           return {
-            src: video.getAttribute('src'),
+            src: video
+              .getAttribute('src')
+              ?.replace(/#.*$/, ''),
             poster: video.getAttribute('poster'),
             alt: video.getAttribute('aria-label') ?? '',
-            size: pick(
-              FIGURE_SIZES,
-              [element.getAttribute('data-size')],
-              DEFAULT_SIZE
-            ),
-            float: pick(
-              FIGURE_FLOATS,
-              [element.getAttribute('data-float')],
-              DEFAULT_FLOAT
-            ),
+            ...layoutFromElement(element),
             start:
               Number(
                 element.getAttribute('data-start') ?? 0
@@ -172,11 +171,24 @@ export const Video = Node.create({
     level: 'block',
     start: containerStart('video'),
     tokenize: (src, _tokens, lexer) => {
+      const loose = LOOSE_VIDEO_PATTERN.exec(src)
+      if (!loose) return undefined
+      const words = loose[1].trim().split(/\s+/)
+      const start = readStart(words)
+      if (start === undefined) {
+        throw new UnsupportedMarkdownError(
+          `video start must be a time like 1:42: "${words.filter((word) => word.startsWith(START_PREFIX)).join(' ')}"`
+        )
+      }
       const match = VIDEO_PATTERN.exec(src)
-      if (!match) return undefined
+      if (!match) {
+        throw new UnsupportedMarkdownError(
+          `video src must be ${MEDIA_ORIGIN}/videos/<slug>/<name>.mp4: "${snippet(loose[2])}"`
+        )
+      }
       const [
         raw,
-        wordsText,
+        ,
         videoSrc,
         ,
         alt,
@@ -184,9 +196,6 @@ export const Video = Node.create({
         barePoster,
         caption
       ] = match
-      const words = wordsText.trim().split(/\s+/)
-      const start = readStart(words)
-      if (start === null) return undefined
       return {
         type: 'video',
         raw,
@@ -207,12 +216,7 @@ export const Video = Node.create({
         src: token.src,
         poster: token.poster,
         alt: token.alt,
-        size: pick(FIGURE_SIZES, token.words, DEFAULT_SIZE),
-        float: pick(
-          FIGURE_FLOATS,
-          token.words,
-          DEFAULT_FLOAT
-        ),
+        ...layoutFromWords(token.words),
         start: token.start
       }
     }
@@ -226,8 +230,7 @@ export const Video = Node.create({
     videoId(src ?? '')
     const open = [
       ':::video',
-      size !== DEFAULT_SIZE && size,
-      float !== DEFAULT_FLOAT && float,
+      ...layoutWords(size, float),
       start > 0 &&
         `${START_PREFIX}${formatClock(start, 'floor')}`
     ]

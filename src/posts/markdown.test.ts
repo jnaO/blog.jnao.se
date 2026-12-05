@@ -153,21 +153,44 @@ const VIDEO = (open: string) =>
 
 describe('unsupported Markdown', () => {
   it.each([
-    ['a bad start', `${VIDEO(' start=1:60')}\n:::`],
-    ['an unreadable start', `${VIDEO(' start=soon')}\n:::`],
-    ['two starts', `${VIDEO(' start=1 start=2')}\n:::`],
+    [
+      'a bad start',
+      `${VIDEO(' start=1:60')}\n:::`,
+      /video start must be a time like 1:42: "start=1:60"/
+    ],
+    [
+      'an unreadable start',
+      `${VIDEO(' start=soon')}\n:::`,
+      /video start must be a time like 1:42: "start=soon"/
+    ],
+    [
+      'two starts',
+      `${VIDEO(' start=1 start=2')}\n:::`,
+      /video start must be a time like 1:42/
+    ],
     [
       'an http src',
-      ':::video\nhttp://media.jnao.se/videos/a/b.mp4\n![A](/a.jpg)\n:::'
+      ':::video\nhttp://media.jnao.se/videos/a/b.mp4\n![A](/a.jpg)\n:::',
+      /video src must be https:\/\/media\.jnao\.se\/videos\/<slug>\/<name>\.mp4: "http:\/\/media/
     ],
     [
       'another host',
-      ':::video\nhttps://example.com/videos/a/b.mp4\n![A](/a.jpg)\n:::'
+      ':::video\nhttps://example.com/videos/a/b.mp4\n![A](/a.jpg)\n:::',
+      /video src must be/
     ],
     [
       'a src that is not .mp4',
-      ':::video\nhttps://media.jnao.se/videos/a/b.mov\n![A](/a.jpg)\n:::'
-    ],
+      ':::video\nhttps://media.jnao.se/videos/a/b.mov\n![A](/a.jpg)\n:::',
+      /video src must be/
+    ]
+  ])(
+    'rejects a video with %s, saying what is wrong',
+    (_case, markdown, message) => {
+      expect(() => parseMarkdown(markdown)).toThrow(message)
+    }
+  )
+
+  it.each([
     [
       'a missing poster',
       ':::video\nhttps://media.jnao.se/videos/a/b.mp4\n:::'

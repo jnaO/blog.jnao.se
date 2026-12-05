@@ -21,7 +21,7 @@ import {
   type FigureFloat,
   type FigureSize
 } from './figure'
-import { videoId } from './video'
+import { Video, videoId } from './video'
 
 const SRC = '/images/sample/photo.jpg'
 
@@ -513,6 +513,49 @@ describe('video', () => {
         })
       )
     ).toContain('href="#video-punka@1:07"')
+  })
+
+  it('rounds start to whole milliseconds, as it is written', () => {
+    const read = (word: string) =>
+      parseMarkdown(
+        `:::video start=${word}\n${VIDEO_SRC}\n![A clip](${POSTER})\n:::`
+      ).content?.[0].attrs?.start
+    expect(read('0:00.0004')).toBe(0)
+    expect(read('0:00.0006')).toBe(0.001)
+    expect(
+      expectRoundTrip(doc(video({ start: 0.001 })))
+    ).toContain('start=0:00.001')
+  })
+
+  it('reads a video pasted from the site without its #t= fragment', () => {
+    const rule = (
+      Video.config.parseHTML as unknown as () => {
+        getAttrs: (
+          element: unknown
+        ) => Record<string, unknown>
+      }[]
+    ).call({})[0]
+    const published: Record<string, string> = {
+      'data-start': '67',
+      'data-size': 'wide'
+    }
+    const element = {
+      getAttribute: (name: string) =>
+        published[name] ?? null,
+      querySelector: () => ({
+        getAttribute: (name: string) =>
+          ({
+            src: `${VIDEO_SRC}#t=67`,
+            poster: POSTER,
+            'aria-label': 'A clip'
+          })[name] ?? null
+      })
+    }
+    expect(rule.getAttrs(element)).toMatchObject({
+      src: VIDEO_SRC,
+      start: 67,
+      size: 'wide'
+    })
   })
 
   it('derives the id from the file name', () => {

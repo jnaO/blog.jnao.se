@@ -103,7 +103,7 @@ const measureNode = async (
   return measured
 }
 
-// Returns copies of meta and doc with width/height set on meta.image and every figure node.
+// Returns copies of meta and doc with width/height set on meta.image and every node in IMAGE_SOURCE (figure and video).
 export const measurePostImages = async (
   meta: PostMeta,
   doc: JSONContent,
