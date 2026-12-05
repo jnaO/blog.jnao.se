@@ -15,7 +15,6 @@ import {
   type EncodeOptions,
   type EncodeResult,
   encodeVideo,
-  formatClock,
   HdrVideoError,
   outputSize,
   type Probe,
@@ -69,6 +68,7 @@ export type PublishDeps = {
     key: string
   ) => Promise<void>
   writePoster: typeof writePoster
+  writeFile: typeof writeFile
 }
 
 const defaultDeps = (): PublishDeps => ({
@@ -77,7 +77,8 @@ const defaultDeps = (): PublishDeps => ({
   probeVideo,
   encodeVideo,
   uploadVideo,
-  writePoster
+  writePoster,
+  writeFile
 })
 
 const MAX_STEM_ATTEMPTS = 1000
@@ -184,20 +185,31 @@ export const publishVideo = async (
       encoded,
       objectKey(slug, stem)
     )
+    const uploaded = `The video is uploaded to ${objectUrl(slug, stem)}, but`
     try {
       await mkdir(path.dirname(destination), {
         recursive: true
       })
-      await writeFile(destination, await readFile(frame), {
-        flag: 'wx'
-      })
+      await deps.writeFile(
+        destination,
+        await readFile(frame),
+        { flag: 'wx' }
+      )
     } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === 'EEXIST')
+        throw new Error(
+          `${uploaded} ${posterUrl(slug, stem)} was created meanwhile, so its poster was not saved. Run pnpm video again to publish under the next free name.`,
+          { cause: error }
+        )
+      await rm(destination, { force: true })
       const reason =
         error instanceof Error
           ? error.message
           : String(error)
       throw new Error(
-        `The video is uploaded to ${objectUrl(slug, stem)}, but its poster could not be saved (${reason}). Run \`pnpm video poster ${shellQuote(input)} ${slug} ${stem} ${formatClock(posterAt, 'floor')}\` to write it.`
+        `${uploaded} its poster could not be saved (${reason}). Run \`pnpm video poster ${shellQuote(input)} ${slug} ${stem} ${posterAt}\` to write it.`,
+        { cause: error }
       )
     }
     return {
@@ -236,10 +248,6 @@ export const replacePoster = async (
     ...overrides
   }
   const destination = posterPath(deps.publicDir, slug, stem)
-  if (!existsSync(destination))
-    throw new Error(
-      `No poster to replace: ${posterUrl(slug, stem)}`
-    )
   const probe = await deps.probeVideo(input)
   assertPosterTime(
     atSeconds,
@@ -252,6 +260,9 @@ export const replacePoster = async (
     `.${stem}.${randomUUID()}.tmp.jpg`
   )
   try {
+    await mkdir(path.dirname(destination), {
+      recursive: true
+    })
     await deps.writePoster(input, temp, atSeconds, size)
     await rename(temp, destination)
   } finally {

@@ -1,5 +1,9 @@
 import { stat } from 'node:fs/promises'
-import { runChecked, runCommand } from './run.ts'
+import {
+  runChecked,
+  runCommand,
+  stderrTail
+} from './run.ts'
 
 export type Probe = {
   width: number
@@ -304,9 +308,11 @@ export const writePoster = async (
     posterArgs(input, output, atSeconds, size)
   )
   const written = await stat(output).catch(() => undefined)
-  if (written?.size) return
-  const reason = result.stderr.trim().split('\n').at(-1)
-  throw new Error(
-    `No frame at ${formatClock(atSeconds, 'floor')} in ${input}${reason ? ` (${reason})` : ''}`
-  )
+  const at = formatClock(atSeconds, 'floor')
+  if (result.code !== 0)
+    throw new Error(
+      `ffmpeg could not write a poster frame at ${at} from ${input} (exit ${result.code}): ${stderrTail(result.stderr)}`
+    )
+  if (!written?.size)
+    throw new Error(`No frame at ${at} in ${input}`)
 }

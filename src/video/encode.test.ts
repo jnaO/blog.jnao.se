@@ -551,6 +551,24 @@ describe.skipIf(!hasFfmpeg)('encodeVideo (ffmpeg)', () => {
         width: 642,
         height: 362
       })
-    ).rejects.toThrow(/^No frame at 1:39 in /)
+    ).rejects.toThrow(
+      /^ffmpeg could not write a poster frame at 1:39 /
+    )
+  })
+
+  it('rejects a non-zero exit even when an output file exists', async () => {
+    const output = path.join(dir, 'partial.jpg')
+    await writeFile(output, 'partial')
+    await expect(
+      writePoster(
+        path.join(dir, 'missing.mp4'),
+        output,
+        1,
+        {
+          width: 642,
+          height: 362
+        }
+      )
+    ).rejects.toThrow(/exit \d+\)[\s\S]*missing\.mp4/)
   })
 })

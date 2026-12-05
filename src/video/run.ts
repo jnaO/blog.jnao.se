@@ -14,6 +14,16 @@ export type RunResult = {
 }
 
 const STDERR_TAIL = 2000
+const TAIL_LINES = 5
+
+// The last non-empty lines of stderr, at most STDERR_TAIL characters.
+export const stderrTail = (stderr: string) =>
+  stderr
+    .split('\n')
+    .filter((line) => line.trim())
+    .slice(-TAIL_LINES)
+    .join('\n')
+    .slice(-STDERR_TAIL)
 
 export class CommandError extends Error {
   readonly code: number

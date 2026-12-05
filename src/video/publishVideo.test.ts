@@ -85,6 +85,7 @@ describe('publishVideo', () => {
     remote = new Set()
     deps = {
       publicDir,
+      writeFile,
       objectExists: async (_r2, key) => remote.has(key),
       probeVideo: async () => ({
         width: 1920,
@@ -257,23 +258,43 @@ describe('publishVideo', () => {
     expect(uploaded).toEqual([])
   })
 
-  it('names the uploaded URL and the recovery step when the poster cannot be saved', async () => {
-    deps.uploadVideo = async () => {
-      await mkdir(
-        path.join(publicDir, 'images/santa-teresa'),
-        { recursive: true }
-      )
-      await writeFile(
-        path.join(
-          publicDir,
-          'images/santa-teresa/punka.jpg'
-        ),
-        'raced'
-      )
-    }
-    await expect(publish()).rejects.toThrow(
-      /^The video is uploaded to https:\/\/media\.jnao\.se\/videos\/santa-teresa\/punka\.mp4, but its poster could not be saved \(.*EEXIST.*\)\. Run `pnpm video poster '\/in\/Santa Teresa \(1\)\.mp4' santa-teresa punka 0:01` to write it\.$/
+  it('says the name collided when the poster path appears during the upload', async () => {
+    const file = path.join(
+      publicDir,
+      'images/santa-teresa/punka.jpg'
     )
+    deps.uploadVideo = async () => {
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, 'raced')
+    }
+    const failure = await publish().catch((error) => error)
+    expect(failure.message).toBe(
+      'The video is uploaded to https://media.jnao.se/videos/santa-teresa/punka.mp4, but /images/santa-teresa/punka.jpg was created meanwhile, so its poster was not saved. Run pnpm video again to publish under the next free name.'
+    )
+    expect(failure.cause).toBeInstanceOf(Error)
+    expect(await readFile(file, 'utf8')).toBe('raced')
+  })
+
+  it('names the URL and the recovery command when the poster write fails, and removes the partial file', async () => {
+    const file = path.join(
+      publicDir,
+      'images/santa-teresa/punka.jpg'
+    )
+    const full = Object.assign(new Error('no space left'), {
+      code: 'ENOSPC'
+    })
+    deps.writeFile = async (target, data, options) => {
+      await writeFile(target, 'part', options)
+      throw full
+    }
+    const failure = await publish({ posterAt: 62.5 }).catch(
+      (error) => error
+    )
+    expect(failure.message).toBe(
+      "The video is uploaded to https://media.jnao.se/videos/santa-teresa/punka.mp4, but its poster could not be saved (no space left). Run `pnpm video poster '/in/Santa Teresa (1).mp4' santa-teresa punka 62.5` to write it."
+    )
+    expect(failure.cause).toBe(full)
+    expect(existsSync(file)).toBe(false)
   })
 
   it('reports each step', async () => {
@@ -390,17 +411,44 @@ describe('replacePoster', () => {
     expect(await readFile(file, 'utf8')).toBe('old')
   })
 
-  it('refuses a poster that does not exist', async () => {
-    await expect(
-      replacePoster(
-        {
-          input: '/in.mp4',
-          slug: 's',
-          stem: 'nope',
-          atSeconds: 5
-        },
-        deps([])
+  it('creates the poster when none exists', async () => {
+    const calls: string[] = []
+    const poster = await replacePoster(
+      {
+        input: '/in.mp4',
+        slug: 's',
+        stem: 'nope',
+        atSeconds: 5
+      },
+      deps(calls)
+    )
+    expect(poster).toBe('/images/s/nope.jpg')
+    expect(
+      await readFile(
+        path.join(publicDir, 'images/s/nope.jpg'),
+        'utf8'
       )
-    ).rejects.toThrow('nope')
+    ).toBe('new')
+  })
+
+  it('creates the poster directory when it is missing', async () => {
+    await rm(path.join(publicDir, 'images'), {
+      recursive: true
+    })
+    await replacePoster(
+      {
+        input: '/in.mp4',
+        slug: 's',
+        stem: 'a',
+        atSeconds: 5
+      },
+      deps([])
+    )
+    expect(
+      await readFile(
+        path.join(publicDir, 'images/s/a.jpg'),
+        'utf8'
+      )
+    ).toBe('new')
   })
 })
