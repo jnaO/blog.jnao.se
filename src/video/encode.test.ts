@@ -303,6 +303,19 @@ describe('assertPosterTime', () => {
       'The video is 0:02.999 long, so it has no frame at 0:03.'
     )
   })
+  it('is exact for values that are inexact in binary', () => {
+    expect(() => assertPosterTime(4.03, 4.03)).toThrow(
+      'no frame at 0:04.03.'
+    )
+    expect(() => assertPosterTime(2, 1.005)).toThrow(
+      'The video is 0:01.005 long'
+    )
+  })
+  it('shows h:mm:ss from one hour', () => {
+    expect(() => assertPosterTime(4000, 3723)).toThrow(
+      'The video is 1:02:03 long, so it has no frame at 1:06:40.'
+    )
+  })
   it('appends the caller hint', () => {
     expect(() =>
       assertPosterTime(9, 3, 'Pick an earlier time.')
@@ -538,6 +551,6 @@ describe.skipIf(!hasFfmpeg)('encodeVideo (ffmpeg)', () => {
         width: 642,
         height: 362
       })
-    ).rejects.toThrow()
+    ).rejects.toThrow(/^No frame at 1:39 in /)
   })
 })

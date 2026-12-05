@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises'
-import { runChecked } from './run.ts'
+import { runChecked, runCommand } from './run.ts'
 
 export type Probe = {
   width: number
@@ -183,18 +183,27 @@ export const encodeArgs = (
   ]
 }
 
-const MS = 1000
+const MICROSECONDS = 1e6
+const MS_PER_SECOND = 1000
 
-// m:ss with up to three decimals; the digits are cut off, not rounded, in the given direction.
-const clock = (
+// m:ss, or h:mm:ss from one hour, rounded to whole milliseconds in the given direction.
+export const formatClock = (
   seconds: number,
   round: 'floor' | 'ceil'
 ) => {
-  const total = Math[round](seconds * MS) / MS
-  const minutes = Math.floor(total / 60)
-  const rest = Number((total - minutes * 60).toFixed(3))
-  const [whole, fraction] = String(rest).split('.')
-  return `${minutes}:${whole.padStart(2, '0')}${fraction ? `.${fraction}` : ''}`
+  const micro = Math.round(seconds * MICROSECONDS)
+  const ms = Math[round](micro / MS_PER_SECOND)
+  const wholeSeconds = Math.floor(ms / MS_PER_SECOND)
+  const fraction = String(ms % MS_PER_SECOND)
+    .padStart(3, '0')
+    .replace(/0+$/, '')
+  const hours = Math.floor(wholeSeconds / 3600)
+  const minutes = Math.floor((wholeSeconds % 3600) / 60)
+  const rest = String(wholeSeconds % 60).padStart(2, '0')
+  const tail = `${rest}${fraction ? `.${fraction}` : ''}`
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${tail}`
+    : `${minutes}:${tail}`
 }
 
 export const assertPosterTime = (
@@ -204,7 +213,7 @@ export const assertPosterTime = (
 ) => {
   if (duration > 0 && atSeconds >= duration)
     throw new Error(
-      `The video is ${clock(duration, 'floor')} long, so it has no frame at ${clock(atSeconds, 'ceil')}.${hint ? ` ${hint}` : ''}`
+      `The video is ${formatClock(duration, 'floor')} long, so it has no frame at ${formatClock(atSeconds, 'ceil')}.${hint ? ` ${hint}` : ''}`
     )
 }
 
@@ -290,17 +299,14 @@ export const writePoster = async (
   atSeconds: number,
   size: Size
 ) => {
-  assertPosterTime(
-    atSeconds,
-    (await probeVideo(input)).duration
-  )
-  await runChecked(
+  const result = await runCommand(
     'ffmpeg',
     posterArgs(input, output, atSeconds, size)
   )
   const written = await stat(output).catch(() => undefined)
-  if (!written?.size)
-    throw new Error(
-      `No frame at ${atSeconds} s in ${input}`
-    )
+  if (written?.size) return
+  const reason = result.stderr.trim().split('\n').at(-1)
+  throw new Error(
+    `No frame at ${formatClock(atSeconds, 'floor')} in ${input}${reason ? ` (${reason})` : ''}`
+  )
 }

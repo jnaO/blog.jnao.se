@@ -15,6 +15,7 @@ import {
   type EncodeOptions,
   type EncodeResult,
   encodeVideo,
+  formatClock,
   HdrVideoError,
   outputSize,
   type Probe,
@@ -117,6 +118,11 @@ export const pickStem = async (
   throw new Error(`No free name for "${name}"`)
 }
 
+const shellQuote = (text: string) =>
+  /^[\w@%+=:,./-]+$/.test(text)
+    ? text
+    : `'${text.replaceAll("'", "'\\''")}'`
+
 const posterPath = (
   publicDir: string,
   slug: string,
@@ -178,12 +184,22 @@ export const publishVideo = async (
       encoded,
       objectKey(slug, stem)
     )
-    await mkdir(path.dirname(destination), {
-      recursive: true
-    })
-    await writeFile(destination, await readFile(frame), {
-      flag: 'wx'
-    })
+    try {
+      await mkdir(path.dirname(destination), {
+        recursive: true
+      })
+      await writeFile(destination, await readFile(frame), {
+        flag: 'wx'
+      })
+    } catch (error) {
+      const reason =
+        error instanceof Error
+          ? error.message
+          : String(error)
+      throw new Error(
+        `The video is uploaded to ${objectUrl(slug, stem)}, but its poster could not be saved (${reason}). Run \`pnpm video poster ${shellQuote(input)} ${slug} ${stem} ${formatClock(posterAt, 'floor')}\` to write it.`
+      )
+    }
     return {
       src: objectUrl(slug, stem),
       poster: posterUrl(slug, stem),

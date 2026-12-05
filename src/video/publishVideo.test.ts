@@ -257,6 +257,25 @@ describe('publishVideo', () => {
     expect(uploaded).toEqual([])
   })
 
+  it('names the uploaded URL and the recovery step when the poster cannot be saved', async () => {
+    deps.uploadVideo = async () => {
+      await mkdir(
+        path.join(publicDir, 'images/santa-teresa'),
+        { recursive: true }
+      )
+      await writeFile(
+        path.join(
+          publicDir,
+          'images/santa-teresa/punka.jpg'
+        ),
+        'raced'
+      )
+    }
+    await expect(publish()).rejects.toThrow(
+      /^The video is uploaded to https:\/\/media\.jnao\.se\/videos\/santa-teresa\/punka\.mp4, but its poster could not be saved \(.*EEXIST.*\)\. Run `pnpm video poster '\/in\/Santa Teresa \(1\)\.mp4' santa-teresa punka 0:01` to write it\.$/
+    )
+  })
+
   it('reports each step', async () => {
     const steps: string[] = []
     await publish({

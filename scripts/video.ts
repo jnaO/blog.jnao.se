@@ -42,14 +42,17 @@ const main = async () => {
     ...command,
     onStep: (step) => {
       endProgressLine()
-      if (step !== 'encode') console.log(STEP_TEXT[step])
+      if (step === 'encode') {
+        process.stdout.write('encoding')
+        progressOpen = true
+      } else console.log(STEP_TEXT[step])
     },
     onProgress: (fraction) => {
       const percent = Math.floor(fraction * 100)
       if (percent === shown) return
       shown = percent
       progressOpen = true
-      process.stdout.write(`\r${'encoding'} ${percent}%`)
+      process.stdout.write(`\rencoding ${percent}%`)
     }
   })
   endProgressLine()
