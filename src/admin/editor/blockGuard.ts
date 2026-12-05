@@ -1,3 +1,4 @@
+import { isHistoryTransaction } from '@tiptap/pm/history'
 import type { Node } from '@tiptap/pm/model'
 import {
   Plugin,
@@ -47,13 +48,14 @@ export const keepsGuardedBlocks = (tr: Transaction) =>
 
 const key = new PluginKey('blockGuard')
 
-// Drops any transaction that turns a figure, pull quote or note into another block type or wraps it, unless marked ALLOW_BLOCK_CHANGE. A space typed inside one is inserted as text, so no textblock or wrapping input rule runs there.
+// Drops any transaction that turns a figure, pull quote or note into another block type or wraps it, unless marked ALLOW_BLOCK_CHANGE or made by undo or redo. A space typed inside one is inserted as text, so no textblock or wrapping input rule runs there.
 export const blockGuardPlugin = () =>
   new Plugin({
     key,
     filterTransaction: (tr) =>
       !tr.docChanged ||
       tr.getMeta(ALLOW_BLOCK_CHANGE) === true ||
+      isHistoryTransaction(tr) ||
       keepsGuardedBlocks(tr),
     props: {
       handleTextInput(view, from, to, text) {

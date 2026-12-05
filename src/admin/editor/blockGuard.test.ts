@@ -1,5 +1,6 @@
 import { getSchema, type JSONContent } from '@tiptap/core'
 import { setBlockType, wrapIn } from '@tiptap/pm/commands'
+import { history, redo, undo } from '@tiptap/pm/history'
 import { wrapInList } from '@tiptap/pm/schema-list'
 import {
   EditorState,
@@ -203,5 +204,71 @@ describe('blockGuardPlugin', () => {
     expect(
       run(state, heading(2)).doc.child(0).type.name
     ).toBe('heading')
+  })
+
+  describe('with undo history', () => {
+    const withHistory = (
+      json: JSONContent,
+      pos: number
+    ) => {
+      const state = EditorState.create({
+        schema,
+        doc: schema.nodeFromJSON(json),
+        plugins: [history(), plugin]
+      })
+      return state.apply(
+        state.tr.setSelection(
+          TextSelection.create(state.doc, pos)
+        )
+      )
+    }
+
+    const names = (state: EditorState) =>
+      state.doc.content.content.map(
+        (node) => node.type.name
+      )
+
+    it('undoes and redoes a pull quote toggled on and off', () => {
+      const toggle =
+        (name: 'pullQuote' | 'paragraph'): Command =>
+        (s, dispatch) =>
+          setBlockType(schema.nodes[name])(s, (tr) =>
+            dispatch(tr.setMeta(ALLOW_BLOCK_CHANGE, true))
+          )
+      let state = withHistory(doc(paragraph(text('Q'))), 1)
+      state = run(state, toggle('pullQuote'))
+      expect(names(state)).toEqual(['pullQuote'])
+      state = run(state, undo)
+      expect(names(state)).toEqual(['paragraph'])
+      state = run(state, redo)
+      expect(names(state)).toEqual(['pullQuote'])
+      state = run(state, toggle('paragraph'))
+      expect(names(state)).toEqual(['paragraph'])
+      state = run(state, undo)
+      expect(names(state)).toEqual(['pullQuote'])
+      state = run(state, redo)
+      expect(names(state)).toEqual(['paragraph'])
+    })
+
+    it('undoes and redoes removing and inserting a figure', () => {
+      let state = withHistory(
+        doc(paragraph(text('p')), figure),
+        1
+      )
+      const size = state.doc.child(1).nodeSize
+      state = state.apply(state.tr.delete(3, 3 + size))
+      expect(names(state)).toEqual(['paragraph'])
+      state = run(state, undo)
+      expect(names(state)).toEqual(['paragraph', 'figure'])
+      state = run(state, redo)
+      expect(names(state)).toEqual(['paragraph'])
+    })
+
+    it('undoes typing in a caption', () => {
+      let state = withHistory(doc(figure), 3)
+      state = state.apply(state.tr.insertText('x'))
+      state = run(state, undo)
+      expect(state.doc.child(0).textContent).toBe('Caption')
+    })
   })
 })
