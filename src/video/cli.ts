@@ -1,5 +1,5 @@
+import { parseClock } from '../lib/clock.ts'
 import { isValidSlug } from '../posts/postFile.ts'
-import { parseClock } from './publishVideo.ts'
 
 export type Command =
   | {

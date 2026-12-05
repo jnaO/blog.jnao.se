@@ -1,4 +1,5 @@
 import { stat } from 'node:fs/promises'
+import { formatClock } from '../lib/clock.ts'
 import {
   runChecked,
   runCommand,
@@ -185,29 +186,6 @@ export const encodeArgs = (
     '-nostats',
     output
   ]
-}
-
-const MICROSECONDS = 1e6
-const MS_PER_SECOND = 1000
-
-// m:ss, or h:mm:ss from one hour, rounded to whole milliseconds in the given direction.
-export const formatClock = (
-  seconds: number,
-  round: 'floor' | 'ceil'
-) => {
-  const micro = Math.round(seconds * MICROSECONDS)
-  const ms = Math[round](micro / MS_PER_SECOND)
-  const wholeSeconds = Math.floor(ms / MS_PER_SECOND)
-  const fraction = String(ms % MS_PER_SECOND)
-    .padStart(3, '0')
-    .replace(/0+$/, '')
-  const hours = Math.floor(wholeSeconds / 3600)
-  const minutes = Math.floor((wholeSeconds % 3600) / 60)
-  const rest = String(wholeSeconds % 60).padStart(2, '0')
-  const tail = `${rest}${fraction ? `.${fraction}` : ''}`
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${tail}`
-    : `${minutes}:${tail}`
 }
 
 export const assertPosterTime = (

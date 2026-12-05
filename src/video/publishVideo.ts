@@ -83,27 +83,6 @@ const defaultDeps = (): PublishDeps => ({
 
 const MAX_STEM_ATTEMPTS = 1000
 const DEFAULT_POSTER_AT = 1
-const CLOCK = /^(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)$/
-
-// Reads "7", "1:42" and "1:02:03", with optional fractional seconds, as seconds.
-export const parseClock = (text: string) => {
-  const match = CLOCK.exec(text)
-  if (!match)
-    throw new Error(`"${text}" is not a time like 1:42`)
-  const [, hours, minutes, seconds] = match
-  const clock = hours !== undefined || minutes !== undefined
-  if (
-    (clock && Number(seconds) >= 60) ||
-    (hours !== undefined && Number(minutes) >= 60)
-  )
-    throw new Error(`"${text}" is not a time like 1:42`)
-  return (
-    Number(hours ?? 0) * 3600 +
-    Number(minutes ?? 0) * 60 +
-    Number(seconds)
-  )
-}
-
 export const pickStem = async (
   name: string,
   taken: (stem: string) => Promise<boolean>
