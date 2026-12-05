@@ -21,6 +21,7 @@ import {
   footnotePlugin,
   noteKeyBlocked
 } from './footnoteRules'
+import { VideoView } from './VideoView'
 
 export const BODY_PLACEHOLDER = 'Start writing…'
 
@@ -65,6 +66,19 @@ const EditorFigure = Figure.extend({
 // Priority 1000: its shortcuts run before StarterKit's Enter, Backspace and Delete.
 const EditorVideo = Video.extend({
   priority: 1000,
+  addNodeView() {
+    return ReactNodeViewRenderer(VideoView, {
+      as: 'figure',
+      className: 'figure',
+      attrs: ({ node }) => ({
+        'data-size': node.attrs.size,
+        'data-float': node.attrs.float,
+        ...(node.attrs.start > 0
+          ? { 'data-start': node.attrs.start }
+          : {})
+      })
+    })
+  },
   addKeyboardShortcuts() {
     return {
       Enter: () => exitBlock(this.editor, 'video'),
