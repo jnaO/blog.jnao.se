@@ -31,12 +31,14 @@ export const startsFullscreen = ({
   landscape: boolean
 }) => coarse && landscape
 
-// A post video's preload once hydrated: metadata on a touch device, where webkitEnterFullscreen throws until metadata has loaded, else none (the server render's value).
+// A post video's preload once hydrated: metadata on a touch device in landscape, where a tap enters fullscreen and webkitEnterFullscreen throws until metadata has loaded, else none (the server render's value).
 export const postVideoPreload = ({
-  coarse
+  coarse,
+  landscape
 }: {
   coarse: boolean
-}) => (coarse ? 'metadata' : 'none')
+  landscape: boolean
+}) => (coarse && landscape ? 'metadata' : 'none')
 
 const ignore = () => undefined
 

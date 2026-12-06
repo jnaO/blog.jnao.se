@@ -186,13 +186,22 @@ describe('exitFullscreen', () => {
 })
 
 describe('postVideoPreload', () => {
-  it('loads metadata on a touch device, so the tap can enter fullscreen', () => {
-    expect(postVideoPreload({ coarse: true })).toBe(
-      'metadata'
-    )
+  it('loads metadata on a touch device in landscape, so the tap can enter fullscreen', () => {
+    expect(
+      postVideoPreload({ coarse: true, landscape: true })
+    ).toBe('metadata')
   })
 
-  it('loads nothing elsewhere', () => {
-    expect(postVideoPreload({ coarse: false })).toBe('none')
-  })
+  it.each([
+    [true, false],
+    [false, true],
+    [false, false]
+  ])(
+    'loads nothing for coarse %j, landscape %j',
+    (coarse, landscape) => {
+      expect(postVideoPreload({ coarse, landscape })).toBe(
+        'none'
+      )
+    }
+  )
 })

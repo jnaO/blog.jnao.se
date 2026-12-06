@@ -69,11 +69,22 @@ export function PlayableVideo({
       (!video.paused || video.played.length > 0)
     setPhase(started ? 'played' : 'ready')
     setPrinted(!started)
-    setPreload(
-      postVideoPreload({
-        coarse: matchMedia('(pointer: coarse)').matches
-      })
-    )
+  }, [])
+
+  useEffect(() => {
+    const coarse = matchMedia('(pointer: coarse)')
+    const landscape = matchMedia('(orientation: landscape)')
+    const update = () =>
+      setPreload(
+        postVideoPreload({
+          coarse: coarse.matches,
+          landscape: landscape.matches
+        })
+      )
+    update()
+    landscape.addEventListener('change', update)
+    return () =>
+      landscape.removeEventListener('change', update)
   }, [])
 
   useEffect(() => {
