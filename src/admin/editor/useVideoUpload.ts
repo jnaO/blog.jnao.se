@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react'
 import { requestPoster, uploadVideo } from './api'
 import { setVideoPoster } from './figureCommands'
 import { insertVideo } from './figureInsert'
+import { posterPreview } from './posterPreview'
 import { posterVersions } from './posterVersions'
 import type { VideoPhase } from './uploadStatus'
 import { useUploadQueue } from './useUploadQueue'
@@ -57,6 +58,7 @@ export function useVideoUpload(
           setError(`${name}: ${result.error}`)
           return
         }
+        posterPreview.set(src, undefined)
         posterVersions.bump(result.poster)
         if (editor && !editor.isDestroyed)
           setVideoPoster(editor, src, result.poster)

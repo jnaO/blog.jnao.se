@@ -272,6 +272,40 @@
   max-width: 100%;
 }
 
+.videoPrint {
+  position: relative;
+}
+
+.posterPreview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    visibility: hidden;
+
+    &[data-ready] {
+      visibility: visible;
+    }
+  }
+}
+
+.previewLabel {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+
 .noPoster {
   display: grid;
   place-items: center;

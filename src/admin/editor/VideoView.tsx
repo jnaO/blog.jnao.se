@@ -16,6 +16,8 @@ import {
   CAPTION_PLACEHOLDER,
   PRINT_ATTRIBUTE
 } from './FigureView'
+import { PosterFramePreview } from './PosterFramePreview'
+import { posterPreview } from './posterPreview'
 import { posterSrc, posterVersions } from './posterVersions'
 
 const Print = memo(PrintedImage)
@@ -29,7 +31,7 @@ export function VideoView({
   selected,
   selectionInside
 }: ReactNodeViewProps) {
-  const { poster, alt, width, height } = node.attrs
+  const { src, poster, alt, width, height } = node.attrs
   const empty = node.childCount === 0
   const getVersion = useCallback(
     () => posterVersions.get(poster),
@@ -40,14 +42,23 @@ export function VideoView({
     getVersion,
     getVersion
   )
+  const getPreview = useCallback(
+    () => posterPreview.get(src),
+    [src]
+  )
+  const preview = useSyncExternalStore(
+    posterPreview.subscribe,
+    getPreview,
+    getPreview
+  )
   return (
     <NodeViewWrapper>
-      {poster ? (
-        <div
-          contentEditable={false}
-          className={styles.print}
-          {...{ [PRINT_ATTRIBUTE]: '' }}
-        >
+      <div
+        contentEditable={false}
+        className={styles.videoPrint}
+        {...(poster ? { [PRINT_ATTRIBUTE]: '' } : {})}
+      >
+        {poster ? (
           <Print
             src={posterSrc(poster, version)}
             alt={alt}
@@ -55,15 +66,13 @@ export function VideoView({
             height={height ?? undefined}
             loading="lazy"
           />
-        </div>
-      ) : (
-        <p
-          contentEditable={false}
-          className={styles.noPoster}
-        >
-          {NO_POSTER}
-        </p>
-      )}
+        ) : (
+          <p className={styles.noPoster}>{NO_POSTER}</p>
+        )}
+        {src && preview !== undefined && (
+          <PosterFramePreview src={src} seconds={preview} />
+        )}
+      </div>
       <NodeViewContent<'figcaption'>
         as="figcaption"
         data-placeholder={CAPTION_PLACEHOLDER}

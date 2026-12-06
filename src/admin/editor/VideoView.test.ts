@@ -6,6 +6,7 @@ import {
   CAPTION_PLACEHOLDER,
   PRINT_ATTRIBUTE
 } from './FigureView'
+import { posterPreview } from './posterPreview'
 import { posterVersions } from './posterVersions'
 import { VideoView } from './VideoView'
 
@@ -81,5 +82,33 @@ describe('VideoView', () => {
       'This video has no poster. Type a poster time in the bar, then choose Set poster.'
     )
     expect(html).toContain('<figcaption')
+  })
+
+  it('shows no preview video while no poster time is typed', () => {
+    expect(render(1)).not.toContain('<video')
+  })
+
+  it('previews the typed poster time on a muted, hidden-until-seeked copy of the published video', () => {
+    posterPreview.set(
+      'https://media.jnao.se/videos/p/a.mp4',
+      72
+    )
+    try {
+      const html = render(1)
+      expect(attributes(html, 'video')).toMatchObject({
+        src: 'https://media.jnao.se/videos/p/a.mp4',
+        preload: 'auto',
+        'aria-hidden': 'true'
+      })
+      expect(html).toMatch(/<video[^>]* muted=""/)
+      expect(html).toContain(
+        'Preview at 1:12. Choose Set poster to keep it.'
+      )
+    } finally {
+      posterPreview.set(
+        'https://media.jnao.se/videos/p/a.mp4',
+        undefined
+      )
+    }
   })
 })

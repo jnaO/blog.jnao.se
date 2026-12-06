@@ -3,7 +3,7 @@
 import type { Editor } from '@tiptap/core'
 import type { EditorState } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   FIGURE_FLOATS,
   FIGURE_SIZES,
@@ -21,6 +21,7 @@ import {
   removeFigure,
   setFigureAttrs
 } from './figureCommands'
+import { posterPreview } from './posterPreview'
 
 const SIZE_LABELS: Record<FigureSize, string> = {
   column: 'Column',
@@ -161,6 +162,7 @@ export function FigureGroup({
       {figure.kind === 'video' && (
         <PosterField
           key={figure.src}
+          src={figure.src}
           busy={posterBusy}
           onSet={(at) => onSetPoster?.(figure.src, at)}
         />
@@ -222,16 +224,28 @@ export const canSetPoster = (text: string, busy: boolean) =>
   text.trim() !== '' &&
   readClockField(text) !== undefined
 
-// A poster time and the Set poster button, enabled while canSetPoster; Enter in the field presses it.
+// A poster time and the Set poster button, enabled while canSetPoster; Enter in the field presses it. A time that parses is the video's posterPreview while the field is mounted.
 function PosterField({
+  src,
   busy,
   onSet
 }: {
+  src: string
   busy: boolean
   onSet: (at: number) => void
 }) {
   const [text, setText] = useState('')
   const enabled = canSetPoster(text, busy)
+  const previewAt = canSetPoster(text, false)
+    ? readClockField(text)
+    : undefined
+  useEffect(() => {
+    posterPreview.set(src, previewAt)
+  }, [src, previewAt])
+  useEffect(
+    () => () => posterPreview.set(src, undefined),
+    [src]
+  )
   const set = () => {
     const at = readClockField(text)
     if (enabled && at !== undefined) onSet(at)

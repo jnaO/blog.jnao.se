@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createPosterPreview,
+  previewLabel
+} from './posterPreview'
+
+const SRC = 'https://media.jnao.se/videos/p/a.mp4'
+
+describe('createPosterPreview', () => {
+  it('has no preview time until one is set', () => {
+    expect(createPosterPreview().get(SRC)).toBeUndefined()
+  })
+
+  it('sets and clears one video’s preview time, notifying subscribers', () => {
+    const preview = createPosterPreview()
+    const listener = vi.fn()
+    preview.subscribe(listener)
+    preview.set(SRC, 12.5)
+    expect(preview.get(SRC)).toBe(12.5)
+    expect(
+      preview.get('https://media.jnao.se/videos/p/b.mp4')
+    ).toBeUndefined()
+    preview.set(SRC, undefined)
+    expect(preview.get(SRC)).toBeUndefined()
+    expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not notify when the time is unchanged', () => {
+    const preview = createPosterPreview()
+    const listener = vi.fn()
+    preview.set(SRC, 3)
+    preview.subscribe(listener)
+    preview.set(SRC, 3)
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('stops notifying after unsubscribe', () => {
+    const preview = createPosterPreview()
+    const listener = vi.fn()
+    preview.subscribe(listener)()
+    preview.set(SRC, 1)
+    expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+describe('previewLabel', () => {
+  it('names the time and how to keep the frame', () => {
+    expect(previewLabel(72)).toBe(
+      'Preview at 1:12. Choose Set poster to keep it.'
+    )
+  })
+})
