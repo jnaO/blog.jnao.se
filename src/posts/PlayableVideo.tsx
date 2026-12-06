@@ -5,6 +5,11 @@ import { PrintedImage } from '@/print/PrintedImage'
 import { FADE_MS } from '@/print/reveal'
 import styles from './PlayableVideo.module.scss'
 import {
+  enterFullscreen,
+  exitFullscreen,
+  startsFullscreen
+} from './videoFullscreen'
+import {
   isRepeatHashClick,
   parseVideoHash,
   pauseUnlessStarted,
@@ -151,6 +156,14 @@ export function PlayableVideo({
     if (!video) return
     seekVideo(video, targetRef.current)
     video.play().catch(() => undefined)
+    if (
+      startsFullscreen({
+        coarse: matchMedia('(pointer: coarse)').matches,
+        landscape: matchMedia('(orientation: landscape)')
+          .matches
+      })
+    )
+      enterFullscreen(video, document)
     focusAfterPlay.current = true
     setPhase('played')
   }
@@ -177,6 +190,9 @@ export function PlayableVideo({
             focusAfterPlay.current = true
           setPhase('played')
         }}
+        onEnded={(event) =>
+          exitFullscreen(event.currentTarget, document)
+        }
       />
       {printed && (
         <div
