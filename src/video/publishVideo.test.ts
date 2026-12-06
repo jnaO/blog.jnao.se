@@ -222,6 +222,14 @@ describe('publishVideo', () => {
     expect(calls).toEqual([])
   })
 
+  it('ends the poster time error with a given hint', async () => {
+    await expect(
+      publish({ posterAt: 102, hint: 'Pick another.' })
+    ).rejects.toThrow(
+      /^The video is 1:42 long, so it has no frame at 1:42\. Pick another\.$/
+    )
+  })
+
   it('fails before encoding when a short clip has no frame at 1 s', async () => {
     deps.probeVideo = async () => ({
       width: 640,
@@ -423,6 +431,23 @@ describe('replacePoster', () => {
       'The video is 0:10 long, so it has no frame at 0:10. Pick an earlier time as the last argument.'
     )
     expect(await readFile(file, 'utf8')).toBe('old')
+  })
+
+  it('ends the poster time error with a given hint', async () => {
+    await expect(
+      replacePoster(
+        {
+          input: '/in.mp4',
+          slug: 's',
+          stem: 'a',
+          atSeconds: 10,
+          hint: 'Pick another.'
+        },
+        deps([])
+      )
+    ).rejects.toThrow(
+      /^The video is 0:10 long, so it has no frame at 0:10\. Pick another\.$/
+    )
   })
 
   it('creates the poster when none exists', async () => {
