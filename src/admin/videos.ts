@@ -198,10 +198,12 @@ export const videoErrorCopy = (
     if (message.startsWith('ffmpeg '))
       return VIDEO_COPY.encode
   }
-  if (isPosterFrameError(message))
-    return context === 'poster'
-      ? VIDEO_COPY.posterFrame
-      : VIDEO_COPY.shortClip
+  if (isPosterFrameError(message)) {
+    if (context === 'poster') return VIDEO_COPY.posterFrame
+    return message.startsWith('No frame at')
+      ? VIDEO_COPY.shortClip
+      : VIDEO_COPY.encode
+  }
   const uploaded = UPLOADED.exec(message)
   if (uploaded) return uploadedCopy(uploaded[1], error)
   return message

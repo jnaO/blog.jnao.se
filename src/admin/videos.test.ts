@@ -308,12 +308,20 @@ describe('videoErrorCopy', () => {
     )
   })
 
-  it.each([
-    new Error(
-      'ffmpeg could not write a poster frame at 0:01 from /tmp/x (exit 1): y'
-    ),
-    new Error('No frame at 0:01 in /tmp/x')
-  ])(
+  it('says ffmpeg could not encode a clip whose poster frame failed on insert', () => {
+    expect(
+      videoErrorCopy(
+        new Error(
+          'ffmpeg could not write a poster frame at 0:01 from /tmp/x (exit 1): y'
+        ),
+        'insert'
+      )
+    ).toBe(
+      "ffmpeg couldn't encode this clip. Export it again as an MP4 or MOV file and insert that."
+    )
+  })
+
+  it.each([new Error('No frame at 0:01 in /tmp/x')])(
     'says an inserted clip is too short for a poster frame: %s',
     (error) => {
       expect(videoErrorCopy(error, 'insert')).toBe(
