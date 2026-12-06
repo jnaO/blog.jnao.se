@@ -154,11 +154,15 @@ const missingVariablesCopy = (message: string) => {
 // publishVideo's message for a poster write that failed after the upload starts with this and names the object URL.
 const UPLOADED = /^The video is uploaded to (\S+), but/
 
-const uploadedCopy = (url: string, error: Error) =>
-  (error.cause as NodeJS.ErrnoException | undefined)
-    ?.code === 'EEXIST'
-    ? `The clip is uploaded to ${url}, but another clip took its poster name meanwhile. Insert the clip again; it will be published under the next free name.`
-    : `The clip is uploaded to ${url}, but its poster couldn't be saved. Check that the disk has space, then insert the clip again.`
+const uploadedCopy = (url: string, error: Error) => {
+  const cause = error.cause as
+    | NodeJS.ErrnoException
+    | undefined
+  if (cause?.code === 'EEXIST')
+    return `The clip is uploaded to ${url}, but another clip took its poster name meanwhile. Insert the clip again; it will be published under the next free name.`
+  const reason = cause?.message ? ` (${cause.message})` : ''
+  return `The clip is uploaded to ${url}, but its poster couldn't be saved${reason}. Fix that, then insert the clip again.`
+}
 
 const isPosterFrameError = (message: string) =>
   message.startsWith(

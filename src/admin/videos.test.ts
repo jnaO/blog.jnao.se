@@ -355,7 +355,7 @@ describe('videoErrorCopy', () => {
     )
     const copy = videoErrorCopy(error, 'insert')
     expect(copy).toBe(
-      "The clip is uploaded to https://media.jnao.se/videos/p/a.mp4, but its poster couldn't be saved. Check that the disk has space, then insert the clip again."
+      "The clip is uploaded to https://media.jnao.se/videos/p/a.mp4, but its poster couldn't be saved (full). Fix that, then insert the clip again."
     )
     expect(copy).not.toContain('pnpm')
   })
