@@ -24,7 +24,7 @@ const BUSY =
 const SHORT_CLIP_HINT =
   'Insert a clip at least a second long.'
 
-// One publish at a time: pickStem and the upload race on the same name.
+// True while a publish runs; one runs at a time.
 let busy = false
 
 export async function POST(
