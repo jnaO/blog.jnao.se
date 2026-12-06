@@ -34,7 +34,7 @@ export type UploadedVideo = UploadedImage & {
   poster: string
 }
 
-// Inserts the block at figureSlot(pos), node-selects it and returns the position after it.
+// Inserts the block at figureSlot(pos), node-selects it, scrolls to it and returns the position after it.
 const insertBlock = (
   editor: Editor,
   pos: number,
@@ -67,23 +67,26 @@ export const insertFigure = (
     })
   )
 
-// Inserts a video block for a published clip with an empty alt; returns the position after it.
+// Inserts a video block for a published clip, with an empty alt, at figureSlot(pos) without replacing anything (before an empty paragraph there), leaving the selection and the scroll position alone; returns the position after it.
 export const insertVideo = (
   editor: Editor,
   pos: number,
   video: UploadedVideo
-) =>
-  insertBlock(
-    editor,
-    pos,
-    editor.state.schema.nodes.video.create({
-      src: video.src,
-      poster: video.poster,
-      alt: '',
-      width: video.width,
-      height: video.height
-    })
-  )
+) => {
+  const block = editor.state.schema.nodes.video.create({
+    src: video.src,
+    poster: video.poster,
+    alt: '',
+    width: video.width,
+    height: video.height
+  })
+  const { from } = figureSlot(editor.state.doc, pos)
+  editor.commands.command(({ tr }) => {
+    tr.insert(from, block)
+    return true
+  })
+  return from + block.nodeSize
+}
 
 // Video files (by MIME type) apart from every other file, each in its original order.
 export const splitVideos = (files: readonly File[]) => ({

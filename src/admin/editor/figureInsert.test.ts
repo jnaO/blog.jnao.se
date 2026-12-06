@@ -156,18 +156,12 @@ describe('insertVideo', () => {
     height: 1080
   }
 
-  it('inserts the video at the figure slot, selects it and returns the position after it', () => {
+  it('inserts the video at the figure slot and returns the position after it', () => {
     const editor = two()
     const after = insertVideo(editor, 3, video)
-    const { selection } = editor.state
-    expect(selection).toBeInstanceOf(NodeSelection)
-    expect(
-      (selection as NodeSelection).node.type.name
-    ).toBe('video')
-    expect(selection.from).toBe(6)
-    expect(after).toBe(
-      6 + (selection as NodeSelection).node.nodeSize
-    )
+    const node = editor.state.doc.child(1)
+    expect(node.type.name).toBe('video')
+    expect(after).toBe(6 + node.nodeSize)
     expect(editor.getJSON().content?.[1]).toEqual({
       type: 'video',
       attrs: expect.objectContaining({
@@ -178,6 +172,43 @@ describe('insertVideo', () => {
         start: 0
       })
     })
+  })
+
+  it("keeps the author's selection where it was, mapped past the video", () => {
+    const editor = editorWith(
+      doc(
+        paragraph(text('abcd')),
+        paragraph(text('ef')),
+        paragraph(text('gh'))
+      )
+    )
+    // The author has moved on to "gh" (p 10–14) while the clip published.
+    editor.commands.setTextSelection({ from: 11, to: 13 })
+    insertVideo(editor, 3, video)
+    const { selection } = editor.state
+    expect(selection).not.toBeInstanceOf(NodeSelection)
+    expect(
+      editor.state.doc.textBetween(
+        selection.from,
+        selection.to
+      )
+    ).toBe('gh')
+  })
+
+  it('leaves an empty paragraph that holds the caret in place, inserting before it', () => {
+    const editor = editorWith(
+      doc(paragraph(text('ab')), { type: 'paragraph' })
+    )
+    editor.commands.setTextSelection(5)
+    insertVideo(editor, 5, video)
+    expect(
+      editor.state.doc.content.content.map(
+        (node) => node.type.name
+      )
+    ).toEqual(['paragraph', 'video', 'paragraph'])
+    const { $from } = editor.state.selection
+    expect($from.parent.type.name).toBe('paragraph')
+    expect($from.parent.content.size).toBe(0)
   })
 
   it('writes Markdown that parses back to the same video', () => {
