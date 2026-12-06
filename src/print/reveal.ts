@@ -34,11 +34,20 @@ export function nextReveal(
   }
 }
 
-// The fade the print moves towards: 0 printed, 1 clean. clean forces 1.
+// The fade the print moves towards: 0 printed, 1 clean. clean and
+// printOff (the print switch is off) force 1.
 export const revealTarget = (
   { over, kept }: RevealState,
-  clean = false
-) => (clean || kept || over ? 1 : 0)
+  clean = false,
+  printOff = false
+) => (clean || printOff || kept || over ? 1 : 0)
+
+// True while the print switch is off and the fade has not reached
+// clean. PrintedImage.module.scss shows the print while it is true.
+export const printFading = (
+  printOff: boolean,
+  progress: number
+) => printOff && progress < 1
 
 // Moves the linear progress current towards target at 1 / FADE_MS
 // per ms, stopping at target.

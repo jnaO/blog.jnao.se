@@ -4,6 +4,7 @@ import {
   FADE_MS,
   initialReveal,
   nextReveal,
+  printFading,
   type RevealEvent,
   type RevealState,
   revealTarget,
@@ -110,5 +111,34 @@ describe('easeInOut', () => {
   it('starts and ends slowly, symmetric about the midpoint', () => {
     expect(easeInOut(0.25)).toBeCloseTo(0.15625)
     expect(easeInOut(0.75)).toBeCloseTo(0.84375)
+  })
+})
+
+describe('revealTarget with print off', () => {
+  it('is clean whatever the state', () => {
+    expect(revealTarget(initialReveal, false, true)).toBe(1)
+    expect(revealTarget(run('enter'), false, true)).toBe(1)
+    expect(revealTarget(run('toggle'), true, true)).toBe(1)
+  })
+
+  it('returns to the state target when print is back on', () => {
+    expect(revealTarget(initialReveal, false, false)).toBe(
+      0
+    )
+    expect(revealTarget(run('toggle'), false, false)).toBe(
+      1
+    )
+  })
+})
+
+describe('printFading', () => {
+  it('is true while print is off and the fade has not reached clean', () => {
+    expect(printFading(true, 0)).toBe(true)
+    expect(printFading(true, 0.99)).toBe(true)
+  })
+
+  it('is false once clean, or while print is on', () => {
+    expect(printFading(true, 1)).toBe(false)
+    expect(printFading(false, 0.5)).toBe(false)
   })
 })

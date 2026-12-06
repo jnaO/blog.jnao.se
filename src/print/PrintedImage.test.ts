@@ -30,6 +30,12 @@ describe('PrintedImage', () => {
     )
   })
 
+  it('renders no print-fading mark on the server', () => {
+    expect(
+      attributes(render('A photo'), 'button')
+    ).not.toHaveProperty('data-print-fading')
+  })
+
   it('covers the canvas with paper, except when forced clean', () => {
     const cover = (clean?: boolean) =>
       attributes(

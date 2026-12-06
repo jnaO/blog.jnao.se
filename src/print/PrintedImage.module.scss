@@ -19,12 +19,16 @@
 }
 
 // printScript (printChoice.ts) sets data-print="off" for a stored off.
+// data-print-fading (printFading in reveal.ts) keeps the print shown
+// while it fades out.
 :global(html[data-print="off"]) .button {
   cursor: auto;
 
-  canvas,
-  .paper {
-    display: none;
+  &:not([data-print-fading]) {
+    canvas,
+    .paper {
+      display: none;
+    }
   }
 }
 
