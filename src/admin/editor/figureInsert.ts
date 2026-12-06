@@ -88,14 +88,19 @@ export const insertVideo = (
   return from + block.nodeSize
 }
 
-// Video files (by MIME type) apart from every other file, each in its original order.
+const VIDEO_EXTENSION =
+  /\.(?:3gp|avi|flv|m2ts|m4v|mkv|mov|mp4|mpe?g|mts|ogv|webm|wmv)$/i
+
+// A video by MIME type, or by extension when the browser gives no type.
+const isVideo = (file: File) =>
+  file.type
+    ? file.type.startsWith('video/')
+    : VIDEO_EXTENSION.test(file.name)
+
+// Video files apart from every other file, each in its original order.
 export const splitVideos = (files: readonly File[]) => ({
-  videos: files.filter((file) =>
-    file.type.startsWith('video/')
-  ),
-  others: files.filter(
-    (file) => !file.type.startsWith('video/')
-  )
+  videos: files.filter(isVideo),
+  others: files.filter((file) => !isVideo(file))
 })
 
 const TEXT_TYPES = ['text/plain', 'text/html']

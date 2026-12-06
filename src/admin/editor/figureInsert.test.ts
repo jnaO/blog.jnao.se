@@ -247,6 +247,41 @@ describe('splitVideos', () => {
   })
 })
 
+describe('splitVideos without a MIME type', () => {
+  const named = (name: string) =>
+    ({ name, type: '' }) as File
+
+  it.each([
+    'a.mkv',
+    'b.AVI',
+    'c.mov',
+    'd.mp4',
+    'e.webm',
+    'f.m4v'
+  ])('reads %j as a video by its extension', (name) => {
+    expect(splitVideos([named(name)]).videos).toHaveLength(
+      1
+    )
+  })
+
+  it.each(['a.jpg', 'noext', 'mkv'])(
+    'leaves %j to the image queue',
+    (name) => {
+      expect(
+        splitVideos([named(name)]).others
+      ).toHaveLength(1)
+    }
+  )
+
+  it('trusts a MIME type over the extension', () => {
+    const file = {
+      name: 'a.mp4',
+      type: 'image/png'
+    } as File
+    expect(splitVideos([file]).others).toEqual([file])
+  })
+})
+
 describe('pastedFiles', () => {
   const file = { name: 'a.png' } as File
   const data = (types: string[]) => ({
