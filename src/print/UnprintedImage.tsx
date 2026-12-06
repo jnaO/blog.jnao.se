@@ -1,13 +1,8 @@
+import type { PrintedImageProps } from './PrintedImage'
 import styles from './PrintedImage.module.scss'
 import settings from './settings.json'
 
-type Props = {
-  src: string
-  alt: string
-  width?: number
-  height?: number
-  loading?: 'lazy' | 'eager'
-  fetchPriority?: 'high' | 'low' | 'auto'
+type Props = PrintedImageProps & {
   // The paper layer's opacity, 0 to 1.
   paper: number
 }
@@ -15,7 +10,7 @@ type Props = {
 // NewspaperImage's root span and img with the same attributes and
 // inline styles (newspaper-image 1.0.0, NewspaperImage.js), without
 // its canvas; UnprintedImage.test.ts pins the copy. A paper layer
-// covers the img and holds no GPU memory.
+// covers the img.
 export function UnprintedImage({
   paper,
   src,

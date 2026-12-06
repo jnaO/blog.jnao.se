@@ -31,3 +31,9 @@
 .paper {
   pointer-events: none;
 }
+
+@media print {
+  .paper {
+    display: none;
+  }
+}
