@@ -5,13 +5,18 @@ import {
   NodeViewWrapper,
   type ReactNodeViewProps
 } from '@tiptap/react'
-import { memo } from 'react'
+import {
+  memo,
+  useCallback,
+  useSyncExternalStore
+} from 'react'
 import { PrintedImage } from '@/print/PrintedImage'
 import styles from './Editor.module.scss'
 import {
   CAPTION_PLACEHOLDER,
   PRINT_ATTRIBUTE
 } from './FigureView'
+import { posterSrc, posterVersions } from './posterVersions'
 
 const Print = memo(PrintedImage)
 
@@ -23,6 +28,15 @@ export function VideoView({
 }: ReactNodeViewProps) {
   const { poster, alt, width, height } = node.attrs
   const empty = node.childCount === 0
+  const getVersion = useCallback(
+    () => posterVersions.get(poster),
+    [poster]
+  )
+  const version = useSyncExternalStore(
+    posterVersions.subscribe,
+    getVersion,
+    getVersion
+  )
   return (
     <NodeViewWrapper>
       <div
@@ -31,7 +45,7 @@ export function VideoView({
         {...{ [PRINT_ATTRIBUTE]: '' }}
       >
         <Print
-          src={poster}
+          src={posterSrc(poster, version)}
           alt={alt}
           width={width ?? undefined}
           height={height ?? undefined}

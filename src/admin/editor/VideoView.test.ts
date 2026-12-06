@@ -6,6 +6,7 @@ import {
   CAPTION_PLACEHOLDER,
   PRINT_ATTRIBUTE
 } from './FigureView'
+import { posterVersions } from './posterVersions'
 import { VideoView } from './VideoView'
 
 const render = (childCount: number, selected = false) =>
@@ -54,5 +55,13 @@ describe('VideoView', () => {
       'data-placeholder': CAPTION_PLACEHOLDER,
       'data-caption-empty': 'true'
     })
+  })
+
+  it('shows a replaced poster with its display version', () => {
+    posterVersions.bump('/a.jpg')
+    const html = render(1)
+    expect(attributes(html, 'img').src).toMatch(
+      /^\/a\.jpg\?v=\d+$/
+    )
   })
 })

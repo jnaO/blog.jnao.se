@@ -205,3 +205,39 @@ export const uploadVideo = async (
   }
   return { ok: false, error: VIDEO_OFFLINE }
 }
+
+export const POSTER_OFFLINE =
+  "Couldn't set the poster. Check that next dev is running, then try again."
+
+// Asks POST /admin/api/posts/<slug>/videos/poster for a new poster frame of the published video at `at` seconds.
+export const requestPoster = async (
+  slug: string,
+  src: string,
+  at: number,
+  fetcher: Fetcher = fetch
+): Promise<Uploaded<{ poster: string }>> => {
+  try {
+    const response = await fetcher(
+      `/admin/api/posts/${slug}/videos/poster`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ src, at })
+      }
+    )
+    if (response.status === 200) {
+      const { poster } = (await response.json()) as Record<
+        string,
+        unknown
+      >
+      if (typeof poster === 'string')
+        return { ok: true, poster }
+    } else {
+      const error = await errorFrom(response)
+      if (error) return { ok: false, error }
+    }
+  } catch {
+    // Network failure or a body that is not JSON.
+  }
+  return { ok: false, error: POSTER_OFFLINE }
+}

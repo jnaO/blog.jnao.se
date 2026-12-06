@@ -37,4 +37,20 @@ describe('uploadStatusText', () => {
       uploadStatusText({ name: 'c.mov' }, 'a.jpg')
     ).toBe('Sending c.mov…')
   })
+
+  it('names the clip whose poster is being made', () => {
+    expect(
+      uploadStatusText(undefined, undefined, 'punka.mp4')
+    ).toBe('Making the poster for punka.mp4…')
+  })
+
+  it('shows a clip publishing over a poster', () => {
+    expect(
+      uploadStatusText(
+        { name: 'c.mov' },
+        undefined,
+        'punka.mp4'
+      )
+    ).toBe('Sending c.mov…')
+  })
 })

@@ -41,6 +41,7 @@ export type SelectedFigure = {
   float: FigureFloat
   alt: string
   start: number
+  src: string
 }
 
 // The bar's view of figureAt's figure or video; null without one.
@@ -49,7 +50,7 @@ export const selectedFigure = (
 ): SelectedFigure | null => {
   const found = figureAt(state)
   if (!found) return null
-  const { size, float, alt, start } = found.node.attrs
+  const { size, float, alt, start, src } = found.node.attrs
   return {
     kind:
       found.node.type.name === 'video' ? 'video' : 'figure',
@@ -57,33 +58,51 @@ export const selectedFigure = (
     size,
     float,
     alt,
-    start: start ?? 0
+    start: start ?? 0,
+    src
   }
+}
+
+type PosterProps = {
+  // Asks for a new poster frame of the video with this src.
+  onSetPoster?: (src: string, at: number) => void
+  posterBusy?: boolean
 }
 
 // The bar's figure group, shown while a figure or video is selected or holds the caret.
 export function FigureTools({
-  editor
+  editor,
+  onSetPoster,
+  posterBusy
 }: {
   editor: Editor | null
-}) {
+} & PosterProps) {
   const figure = useEditorState({
     editor,
     selector: ({ editor }) =>
       editor && selectedFigure(editor.state)
   })
   if (!editor || !figure) return null
-  return <FigureGroup editor={editor} figure={figure} />
+  return (
+    <FigureGroup
+      editor={editor}
+      figure={figure}
+      onSetPoster={onSetPoster}
+      posterBusy={posterBusy}
+    />
+  )
 }
 
 // Floats are offered for column and wide sizes only (ARCHITECTURE.md, Post page).
 export function FigureGroup({
   editor,
-  figure
+  figure,
+  onSetPoster,
+  posterBusy = false
 }: {
   editor: Editor
   figure: SelectedFigure
-}) {
+} & PosterProps) {
   return (
     <fieldset
       className={`${styles.group} ${styles.fieldset}`}
@@ -139,6 +158,13 @@ export function FigureGroup({
           }
         />
       )}
+      {figure.kind === 'video' && (
+        <PosterField
+          key={figure.src}
+          busy={posterBusy}
+          onSet={(at) => onSetPoster?.(figure.src, at)}
+        />
+      )}
       <button
         type="button"
         className={styles.button}
@@ -187,5 +213,59 @@ function StartField({
         commit()
       }}
     />
+  )
+}
+
+// True when the poster time text is a clock and no poster request runs.
+export const canSetPoster = (text: string, busy: boolean) =>
+  !busy &&
+  text.trim() !== '' &&
+  readClockField(text) !== undefined
+
+// A poster time and the Set poster button, enabled while canSetPoster; Enter in the field presses it.
+function PosterField({
+  busy,
+  onSet
+}: {
+  busy: boolean
+  onSet: (at: number) => void
+}) {
+  const [text, setText] = useState('')
+  const enabled = canSetPoster(text, busy)
+  const set = () => {
+    const at = readClockField(text)
+    if (enabled && at !== undefined) onSet(at)
+  }
+  return (
+    <>
+      <input
+        className={`${styles.input} ${styles.clockInput}`}
+        type="text"
+        aria-label="Poster time"
+        title="Poster time (m:ss)"
+        placeholder="0:01"
+        value={text}
+        aria-invalid={
+          (text.trim() !== '' &&
+            readClockField(text) === undefined) ||
+          undefined
+        }
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          set()
+        }}
+      />
+      <button
+        type="button"
+        className={styles.button}
+        disabled={!enabled}
+        onMouseDown={keepEditorFocus}
+        onClick={set}
+      >
+        Set poster
+      </button>
+    </>
   )
 }

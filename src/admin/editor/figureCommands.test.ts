@@ -14,7 +14,8 @@ import {
   figureBackspace,
   figureDelete,
   removeFigure,
-  setFigureAttrs
+  setFigureAttrs,
+  setVideoPoster
 } from './figureCommands'
 import { toMarkdown } from './toMarkdown'
 
@@ -377,6 +378,51 @@ describe('figure commands on a video', () => {
     expect(markdown).toContain(':::video start=1:01.5\n')
     const video = parseMarkdown(markdown).content?.[1]
     expect(video?.attrs).toMatchObject({ start: 61.5 })
+  })
+})
+
+describe('setVideoPoster', () => {
+  const clip = (
+    src: string,
+    poster: string
+  ): JSONContent => ({
+    type: 'video',
+    attrs: { src, poster, alt: 'Alt' },
+    content: [text('Cap')]
+  })
+  const A = 'https://media.jnao.se/videos/p/a.mp4'
+  const B = 'https://media.jnao.se/videos/p/b.mp4'
+
+  it('sets the poster on every video with the src, and no other', () => {
+    const editor = editorWith(
+      doc(
+        clip(A, '/images/other/a.jpg'),
+        paragraph(text('x')),
+        clip(B, '/images/p/b.jpg')
+      )
+    )
+    expect(
+      setVideoPoster(editor, A, '/images/p/a.jpg')
+    ).toBe(true)
+    const posters = editor
+      .getJSON()
+      .content?.map((node) => node.attrs?.poster)
+    expect(posters).toEqual([
+      '/images/p/a.jpg',
+      undefined,
+      '/images/p/b.jpg'
+    ])
+  })
+
+  it('changes nothing when the poster is already the path', () => {
+    const editor = editorWith(
+      doc(clip(A, '/images/p/a.jpg'))
+    )
+    const before = editor.state.doc
+    expect(
+      setVideoPoster(editor, A, '/images/p/a.jpg')
+    ).toBe(false)
+    expect(editor.state.doc).toBe(before)
   })
 })
 

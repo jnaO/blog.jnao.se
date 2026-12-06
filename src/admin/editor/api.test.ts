@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PostMeta } from '@/posts/postFile'
 import {
   buildSave,
+  POSTER_OFFLINE,
+  requestPoster,
   SAVE_OFFLINE,
   saveMeta,
   submitPost,
@@ -387,5 +389,64 @@ describe('uploadVideo', () => {
         })
       )
     ).toEqual({ ok: false, error: VIDEO_OFFLINE })
+  })
+})
+
+describe('requestPoster', () => {
+  const SRC = 'https://media.jnao.se/videos/hello/a.mp4'
+
+  it('posts the src and time as JSON and returns the poster', async () => {
+    const fetcher = respond(200, {
+      poster: '/images/hello/a.jpg'
+    })
+    expect(
+      await requestPoster('hello', SRC, 12.5, fetcher)
+    ).toEqual({ ok: true, poster: '/images/hello/a.jpg' })
+    const [url, init] = fetcher.mock
+      .calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/admin/api/posts/hello/videos/poster')
+    expect(init.method).toBe('POST')
+    expect(
+      new Headers(init.headers).get('content-type')
+    ).toBe('application/json')
+    expect(JSON.parse(init.body as string)).toEqual({
+      src: SRC,
+      at: 12.5
+    })
+  })
+
+  it('returns the server error', async () => {
+    expect(
+      await requestPoster(
+        'hello',
+        SRC,
+        99,
+        respond(500, {
+          error: 'Pick an earlier poster time.'
+        })
+      )
+    ).toEqual({
+      ok: false,
+      error: 'Pick an earlier poster time.'
+    })
+  })
+
+  it('falls back when a 200 lacks the poster', async () => {
+    expect(
+      await requestPoster('hello', SRC, 1, respond(200, {}))
+    ).toEqual({ ok: false, error: POSTER_OFFLINE })
+  })
+
+  it('falls back when the request fails', async () => {
+    expect(
+      await requestPoster(
+        'hello',
+        SRC,
+        1,
+        vi.fn(async () => {
+          throw new TypeError('Failed to fetch')
+        })
+      )
+    ).toEqual({ ok: false, error: POSTER_OFFLINE })
   })
 })

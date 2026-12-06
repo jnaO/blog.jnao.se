@@ -186,7 +186,8 @@ export function PostEditor({
         onSave={save}
         uploadStatus={uploadStatusText(
           videos.video,
-          upload.uploading
+          upload.uploading,
+          videos.poster
         )}
         uploadError={videos.error ?? upload.error}
         onHeight={onBarHeight}
@@ -206,7 +207,11 @@ export function PostEditor({
             >
               <FootnoteButton editor={editor} />
             </InsertTools>
-            <FigureTools editor={editor} />
+            <FigureTools
+              editor={editor}
+              onSetPoster={videos.setPoster}
+              posterBusy={videos.poster !== undefined}
+            />
           </>
         }
         settings={

@@ -127,3 +127,27 @@ export const removeFigure = (editor: Editor) => {
     to: figure.pos + figure.node.nodeSize
   })
 }
+
+// Sets `poster` on every video whose src is `src` and whose poster differs; false when none does.
+export const setVideoPoster = (
+  editor: Editor,
+  src: string,
+  poster: string
+) => {
+  const targets: number[] = []
+  editor.state.doc.descendants((node, pos) => {
+    if (
+      node.type.name === 'video' &&
+      node.attrs.src === src &&
+      node.attrs.poster !== poster
+    )
+      targets.push(pos)
+    return node.isBlock && node.type.name !== 'video'
+  })
+  if (targets.length === 0) return false
+  return editor.commands.command(({ tr }) => {
+    for (const pos of targets)
+      tr.setNodeAttribute(pos, 'poster', poster)
+    return true
+  })
+}
