@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore
 } from 'react'
+import { useNearViewport } from './nearViewport'
 import styles from './PrintedImage.module.scss'
 import {
   getPrintServerSnapshot,
@@ -23,6 +24,7 @@ import {
   stepFade
 } from './reveal'
 import settings from './settings.json'
+import { UnprintedImage } from './UnprintedImage'
 
 export type PrintedImageProps = {
   src: string
@@ -49,7 +51,8 @@ const isMouse = (event: PointerEvent) =>
 
 // A print that shows its clean photo while a mouse is over it, and
 // keeps it clean while pressed (see reveal.ts). Disabled while print
-// is off (printStore.ts).
+// is off (printStore.ts). The print mounts only near the viewport
+// (nearViewport.ts); otherwise UnprintedImage shows paper.
 export function PrintedImage({
   children,
   clean,
@@ -66,6 +69,8 @@ export function PrintedImage({
     printStore.getSnapshot,
     getPrintServerSnapshot
   )
+  const root = useRef<HTMLSpanElement>(null)
+  const near = useNearViewport(root)
   const [progress, setProgress] = useState(0)
   const current = useRef(0)
   const settled = useRef(onSettled)
@@ -94,6 +99,7 @@ export function PrintedImage({
 
   return (
     <span
+      ref={root}
       className={styles.root}
       onPointerEnter={(event) => {
         if (isMouse(event) && print === 'on')
@@ -117,13 +123,20 @@ export function PrintedImage({
         }
         onClick={() => dispatch('toggle')}
       >
-        <NewspaperImage
-          {...props}
-          printIn
-          settings={settings}
-          style={BLOCK}
-          fade={easeInOut(progress)}
-        />
+        {near ? (
+          <NewspaperImage
+            {...props}
+            printIn
+            settings={settings}
+            style={BLOCK}
+            fade={easeInOut(progress)}
+          />
+        ) : (
+          <UnprintedImage
+            {...props}
+            paper={1 - easeInOut(progress)}
+          />
+        )}
       </button>
     </span>
   )
