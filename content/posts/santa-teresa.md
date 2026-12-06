@@ -1,10 +1,10 @@
 ---
-title: "Santa Teresa, CR"
+title: Santa Teresa, CR
 date: 2015-08-08
 image:
   src: /images/santa-teresa/surf-feet-on-board-beach.jpeg
-  alt: "Santa Teresa, CR"
-  caption: "Santa Teresa, CR"
+  alt: Santa Teresa, CR
+  caption: Santa Teresa, CR
 ---
 
 > “Yeah, it’s a new dawn, it’s a new day, it’s a new life for me”  
@@ -16,7 +16,7 @@ Before I left Sweden I had made arrangements to rent a house up in the hills on 
 
 It was a nice house with a spectacular view, and had I also made arrangements to pick up a car when I got there, perhaps I would have liked it better.
 
-But truth be told, I was not jungled up enough to live alone that far away from other people right of the bat, and finding shedded snake skin in the living room combined with being spooked by stories of violent B&E’s made me uneasy in a house that only had mosquito net to keep the gun and machete equipped robbers at bay. And somehow I felt that my $3500 workstation on the inside might make me a target. To top it off there where no internet, and the 3G reception on the phone was not as brilliant as I had hoped.
+But truth be told, I was not jungled up enough to live alone that far away from other people right of the bat, and finding shedded snake skin in the living room combined with being spooked by stories of violent B&amp;E’s made me uneasy in a house that only had mosquito net to keep the gun and machete equipped robbers at bay. And somehow I felt that my $3500 workstation on the inside might make me a target. To top it off there where no internet, and the 3G reception on the phone was not as brilliant as I had hoped.
 
 So I decided to find myself a different place to sleep.
 
@@ -85,7 +85,15 @@ https://media.jnao.se/videos/santa-teresa/punka.mp4
 Punka
 :::
 
-Sami did his best to keep us awake.
+Sami did his best to keep us awake, fist time I've experienced a flat whilst driving. But soon thereafter, not only did Sami get a proerly fixed tyre, but DFE alos treated him to an oil change, which probably was sorely needed.
+
+:::video wide
+https://media.jnao.se/videos/santa-teresa/fixed-tire.mp4
+![](/images/santa-teresa/fixed-tire.jpg)
+Fix
+:::
+
+* * *
 
 On the east coast we where looking for waves in Cahuita, Puerto Viejo and all the places in between before we read up on the swell report and decided to go back west. That’s right, no waves / no fun on the Caribbean side. We decided that the Caribbean was more suited for sunbathing families than surfers and split for the best coast.
 
@@ -95,14 +103,20 @@ Back on the west coast we found ourselves a superb airbnb space that we rented f
 
 On our way back to the peninsula I found out that I didn’t own Sami. That was interesting. Anyhow, after a short detour to Nosara we went down to Mal Pais / Santa Teresa, and the road trip had officially come to an end.
 
-:::figure wide
+:::figure full
 ![The Dominicalito surf shack, Dave the host had a hard time getting rid of us.](/images/santa-teresa/patios-dominicalito.jpeg)
 The Dominicalito surf shack, Dave the host had a hard time getting rid of us.
 :::
 
 ## Santa Teresa
 
-So, back in Casa Mal Pais things started to deteriorate. I had an en suite room on the first floor with beautiful banana trees growing just outside my doors, and monkeys entertaining me at breakfast, so the setting was really nice, and because of that I really didn’t mind too much that small things had started to disappear, I can buy new razor blades for my razor, and after a “soft” confrontation with the Mr. in the couple no more gas magically made it’s way out of my tank without me using the car. But I did start to think about perhaps move once again.
+So, back in Casa Mal Pais, the domestic situation started to show some severe cracks. I had an en suite room on the first floor with beautiful banana trees growing just outside my doors, and monkeys entertaining me at breakfast, so the setting was really nice, and because of that I really didn’t mind too much that small things had started to disappear, I can buy new razor blades for my razor, and after a “soft” confrontation with the Mr. in the couple no more gas magically made it’s way out of my tank without me using the car. But I did start to think about perhaps to move once again.
+
+:::video
+https://media.jnao.se/videos/santa-teresa/monkey-in-banana-tree.mp4
+![](/images/santa-teresa/monkey-in-banana-tree.jpg)
+Monkey Business
+:::
 
 My threshold was finally reached when the first saucer crashed just outside my window after being thrown out from the floor above, and from there everything quite rapidly escalated to the point where wedding rings was forever lost in the salty pacific — I figured it was time to move.
 
@@ -114,9 +128,9 @@ The apartment was located more or less exactly where I like to be when in Santa 
 
 I had promised myself not to work more than 4 hours per day, or 20 hours per week, and the company was fine with that.
 
-– “So, what hours will you be working, Swedish time?”  
-–“Depends: when the tide is low.”  
-– “Ok, that’s fine.”
+> – “So, what hours will you be working, Swedish time?”  
+> – “Depends. When the tide is low.”  
+> – “Ok, that’s fine.”
 
 Brilliant.
 
@@ -127,9 +141,9 @@ December sunset lineup in Santa Teresa, crowd starting to gather.
 
 December was good but got crazy.
 
-Mid November through December I have friends flying into Santa Teresa. That’s very nice and part of what draw me to the place in the first place.
+Mid November through December I have friends flying into Santa Teresa. That’s very nice and part of what draw me to the spot in the first place.
 
-It’s also the time when surf is good:
+December is also the time when surf is good:
 
 :::video wide
 https://media.jnao.se/videos/santa-teresa/surf-good.mp4
@@ -151,7 +165,7 @@ So between a good job, frieds, apartment and surf picking up, everything sounds 
 
 There’s a lot of people coming to town in December.
 
-This results in traffic jams on a dusty dirt road that produce as much crap in the air as any smog you’ve ever seen, crowded aggravated lineups with fists meeting faces out in the water, the B&E-season goes into full bloom with at least two houses looted every week, and people getting drunk, drugged, mugged and raped.
+This results in traffic jams on a dusty dirt road that produce as much crap in the air as any smog you’ve ever seen, crowded aggravated lineups with fists meeting faces out in the water, the B&amp;E-season goes into full bloom with at least two houses looted every week, and people getting drunk, drugged, mugged and raped.
 
 Not being able to go down to the beach after sunset without risking your life or at the very least risk getting beaten and robbed is less than optimal. And not a place I want to settle down in.
 
@@ -216,7 +230,7 @@ In a bend-the-pistons kind of way.
 
 Apparently.
 
-But we were lucky, this [German/Russian]/Costa Rican family was having a day of hanging around in the crock infested Rio Bongo, washing the car and you know, doing all that fun stuff that you normally do in a river filled with crocks. They had a super nice Landrover, and towed us to the nearest bar. It felt like the bar was the only sign of life within half an hour drive in either direction.
+But we were lucky, this \[German/Russian\]/Costa Rican family was having a day of hanging around in the crock infested Rio Bongo, washing the car and you know, doing all that fun stuff that you normally do in a river filled with crocks. They had a super nice Landrover, and towed us to the nearest bar. It felt like the bar was the only sign of life within half an hour drive in either direction.
 
 From there we got a cab back to Santa Teresa, and the driver offered to tow Sami to the mech the day after (for a non trivial monetary reward of course), that suited me perfectly since I didn’t even know for sure where we left him.
 
