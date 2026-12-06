@@ -272,6 +272,19 @@
   max-width: 100%;
 }
 
+.noPoster {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  color: var(--ink-dim);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
 .clockInput {
   flex: 0 0 auto;
   width: 5rem;

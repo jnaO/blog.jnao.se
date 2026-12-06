@@ -9,7 +9,11 @@ import {
 import { posterVersions } from './posterVersions'
 import { VideoView } from './VideoView'
 
-const render = (childCount: number, selected = false) =>
+const render = (
+  childCount: number,
+  selected = false,
+  extra: Record<string, unknown> = {}
+) =>
   renderToStaticMarkup(
     createElement(VideoView, {
       node: {
@@ -19,7 +23,8 @@ const render = (childCount: number, selected = false) =>
           poster: '/a.jpg',
           alt: 'A clip',
           width: 1920,
-          height: 1080
+          height: 1080,
+          ...extra
         }
       },
       selected,
@@ -63,5 +68,18 @@ describe('VideoView', () => {
     expect(attributes(html, 'img').src).toMatch(
       /^\/a\.jpg\?v=\d+$/
     )
+  })
+
+  it('shows how to give a video without a poster one, and no print', () => {
+    const html = render(1, false, {
+      poster: null,
+      width: null,
+      height: null
+    })
+    expect(html).not.toContain('<img')
+    expect(html).toContain(
+      'This video has no poster. Type a poster time in the bar, then choose Set poster.'
+    )
+    expect(html).toContain('<figcaption')
   })
 })
