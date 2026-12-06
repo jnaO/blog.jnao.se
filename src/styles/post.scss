@@ -106,6 +106,7 @@ $bleed-below: measures.$column + 2 * measures.$gutter;
   figcaption {
     margin-block-start: 0.65rem;
     font-family: var(--font-sans);
+    font-style: italic;
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--ink-dim);

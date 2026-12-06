@@ -20,7 +20,7 @@ But truth be told, I was not jungled up enough to live alone that far away from 
 
 So I decided to find myself a different place to sleep.
 
-:::figure
+:::figure wide
 ![View from the house in Mal Pais](/images/santa-teresa/view-mal-pais.jpeg)
 View from the house in Mal Pais
 :::
@@ -66,12 +66,12 @@ And in preparation for the next rainy season I most definitely would have found 
 
 But other than that it was fab! And with Sami, I now could go places; so I did. I went everywhere.
 
-:::figure
+:::figure wide
 ![First place I went. This might be the best wave I’ve surfed (not me in the pic though).](/images/santa-teresa/surf-cabo-blanco.jpeg)
 First place I went. This might be the best wave I’ve surfed (not me in the pic though).
 :::
 
-• • •
+* * *
 
 During my first months in Costa Rica I worked with a local beer brand called La Selva Artesenal, and of course I got paid in beer for the website I made. 60 beers to be precise, so neither in money nor beer was I rich after the project, but it was a nice collaboration with E, my projected web bureau partner. (He’s hiring at the moment by the way).
 
@@ -134,7 +134,7 @@ I had promised myself not to work more than 4 hours per day, or 20 hours per wee
 
 Brilliant.
 
-:::figure
+:::figure wide
 ![December sunset lineup in Santa Teresa, crowd starting to gather.](/images/santa-teresa/in-surf-high-season.jpeg)
 December sunset lineup in Santa Teresa, crowd starting to gather.
 :::
