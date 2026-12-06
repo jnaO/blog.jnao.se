@@ -88,7 +88,7 @@ describe('VideoView', () => {
     expect(render(1)).not.toContain('<video')
   })
 
-  it('previews the typed poster time on a muted, hidden-until-seeked copy of the published video', () => {
+  it('loads a muted copy of the published video for the typed poster time, hidden and unlabelled until it seeks there', () => {
     posterPreview.set(
       'https://media.jnao.se/videos/p/a.mp4',
       72
@@ -101,9 +101,10 @@ describe('VideoView', () => {
         'aria-hidden': 'true'
       })
       expect(html).toMatch(/<video[^>]* muted=""/)
-      expect(html).toContain(
-        'Preview at 1:12. Choose Set poster to keep it.'
+      expect(attributes(html, 'video')).not.toHaveProperty(
+        'data-ready'
       )
+      expect(html).not.toContain('Preview at')
     } finally {
       posterPreview.set(
         'https://media.jnao.se/videos/p/a.mp4',

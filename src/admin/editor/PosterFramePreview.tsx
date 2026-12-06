@@ -3,9 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { seekVideo } from '@/posts/videoPlayback'
 import styles from './Editor.module.scss'
-import { previewLabel } from './posterPreview'
+import {
+  PREVIEW_FAILED,
+  previewLabel,
+  previewState
+} from './posterPreview'
 
-// The frame at `seconds` of the published video, over the poster: a muted copy of the video, hidden until it has seeked to a typed time. Its label says the frame is not kept until Set poster.
+// The frame at `seconds` of the published video, over the poster: a muted copy of the video, visible with its label only while it shows that frame (previewState); a load error replaces both with PREVIEW_FAILED.
 export function PosterFramePreview({
   src,
   seconds
@@ -14,19 +18,16 @@ export function PosterFramePreview({
   seconds: number
 }) {
   const video = useRef<HTMLVideoElement>(null)
-  const [ready, setReady] = useState(false)
+  const [reached, setReached] = useState<number>()
+  const [failed, setFailed] = useState(false)
+  const state = previewState(reached, seconds, failed)
 
   useEffect(() => {
     if (video.current) seekVideo(video.current, seconds)
   }, [seconds])
 
-  const showIfThere = () => {
-    const element = video.current
-    if (
-      element &&
-      Math.abs(element.currentTime - seconds) < 0.05
-    )
-      setReady(true)
+  const record = () => {
+    if (video.current) setReached(video.current.currentTime)
   }
 
   return (
@@ -39,13 +40,21 @@ export function PosterFramePreview({
         preload="auto"
         aria-hidden="true"
         tabIndex={-1}
-        data-ready={ready || undefined}
-        onSeeked={showIfThere}
-        onLoadedData={showIfThere}
+        data-ready={state === 'shown' || undefined}
+        onSeeked={record}
+        onLoadedData={record}
+        onError={() => setFailed(true)}
       />
-      <p className={styles.previewLabel}>
-        {previewLabel(seconds)}
-      </p>
+      {state === 'shown' && (
+        <p className={styles.previewLabel}>
+          {previewLabel(seconds)}
+        </p>
+      )}
+      {state === 'failed' && (
+        <p className={styles.previewLabel}>
+          {PREVIEW_FAILED}
+        </p>
+      )}
     </div>
   )
 }

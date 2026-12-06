@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   createPosterPreview,
-  previewLabel
+  previewLabel,
+  previewState
 } from './posterPreview'
 
 const SRC = 'https://media.jnao.se/videos/p/a.mp4'
@@ -64,5 +65,26 @@ describe('previewLabel', () => {
     expect(previewLabel(72)).toBe(
       'Preview at 1:12. Choose Set poster to keep it.'
     )
+  })
+})
+
+describe('previewState', () => {
+  it('is loading before any frame is reached', () => {
+    expect(previewState(undefined, 5, false)).toBe(
+      'loading'
+    )
+  })
+
+  it('is shown once the reached time is the typed one', () => {
+    expect(previewState(5, 5, false)).toBe('shown')
+    expect(previewState(5.02, 5, false)).toBe('shown')
+  })
+
+  it('is loading again while a new time is being sought', () => {
+    expect(previewState(5, 9, false)).toBe('loading')
+  })
+
+  it('is failed after a load error, whatever was reached', () => {
+    expect(previewState(5, 5, true)).toBe('failed')
   })
 })

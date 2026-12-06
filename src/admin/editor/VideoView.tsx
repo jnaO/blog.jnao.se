@@ -70,7 +70,11 @@ export function VideoView({
           <p className={styles.noPoster}>{NO_POSTER}</p>
         )}
         {src && preview !== undefined && (
-          <PosterFramePreview src={src} seconds={preview} />
+          <PosterFramePreview
+            key={src}
+            src={src}
+            seconds={preview}
+          />
         )}
       </div>
       <NodeViewContent<'figcaption'>
