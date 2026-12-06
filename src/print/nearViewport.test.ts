@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FREE_BAND,
   FREE_MARGIN,
   nextNear,
+  outsideBand,
   PRINT_MARGIN
 } from './nearViewport'
 
@@ -32,5 +34,32 @@ describe('nextNear', () => {
   it('names the margins', () => {
     expect(PRINT_MARGIN).toBe('100% 0px')
     expect(FREE_MARGIN).toBe('200% 0px')
+  })
+})
+
+describe('outsideBand', () => {
+  const VH = 1000
+  const at = (top: number, bottom: number) => ({
+    top,
+    bottom
+  })
+
+  it.each([
+    ['inside the viewport', at(100, 400), false],
+    ['just above the free band', at(-2500, -2000.5), true],
+    [
+      'touching the free band above',
+      at(-2500, -2000),
+      false
+    ],
+    ['just below the free band', at(3000.5, 3500), true],
+    ['touching the free band below', at(3000, 3500), false],
+    ['spanning the whole band', at(-5000, 5000), false]
+  ])('%s', (_, rect, expected) => {
+    expect(outsideBand(rect, VH, FREE_BAND)).toBe(expected)
+  })
+
+  it('derives the margins from the bands', () => {
+    expect(FREE_MARGIN).toBe(`${FREE_BAND * 100}% 0px`)
   })
 })
