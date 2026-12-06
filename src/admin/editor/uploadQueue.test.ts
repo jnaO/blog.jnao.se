@@ -18,7 +18,7 @@ function setup() {
   let done = 0
   const queue = createUploadQueue({
     upload: (f) =>
-      new Promise((resolve) =>
+      new Promise<UploadResult>((resolve) =>
         pending.set(f.name, resolve)
       ),
     insert: (pos, image) => {

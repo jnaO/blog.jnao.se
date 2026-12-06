@@ -1,11 +1,9 @@
-import type { UploadResult } from './api'
-
-type Uploaded = Extract<UploadResult, { ok: true }>
+import type { Uploaded } from './api'
 
 type Job = { files: File[]; pos: number }
 
-// Uploads files one at a time, in the order they were added. Files added while an upload runs wait their turn; each batch's figures go in at its position, mapped through every edit since (map()), each after the one before it.
-export function createUploadQueue({
+// Uploads files one at a time, in the order they were added. Files added while an upload runs wait their turn; each batch's blocks go in at its position, mapped through every edit since (map()), each after the one before it.
+export function createUploadQueue<T>({
   upload,
   insert,
   onFile,
@@ -13,9 +11,12 @@ export function createUploadQueue({
   onDone,
   stopped
 }: {
-  upload: (file: File) => Promise<UploadResult>
-  // Inserts a figure at pos and returns the position after it.
-  insert: (pos: number, image: Uploaded) => number
+  upload: (file: File) => Promise<Uploaded<T>>
+  // Inserts a block at pos and returns the position after it.
+  insert: (
+    pos: number,
+    item: Extract<Uploaded<T>, { ok: true }>
+  ) => number
   // The file uploading now; undefined once the queue is empty.
   onFile: (name: string | undefined) => void
   onError: (message: string) => void
