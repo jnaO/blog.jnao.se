@@ -7,6 +7,7 @@ import styles from './PlayableVideo.module.scss'
 import {
   enterFullscreen,
   exitFullscreen,
+  postVideoPreload,
   startsFullscreen
 } from './videoFullscreen'
 import {
@@ -50,6 +51,9 @@ export function PlayableVideo({
 }: Props) {
   const [phase, setPhase] = useState<Phase>('static')
   const [printed, setPrinted] = useState(false)
+  const [preload, setPreload] = useState<
+    'none' | 'metadata'
+  >('none')
   const phaseRef = useRef(phase)
   const frameRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -65,6 +69,11 @@ export function PlayableVideo({
       (!video.paused || video.played.length > 0)
     setPhase(started ? 'played' : 'ready')
     setPrinted(!started)
+    setPreload(
+      postVideoPreload({
+        coarse: matchMedia('(pointer: coarse)').matches
+      })
+    )
   }, [])
 
   useEffect(() => {
@@ -178,7 +187,7 @@ export function PlayableVideo({
         width={width}
         height={height}
         controls={phase !== 'ready'}
-        preload="none"
+        preload={preload}
         playsInline
         aria-label={alt || undefined}
         onPlay={() => {

@@ -31,6 +31,13 @@ export const startsFullscreen = ({
   landscape: boolean
 }) => coarse && landscape
 
+// A post video's preload once hydrated: metadata on a touch device, where webkitEnterFullscreen throws until metadata has loaded, else none (the server render's value).
+export const postVideoPreload = ({
+  coarse
+}: {
+  coarse: boolean
+}) => (coarse ? 'metadata' : 'none')
+
 const ignore = () => undefined
 
 // Requests fullscreen for the video; must run inside the user's click. A refused request is ignored. webkitEnterFullscreen throws before metadata loads, so a throw then is retried once on loadedmetadata.

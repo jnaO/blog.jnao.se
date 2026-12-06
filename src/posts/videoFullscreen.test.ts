@@ -3,6 +3,7 @@ import {
   enterFullscreen,
   exitFullscreen,
   type FullscreenVideo,
+  postVideoPreload,
   startsFullscreen
 } from './videoFullscreen'
 
@@ -181,5 +182,17 @@ describe('exitFullscreen', () => {
       { fullscreenElement: null }
     )
     expect(webkitExitFullscreen).not.toHaveBeenCalled()
+  })
+})
+
+describe('postVideoPreload', () => {
+  it('loads metadata on a touch device, so the tap can enter fullscreen', () => {
+    expect(postVideoPreload({ coarse: true })).toBe(
+      'metadata'
+    )
+  })
+
+  it('loads nothing elsewhere', () => {
+    expect(postVideoPreload({ coarse: false })).toBe('none')
   })
 })
