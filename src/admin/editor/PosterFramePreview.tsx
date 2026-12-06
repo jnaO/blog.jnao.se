@@ -31,7 +31,6 @@ export function PosterFramePreview({
 
   return (
     <div className={styles.posterPreview}>
-      {/* biome-ignore lint/a11y/useMediaCaption: a silent preview frame, hidden from assistive technology */}
       <video
         ref={video}
         src={src}
