@@ -6,26 +6,24 @@ import {
   type Transaction
 } from '@tiptap/pm/state'
 
-const FIGURE = 'figure'
+// Node types with a caption that Backspace and Delete guard like a figure's, and that figureAt finds.
+const CAPTIONED = new Set(['figure', 'video'])
 
-// Node types with a caption that Backspace and Delete guard like a figure's.
-const CAPTIONED = new Set([FIGURE, 'video'])
-
-// The figure that is node-selected or holds the caret.
+// The figure or video that is node-selected or holds the caret.
 export const figureAt = (
   state: EditorState
 ): { node: Node; pos: number } | undefined => {
   const { selection } = state
   if (
     selection instanceof NodeSelection &&
-    selection.node.type.name === FIGURE
+    CAPTIONED.has(selection.node.type.name)
   ) {
     return { node: selection.node, pos: selection.from }
   }
   const { $from } = selection
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth)
-    if (node.type.name === FIGURE) {
+    if (CAPTIONED.has(node.type.name)) {
       return { node, pos: $from.before(depth) }
     }
   }

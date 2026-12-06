@@ -6,6 +6,7 @@ import {
 import { GapCursor } from '@tiptap/pm/gapcursor'
 import { NodeSelection } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vitest'
+import { parseMarkdown } from '@/posts/markdown'
 import { doc, paragraph, text } from '@/posts/testing'
 import { editorExtensions } from './editorExtensions'
 import {
@@ -15,6 +16,7 @@ import {
   removeFigure,
   setFigureAttrs
 } from './figureCommands'
+import { toMarkdown } from './toMarkdown'
 
 const editorWith = (content: JSONContent) =>
   new Editor({
@@ -287,6 +289,94 @@ describe('video captions', () => {
     editor.commands.setTextSelection(8)
     expect(keys(editor).Delete()).toBe(true)
     expect(editor.getJSON()).toEqual(withVideo().getJSON())
+  })
+})
+
+describe('figure commands on a video', () => {
+  const SRC = 'https://media.jnao.se/videos/p/a.mp4'
+  // doc(p('ab'), video('Cap'), p('cd')): p 0–4, video 4–9, p 9–13.
+  const withVideo = (attrs: Record<string, unknown> = {}) =>
+    editorWith(
+      doc(
+        paragraph(text('ab')),
+        {
+          type: 'video',
+          attrs: {
+            src: SRC,
+            poster: '/images/p/a.jpg',
+            alt: 'Alt',
+            ...attrs
+          },
+          content: [text('Cap')]
+        },
+        paragraph(text('cd'))
+      )
+    )
+  const videoAttrs = (editor: Editor) =>
+    editor.getJSON().content?.[1].attrs
+
+  it('figureAt finds the video holding the caret', () => {
+    const editor = withVideo()
+    editor.commands.setTextSelection(6)
+    expect(figureAt(editor.state)).toMatchObject({
+      pos: 4,
+      node: { type: { name: 'video' } }
+    })
+  })
+
+  it('figureAt finds a selected video', () => {
+    const editor = withVideo()
+    editor.commands.setNodeSelection(4)
+    expect(figureAt(editor.state)?.node.attrs.src).toBe(SRC)
+  })
+
+  it('sets size, float, alt and start on the video', () => {
+    const editor = withVideo()
+    editor.commands.setNodeSelection(4)
+    setFigureAttrs(editor, {
+      size: 'wide',
+      float: 'right',
+      alt: 'New',
+      start: 58
+    })
+    expect(videoAttrs(editor)).toMatchObject({
+      size: 'wide',
+      float: 'right',
+      alt: 'New',
+      start: 58,
+      src: SRC
+    })
+    expect(selectedNode(editor)).toBe('video@4')
+  })
+
+  it('sets float to none for a full video', () => {
+    const editor = withVideo({ float: 'left' })
+    editor.commands.setTextSelection(6)
+    setFigureAttrs(editor, { size: 'full' })
+    expect(videoAttrs(editor)).toMatchObject({
+      size: 'full',
+      float: 'none'
+    })
+  })
+
+  it('removes the video', () => {
+    const editor = withVideo()
+    editor.commands.setNodeSelection(4)
+    expect(removeFigure(editor)).toBe(true)
+    expect(types(editor)).toEqual([
+      'paragraph',
+      'paragraph'
+    ])
+  })
+
+  it('writes a start set through setFigureAttrs as start=<m:ss>, which reads back', () => {
+    const editor = withVideo()
+    editor.commands.setNodeSelection(4)
+    setFigureAttrs(editor, { start: 61.5 })
+    const markdown = toMarkdown(editor.getJSON())
+    expect(markdown).toContain(':::video start=1:01.5\n')
+    const video = parseMarkdown(markdown).content?.[1]
+    expect(video?.attrs).toMatchObject({ start: 61.5 })
   })
 })
 

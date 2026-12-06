@@ -272,6 +272,15 @@
   max-width: 100%;
 }
 
+.clockInput {
+  flex: 0 0 auto;
+  width: 5rem;
+
+  &[aria-invalid="true"] {
+    border-color: var(--magenta);
+  }
+}
+
 .fieldset {
   min-inline-size: 0;
   margin: 0;
