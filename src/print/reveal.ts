@@ -34,11 +34,11 @@ export function nextReveal(
   }
 }
 
-// The fade the print moves towards: 0 printed, 1 clean.
-export const revealTarget = ({
-  over,
-  kept
-}: RevealState) => (kept || over ? 1 : 0)
+// The fade the print moves towards: 0 printed, 1 clean. clean forces 1.
+export const revealTarget = (
+  { over, kept }: RevealState,
+  clean = false
+) => (clean || kept || over ? 1 : 0)
 
 // Moves the linear progress current towards target at 1 / FADE_MS
 // per ms, stopping at target.

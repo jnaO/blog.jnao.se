@@ -46,6 +46,15 @@ describe('PostVideo', () => {
     })
   })
 
+  it('renders no print on the server: no button or canvas, controls kept', () => {
+    const html = render()
+    expect(html).not.toContain('<button')
+    expect(html).not.toContain('<canvas')
+    expect(attributes(html, 'video')).toMatchObject({
+      controls: ''
+    })
+  })
+
   it('adds data-start and #t= from a start above 0', () => {
     const html = render({ start: 67 })
     expect(attributes(html, 'figure')).toMatchObject({

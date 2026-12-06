@@ -3,6 +3,7 @@
 import { NewspaperImage } from 'newspaper-image'
 import {
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useReducer,
   useRef,
@@ -33,6 +34,15 @@ export type PrintedImageProps = {
   printIn?: boolean
 }
 
+type PrintedImageOwnProps = PrintedImageProps & {
+  // Drawn over the print, before the button in the tab order.
+  children?: ReactNode
+  // Forces the clean photo.
+  clean?: boolean
+  // Called once clean is set and the fade is at clean, or print is off.
+  onSettled?: () => void
+}
+
 const BLOCK = { display: 'block' } as const
 
 const isMouse = (event: PointerEvent) =>
@@ -41,12 +51,17 @@ const isMouse = (event: PointerEvent) =>
 // A print that shows its clean photo while a mouse is over it, and
 // keeps it clean while pressed (see reveal.ts). Disabled while print
 // is off (printStore.ts).
-export function PrintedImage(props: PrintedImageProps) {
+export function PrintedImage({
+  children,
+  clean,
+  onSettled,
+  ...props
+}: PrintedImageOwnProps) {
   const [state, dispatch] = useReducer(
     nextReveal,
     initialReveal
   )
-  const target = revealTarget(state)
+  const target = revealTarget(state, clean)
   const print = useSyncExternalStore(
     printStore.subscribe,
     printStore.getSnapshot,
@@ -54,9 +69,14 @@ export function PrintedImage(props: PrintedImageProps) {
   )
   const [progress, setProgress] = useState(0)
   const current = useRef(0)
+  const settled = useRef(onSettled)
+  settled.current = onSettled
 
   useEffect(() => {
-    if (current.current === target) return
+    if (print === 'off' || current.current === target) {
+      if (clean) settled.current?.()
+      return
+    }
     let last = performance.now()
     let frame = requestAnimationFrame(function step(now) {
       current.current = stepFade(
@@ -68,35 +88,43 @@ export function PrintedImage(props: PrintedImageProps) {
       setProgress(current.current)
       if (current.current !== target)
         frame = requestAnimationFrame(step)
+      else if (clean) settled.current?.()
     })
     return () => cancelAnimationFrame(frame)
-  }, [target])
+  }, [target, clean, print])
 
   return (
-    <button
-      type="button"
-      className={styles.button}
-      disabled={print === 'off'}
-      aria-pressed={state.kept}
-      aria-label={
-        props.alt
-          ? `Show without print: ${props.alt}`
-          : 'Show without print'
-      }
+    <span
+      className={styles.root}
       onPointerEnter={(event) => {
-        if (isMouse(event)) dispatch('enter')
+        if (isMouse(event) && print === 'on')
+          dispatch('enter')
       }}
       onPointerLeave={(event) => {
-        if (isMouse(event)) dispatch('leave')
+        if (isMouse(event) && print === 'on')
+          dispatch('leave')
       }}
-      onClick={() => dispatch('toggle')}
     >
-      <NewspaperImage
-        {...props}
-        settings={settings}
-        style={BLOCK}
-        fade={easeInOut(progress)}
-      />
-    </button>
+      {children}
+      <button
+        type="button"
+        className={styles.button}
+        disabled={print === 'off'}
+        aria-pressed={state.kept}
+        aria-label={
+          props.alt
+            ? `Show without print: ${props.alt}`
+            : 'Show without print'
+        }
+        onClick={() => dispatch('toggle')}
+      >
+        <NewspaperImage
+          {...props}
+          settings={settings}
+          style={BLOCK}
+          fade={easeInOut(progress)}
+        />
+      </button>
+    </span>
   )
 }

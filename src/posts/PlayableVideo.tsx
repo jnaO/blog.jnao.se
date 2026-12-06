@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { PrintedImage } from '@/print/PrintedImage'
+import { FADE_MS } from '@/print/reveal'
 import styles from './PlayableVideo.module.scss'
 import {
   isRepeatHashClick,
@@ -26,6 +28,9 @@ type Props = {
 // static: the server render and the first client render, with native controls. ready: controls off and the play mark shown. played: controls on for good.
 type Phase = 'static' | 'ready' | 'played'
 
+// Unmounts the print if its fade never settles (requestAnimationFrame paused).
+const PRINT_FALLBACK_MS = FADE_MS * 10
+
 // True until the first mount-time follow of the document load; the navigation type describes only that load.
 let firstLoad = true
 
@@ -39,9 +44,11 @@ export function PlayableVideo({
   start
 }: Props) {
   const [phase, setPhase] = useState<Phase>('static')
+  const [printed, setPrinted] = useState(false)
   const phaseRef = useRef(phase)
   const frameRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const printRef = useRef<HTMLDivElement>(null)
   const targetRef = useRef(start)
   const focusAfterPlay = useRef(false)
   const pendingSeek = useRef(false)
@@ -52,7 +59,17 @@ export function PlayableVideo({
       video !== null &&
       (!video.paused || video.played.length > 0)
     setPhase(started ? 'played' : 'ready')
+    setPrinted(!started)
   }, [])
+
+  useEffect(() => {
+    if (phase !== 'played' || !printed) return
+    const timer = setTimeout(
+      () => setPrinted(false),
+      PRINT_FALLBACK_MS
+    )
+    return () => clearTimeout(timer)
+  }, [phase, printed])
 
   useEffect(() => {
     phaseRef.current = phase
@@ -151,25 +168,56 @@ export function PlayableVideo({
         preload="none"
         playsInline
         aria-label={alt || undefined}
-        onPlay={() => setPhase('played')}
+        onPlay={() => {
+          if (
+            printRef.current?.contains(
+              document.activeElement
+            )
+          )
+            focusAfterPlay.current = true
+          setPhase('played')
+        }}
       />
-      {phase === 'ready' && (
-        <button
-          type="button"
-          className={styles.mark}
-          aria-label={
-            alt ? `Play video: ${alt}` : 'Play video'
-          }
-          onClick={play}
+      {printed && (
+        <div
+          ref={printRef}
+          className={styles.print}
+          inert={phase === 'played'}
+          data-leaving={phase === 'played' || undefined}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="currentColor"
+          <PrintedImage
+            src={poster}
+            alt={alt ?? ''}
+            width={width}
+            height={height}
+            loading="lazy"
+            clean={phase === 'played'}
+            onSettled={
+              phase === 'played'
+                ? () => setPrinted(false)
+                : undefined
+            }
           >
-            <path d="M6 3.5v17l14-8.5z" />
-          </svg>
-        </button>
+            {phase === 'ready' && (
+              <button
+                type="button"
+                className={styles.mark}
+                aria-label={
+                  alt ? `Play video: ${alt}` : 'Play video'
+                }
+                onClick={play}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M6 3.5v17l14-8.5z" />
+                </svg>
+              </button>
+            )}
+          </PrintedImage>
+        </div>
       )}
     </div>
   )
