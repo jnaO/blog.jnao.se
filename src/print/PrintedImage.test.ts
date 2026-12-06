@@ -30,6 +30,24 @@ describe('PrintedImage', () => {
     )
   })
 
+  it('covers the canvas with paper, except when forced clean', () => {
+    const cover = (clean?: boolean) =>
+      attributes(
+        renderToStaticMarkup(
+          createElement(PrintedImage, {
+            src: '/images/sample/photo.jpg',
+            alt: 'A photo',
+            clean
+          })
+        ),
+        'canvas'
+      ).style
+    expect(cover()).toContain('newspaper-image-cover')
+    expect(cover(true)).not.toContain(
+      'newspaper-image-cover'
+    )
+  })
+
   it('renders children inside the root, before the button', () => {
     const html = render(
       'A photo',

@@ -5,11 +5,13 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
   useSyncExternalStore
 } from 'react'
+import { keepPrintContextOpen } from './contextKeeper'
 import { useNearViewport } from './nearViewport'
 import styles from './PrintedImage.module.scss'
 import {
@@ -71,10 +73,44 @@ export function PrintedImage({
   )
   const root = useRef<HTMLSpanElement>(null)
   const near = useNearViewport(root)
+  const [printable, setPrintable] = useState(true)
+  const [reserved, setReserved] = useState(0)
+  const showPrint = near || !printable
+  const showing = useRef(showPrint)
+  showing.current = showPrint
   const [progress, setProgress] = useState(0)
   const current = useRef(0)
   const settled = useRef(onSettled)
   settled.current = onSettled
+
+  useLayoutEffect(() => {
+    if (!keepPrintContextOpen()) setPrintable(false)
+  }, [])
+
+  useEffect(() => {
+    const element = root.current
+    if (!element || !showPrint) return
+    const sizes = new ResizeObserver(() => {
+      const { height } = element.getBoundingClientRect()
+      if (height > 0) setReserved(height)
+    })
+    sizes.observe(element)
+    const canvasGone = new MutationObserver(() => {
+      if (
+        showing.current &&
+        !element.querySelector('canvas')
+      )
+        setPrintable(false)
+    })
+    canvasGone.observe(element, {
+      childList: true,
+      subtree: true
+    })
+    return () => {
+      sizes.disconnect()
+      canvasGone.disconnect()
+    }
+  }, [showPrint])
 
   useEffect(() => {
     if (print === 'off' || current.current === target) {
@@ -101,6 +137,9 @@ export function PrintedImage({
     <span
       ref={root}
       className={styles.root}
+      style={
+        showPrint ? undefined : { minHeight: reserved }
+      }
       onPointerEnter={(event) => {
         if (isMouse(event) && print === 'on')
           dispatch('enter')
@@ -123,10 +162,10 @@ export function PrintedImage({
         }
         onClick={() => dispatch('toggle')}
       >
-        {near ? (
+        {showPrint ? (
           <NewspaperImage
             {...props}
-            printIn
+            printIn={target === 0}
             settings={settings}
             style={BLOCK}
             fade={easeInOut(progress)}
