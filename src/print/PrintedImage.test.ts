@@ -26,7 +26,7 @@ describe('PrintedImage', () => {
       'aria-label': 'Show without print: A photo'
     })
     expect(html).toMatch(
-      /^<span class="[^"]*"><button [^>]*><span [^>]*><img [^>]*\/><canvas [^>]*><\/canvas><\/span><\/button><\/span>$/
+      /^(?:<style[^>]*>.*?<\/style>)?<span class="[^"]*"><button [^>]*><span [^>]*><img [^>]*\/><canvas [^>]*><\/canvas><\/span><\/button><\/span>$/
     )
   })
 
@@ -36,7 +36,7 @@ describe('PrintedImage', () => {
       createElement('i', { id: 'overlay' })
     )
     expect(html).toMatch(
-      /^<span [^>]*><i id="overlay"><\/i><button /
+      /^(?:<style[^>]*>.*?<\/style>)?<span [^>]*><i id="overlay"><\/i><button /
     )
   })
 

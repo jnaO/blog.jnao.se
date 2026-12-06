@@ -51,13 +51,12 @@ describe('PostFigure', () => {
     expect(img).not.toHaveProperty('loading')
   })
 
-  it('covers the canvas with paper only when it prints in', () => {
-    expect(
-      attributes(render({ printIn: true }), 'canvas').style
-    ).toContain('newspaper-image-cover')
-    expect(
-      attributes(render(), 'canvas').style
-    ).not.toContain('newspaper-image-cover')
+  it('covers every figure canvas with paper, lead or not', () => {
+    for (const props of [{}, { lead: true }]) {
+      expect(
+        attributes(render(props), 'canvas').style
+      ).toContain('newspaper-image-cover')
+    }
   })
 
   it('renders no figcaption without a caption', () => {

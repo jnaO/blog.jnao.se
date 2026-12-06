@@ -31,7 +31,6 @@ export type PrintedImageProps = {
   height?: number
   loading?: 'lazy' | 'eager'
   fetchPriority?: 'high' | 'low' | 'auto'
-  printIn?: boolean
 }
 
 type PrintedImageOwnProps = PrintedImageProps & {
@@ -120,6 +119,7 @@ export function PrintedImage({
       >
         <NewspaperImage
           {...props}
+          printIn
           settings={settings}
           style={BLOCK}
           fade={easeInOut(progress)}

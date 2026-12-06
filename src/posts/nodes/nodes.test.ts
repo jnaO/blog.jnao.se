@@ -213,7 +213,7 @@ describe('figure', () => {
       )
     )
     expect(html).toMatch(
-      /^<figure class="figure" data-size="wide" data-float="right">/
+      /^(?:<style[^>]*>.*?<\/style>)?<figure class="figure" data-size="wide" data-float="right">/
     )
     expect(attributes(html, 'img')).toMatchObject({
       src: SRC,
@@ -233,7 +233,7 @@ describe('figure', () => {
   it('renders no figcaption and no size attrs without a caption or measurement', () => {
     const html = renderHtml(doc(figure()))
     expect(html).toMatch(
-      /^<figure class="figure" data-size="column" data-float="none">/
+      /^(?:<style[^>]*>.*?<\/style>)?<figure class="figure" data-size="column" data-float="none">/
     )
     const img = attributes(html, 'img')
     expect(img).toMatchObject({ src: SRC, loading: 'lazy' })
@@ -473,7 +473,7 @@ describe('video', () => {
       )
     )
     expect(html).toMatch(
-      /^<figure class="figure" data-size="wide" data-float="right" data-start="67">/
+      /^(?:<style[^>]*>.*?<\/style>)?<figure class="figure" data-size="wide" data-float="right" data-start="67">/
     )
     const attrs = attributes(html, 'video')
     expect(attrs).toMatchObject({
