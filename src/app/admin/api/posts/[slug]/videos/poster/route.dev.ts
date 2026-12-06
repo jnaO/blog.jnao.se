@@ -14,11 +14,13 @@ import { replacePoster } from '@/video/publishVideo'
 const BAD_SRC = `Pick a video published to ${new URL(MEDIA_ORIGIN).host}.`
 const BAD_TIME = 'Type a poster time like 0:12.'
 
-// The file stem of a src videoId accepts; undefined for any other value.
-const stemOf = (src: unknown) => {
+// The post slug and file stem of a src videoId accepts; undefined for any other value.
+const clipOf = (src: unknown) => {
   if (typeof src !== 'string') return undefined
   try {
-    return videoId(src).slice(VIDEO_ID_PREFIX.length)
+    const stem = videoId(src).slice(VIDEO_ID_PREFIX.length)
+    const slug = new URL(src).pathname.split('/')[2]
+    return { slug, stem }
   } catch {
     return undefined
   }
@@ -39,8 +41,14 @@ export async function POST(
     string,
     unknown
   >
-  const stem = stemOf(src)
-  if (stem === undefined) return jsonError(400, BAD_SRC)
+  const clip = clipOf(src)
+  if (clip === undefined) return jsonError(400, BAD_SRC)
+  if (clip.slug !== slug)
+    return jsonError(
+      400,
+      `This clip belongs to the post ${clip.slug}. Set its poster there.`
+    )
+  const { stem } = clip
   if (
     typeof at !== 'number' ||
     !Number.isFinite(at) ||

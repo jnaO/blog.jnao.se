@@ -21,7 +21,7 @@ const SRC =
 const post = (
   body: unknown,
   {
-    slug = 'sample',
+    slug = 'santa-teresa',
     headers = {}
   }: {
     slug?: string
@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development')
   vi.mocked(replacePoster).mockReset()
   vi.mocked(replacePoster).mockResolvedValue(
-    '/images/sample/punka.jpg'
+    '/images/santa-teresa/punka.jpg'
   )
 })
 afterEach(() => {
@@ -64,11 +64,11 @@ describe('POST /admin/api/posts/<slug>/videos/poster', () => {
     const response = await post({ src: SRC, at: 12.5 })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
-      poster: '/images/sample/punka.jpg'
+      poster: '/images/santa-teresa/punka.jpg'
     })
     expect(replacePoster).toHaveBeenCalledWith({
       input: SRC,
-      slug: 'sample',
+      slug: 'santa-teresa',
       stem: 'punka',
       atSeconds: 12.5,
       hint: 'Pick an earlier poster time.'
@@ -94,6 +94,19 @@ describe('POST /admin/api/posts/<slug>/videos/poster', () => {
       expect(replacePoster).not.toHaveBeenCalled()
     }
   )
+
+  it("refuses another post's clip, whose frame would replace this post's poster", async () => {
+    const response = await post(
+      { src: SRC, at: 1 },
+      { slug: 'sample' }
+    )
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({
+      error:
+        'This clip belongs to the post santa-teresa. Set its poster there.'
+    })
+    expect(replacePoster).not.toHaveBeenCalled()
+  })
 
   it.each([-1, Number.NaN, '1:00', null, undefined])(
     'refuses the time %j',
