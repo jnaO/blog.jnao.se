@@ -146,7 +146,7 @@ describe('POST /admin/api/posts/<slug>/videos', () => {
       expect.objectContaining({
         slug: 'sample',
         name: 'santa-teresa',
-        hint: 'Insert a clip at least a second long.'
+        hint: 'Insert a clip longer than a second.'
       })
     )
   })

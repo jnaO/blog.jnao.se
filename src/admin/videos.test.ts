@@ -14,10 +14,12 @@ import {
   it
 } from 'vitest'
 import {
+  INSERT_HINT,
   MAX_VIDEO_BYTES,
   ndjsonResponse,
   percentSender,
   receiveVideo,
+  VIDEO_COPY,
   type VideoEvent,
   VideoTooLargeError,
   videoErrorCopy,
@@ -52,8 +54,19 @@ const commandError = (message: string) =>
   })
 
 describe('MAX_VIDEO_BYTES', () => {
-  it('is 4 GiB', () => {
+  it('is 4 GiB, named in the too-large copy', () => {
     expect(MAX_VIDEO_BYTES).toBe(4 * 1024 ** 3)
+    expect(VIDEO_COPY.tooLarge).toBe(
+      'This clip is over 4 GB. Export a smaller copy.'
+    )
+  })
+})
+
+describe('INSERT_HINT', () => {
+  it('asks for a clip longer than a second', () => {
+    expect(INSERT_HINT).toBe(
+      'Insert a clip longer than a second.'
+    )
   })
 })
 
@@ -284,20 +297,60 @@ describe('videoErrorCopy', () => {
     )
   })
 
+  it('says ffmpeg could not encode the clip', () => {
+    expect(
+      videoErrorCopy(
+        commandError('ffmpeg exited with code 1: x'),
+        'insert'
+      )
+    ).toBe(
+      "ffmpeg couldn't encode this clip. Export it again as an MP4 or MOV file and insert that."
+    )
+  })
+
   it.each([
-    commandError('ffmpeg exited with code 1: x'),
     new Error(
       'ffmpeg could not write a poster frame at 0:01 from /tmp/x (exit 1): y'
     ),
     new Error('No frame at 0:01 in /tmp/x')
   ])(
-    'says ffmpeg could not encode the clip: %s',
+    'says an inserted clip is too short for a poster frame: %s',
     (error) => {
       expect(videoErrorCopy(error, 'insert')).toBe(
-        "ffmpeg couldn't encode this clip. Export it again as an MP4 or MOV file and insert that."
+        'This clip is too short to take a poster frame from. Insert a clip longer than a second.'
       )
     }
   )
+
+  it('says a clip whose poster name was taken during the upload can be inserted again', () => {
+    const error = new Error(
+      'The video is uploaded to https://media.jnao.se/videos/p/a.mp4, but /images/p/a.jpg was created meanwhile, so its poster was not saved. Run pnpm video again to publish under the next free name.',
+      {
+        cause: Object.assign(new Error('exists'), {
+          code: 'EEXIST'
+        })
+      }
+    )
+    expect(videoErrorCopy(error, 'insert')).toBe(
+      'The clip is uploaded to https://media.jnao.se/videos/p/a.mp4, but another clip took its poster name meanwhile. Insert the clip again; it will be published under the next free name.'
+    )
+  })
+
+  it('says how to recover when the poster could not be written after the upload', () => {
+    const error = new Error(
+      'The video is uploaded to https://media.jnao.se/videos/p/a.mp4, but its poster could not be saved (ENOSPC). Run `pnpm video poster /tmp/video-insert-x/original p a 1` to write it.',
+      {
+        cause: Object.assign(new Error('full'), {
+          code: 'ENOSPC'
+        })
+      }
+    )
+    const copy = videoErrorCopy(error, 'insert')
+    expect(copy).toBe(
+      "The clip is uploaded to https://media.jnao.se/videos/p/a.mp4, but its poster couldn't be saved. Check that the disk has space, then insert the clip again."
+    )
+    expect(copy).not.toContain('pnpm')
+  })
 
   it('says the published video could not be read for a new poster', () => {
     expect(

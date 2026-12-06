@@ -5,10 +5,12 @@ import { guardAdminRequest } from '@/admin/gate'
 import { postExists, resolveDirs } from '@/admin/postWrites'
 import { jsonError, postNotFound } from '@/admin/responses'
 import {
+  INSERT_HINT,
   MAX_VIDEO_BYTES,
   ndjsonResponse,
   percentSender,
   receiveVideo,
+  VIDEO_COPY,
   VideoTooLargeError,
   videoErrorCopy,
   videoStem
@@ -16,13 +18,8 @@ import {
 import { publishVideo } from '@/video/publishVideo'
 import { readR2Env } from '@/video/r2'
 
-// Matches MAX_VIDEO_BYTES in src/admin/videos.ts.
-const TOO_LARGE =
-  'This clip is over 4 GB. Export a smaller copy.'
 const BUSY =
   'Another clip is still being published. Wait for it to finish, then insert this one.'
-const SHORT_CLIP_HINT =
-  'Insert a clip at least a second long.'
 
 // True while a publish runs; one runs at a time.
 let busy = false
@@ -44,7 +41,7 @@ export async function POST(
     )
   }
   if (Number(length) > MAX_VIDEO_BYTES) {
-    return jsonError(413, TOO_LARGE)
+    return jsonError(413, VIDEO_COPY.tooLarge)
   }
   try {
     readR2Env(process.env)
@@ -74,7 +71,7 @@ export async function POST(
           input,
           slug,
           name: videoStem(name),
-          hint: SHORT_CLIP_HINT,
+          hint: INSERT_HINT,
           onStep: (step) => send({ step }),
           onProgress: percentSender(send)
         })
@@ -95,7 +92,7 @@ export async function POST(
   } catch (error) {
     await release()
     if (error instanceof VideoTooLargeError)
-      return jsonError(413, TOO_LARGE)
+      return jsonError(413, VIDEO_COPY.tooLarge)
     return jsonError(
       400,
       "The clip didn't arrive in full. Insert it again."

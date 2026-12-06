@@ -6,7 +6,12 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { MEDIA_ORIGIN } from '@/constants'
 import { slugify } from './postWrites'
 
-export const MAX_VIDEO_BYTES = 4 * 1024 ** 3
+const GIB = 1024 ** 3
+export const MAX_VIDEO_BYTES = 4 * GIB
+
+// Ends publishVideo's poster time error on insert, where the poster time is the default 1 s.
+export const INSERT_HINT =
+  'Insert a clip longer than a second.'
 
 // The stem publishVideo names the clip from: the file name's stem through slugify, else "video".
 export const videoStem = (fileName: string) =>
@@ -113,6 +118,8 @@ export const ndjsonResponse = (
 const MEDIA_HOST = new URL(MEDIA_ORIGIN).host
 
 export const VIDEO_COPY = {
+  tooLarge: `This clip is over ${MAX_VIDEO_BYTES / GIB} GB. Export a smaller copy.`,
+  shortClip: `This clip is too short to take a poster frame from. ${INSERT_HINT}`,
   hdr: "This clip is HDR video, which can't be published here. Export an SDR (standard dynamic range) copy and insert that.",
   notVideo:
     "This file isn't a video ffmpeg can read. Use an MP4 or MOV file.",
@@ -143,6 +150,15 @@ const missingVariablesCopy = (message: string) => {
     .map((name) => name.trim())
   return `Add ${listed(names)} to .env.local and restart next dev.`
 }
+
+// publishVideo's message for a poster write that failed after the upload starts with this and names the object URL.
+const UPLOADED = /^The video is uploaded to (\S+), but/
+
+const uploadedCopy = (url: string, error: Error) =>
+  (error.cause as NodeJS.ErrnoException | undefined)
+    ?.code === 'EEXIST'
+    ? `The clip is uploaded to ${url}, but another clip took its poster name meanwhile. Insert the clip again; it will be published under the next free name.`
+    : `The clip is uploaded to ${url}, but its poster couldn't be saved. Check that the disk has space, then insert the clip again.`
 
 const isPosterFrameError = (message: string) =>
   message.startsWith(
@@ -185,6 +201,8 @@ export const videoErrorCopy = (
   if (isPosterFrameError(message))
     return context === 'poster'
       ? VIDEO_COPY.posterFrame
-      : VIDEO_COPY.encode
+      : VIDEO_COPY.shortClip
+  const uploaded = UPLOADED.exec(message)
+  if (uploaded) return uploadedCopy(uploaded[1], error)
   return message
 }
