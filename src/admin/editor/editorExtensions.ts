@@ -74,7 +74,8 @@ const EditorVideo = Video.extend({
         ...(node.attrs.start > 0
           ? { 'data-start': node.attrs.start }
           : {})
-      })
+      }),
+      stopEvent: stopPrintEvents
     })
   },
   addKeyboardShortcuts() {

@@ -2,7 +2,10 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { attributes } from '@/posts/testing'
-import { CAPTION_PLACEHOLDER } from './FigureView'
+import {
+  CAPTION_PLACEHOLDER,
+  PRINT_ATTRIBUTE
+} from './FigureView'
 import { VideoView } from './VideoView'
 
 const render = (childCount: number, selected = false) =>
@@ -24,16 +27,23 @@ const render = (childCount: number, selected = false) =>
   )
 
 describe('VideoView', () => {
-  it('renders the video without controls, then an editable figcaption', () => {
+  it('renders the printed poster in a print block, then an editable figcaption', () => {
     const html = render(1)
-    const video = attributes(html, 'video')
-    expect(video).toMatchObject({
-      poster: '/a.jpg',
+    expect(html).not.toContain('<video')
+    expect(html).toMatch(
+      new RegExp(
+        `<div contenteditable="false"[^>]* ${PRINT_ATTRIBUTE}=""`,
+        'i'
+      )
+    )
+    expect(attributes(html, 'img')).toMatchObject({
+      src: '/a.jpg',
+      alt: 'A clip',
       width: '1920',
       height: '1080',
-      preload: 'none'
+      loading: 'lazy'
     })
-    expect(video).not.toHaveProperty('controls')
+    expect(html).toContain('aria-pressed')
     expect(html).toContain('<figcaption')
     expect(html).not.toContain('contenteditable="true"')
   })

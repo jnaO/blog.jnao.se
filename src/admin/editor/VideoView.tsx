@@ -5,27 +5,37 @@ import {
   NodeViewWrapper,
   type ReactNodeViewProps
 } from '@tiptap/react'
-import { CAPTION_PLACEHOLDER } from './FigureView'
+import { memo } from 'react'
+import { PrintedImage } from '@/print/PrintedImage'
+import styles from './Editor.module.scss'
+import {
+  CAPTION_PLACEHOLDER,
+  PRINT_ATTRIBUTE
+} from './FigureView'
 
-// A video in the editor: the poster-sized <video> without controls above an always-present editable caption. ReactNodeViewRenderer renders the figure.figure element around it.
+const Print = memo(PrintedImage)
+
+// A video in the editor: the printed poster, as on a figure, above an always-present editable caption. The editor never loads the MP4. ReactNodeViewRenderer renders the figure.figure element around it.
 export function VideoView({
   node,
   selected,
   selectionInside
 }: ReactNodeViewProps) {
-  const { src, poster, alt, width, height } = node.attrs
+  const { poster, alt, width, height } = node.attrs
   const empty = node.childCount === 0
   return (
     <NodeViewWrapper>
-      <div contentEditable={false}>
-        {/* biome-ignore lint/a11y/useMediaCaption: a post video has no caption track */}
-        <video
-          src={src}
-          poster={poster}
+      <div
+        contentEditable={false}
+        className={styles.print}
+        {...{ [PRINT_ATTRIBUTE]: '' }}
+      >
+        <Print
+          src={poster}
+          alt={alt}
           width={width ?? undefined}
           height={height ?? undefined}
-          preload="none"
-          aria-label={alt || undefined}
+          loading="lazy"
         />
       </div>
       <NodeViewContent<'figcaption'>
