@@ -43,6 +43,22 @@ describe('createPosterPreview', () => {
   })
 })
 
+describe('clearIf', () => {
+  it('clears the preview when it is still the given time', () => {
+    const preview = createPosterPreview()
+    preview.set(SRC, 4)
+    preview.clearIf(SRC, 4)
+    expect(preview.get(SRC)).toBeUndefined()
+  })
+
+  it('keeps a time typed since', () => {
+    const preview = createPosterPreview()
+    preview.set(SRC, 9)
+    preview.clearIf(SRC, 4)
+    expect(preview.get(SRC)).toBe(9)
+  })
+})
+
 describe('previewLabel', () => {
   it('names the time and how to keep the frame', () => {
     expect(previewLabel(72)).toBe(

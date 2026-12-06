@@ -58,7 +58,7 @@ export function useVideoUpload(
           setError(`${name}: ${result.error}`)
           return
         }
-        posterPreview.set(src, undefined)
+        posterPreview.clearIf(src, at)
         posterVersions.bump(result.poster)
         if (editor && !editor.isDestroyed)
           setVideoPoster(editor, src, result.poster)

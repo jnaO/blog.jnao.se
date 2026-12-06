@@ -12,6 +12,11 @@ export const createPosterPreview = () => {
       else times.set(src, seconds)
       for (const listener of listeners) listener()
     },
+    // Clears the preview only while it is still `seconds`.
+    clearIf(src: string, seconds: number) {
+      if (times.get(src) === seconds)
+        this.set(src, undefined)
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {
