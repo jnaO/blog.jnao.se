@@ -2,11 +2,15 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PostMeta } from '@/posts/postFile'
 import {
   buildSave,
+  POSTER_OFFLINE,
+  requestPoster,
   SAVE_OFFLINE,
   saveMeta,
   submitPost,
   UPLOAD_OFFLINE,
-  uploadImage
+  uploadImage,
+  uploadVideo,
+  VIDEO_OFFLINE
 } from './api'
 
 const respond = (status: number, body?: unknown) =>
@@ -252,5 +256,197 @@ describe('uploadImage', () => {
         })
       )
     ).toEqual({ ok: false, error: UPLOAD_OFFLINE })
+  })
+})
+
+describe('uploadVideo', () => {
+  const file = new File(
+    [new Uint8Array([1, 2, 3])],
+    'My clip.mov',
+    {
+      type: 'video/quicktime'
+    }
+  )
+  const VIDEO = {
+    src: 'https://media.jnao.se/videos/hello/my-clip.mp4',
+    poster: '/images/hello/my-clip.jpg',
+    width: 1920,
+    height: 1080
+  }
+
+  // An NDJSON 200 whose body arrives in the given chunks.
+  const streamed = (...chunks: string[]) =>
+    vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              for (const chunk of chunks)
+                controller.enqueue(
+                  new TextEncoder().encode(chunk)
+                )
+              controller.close()
+            }
+          }),
+          {
+            status: 200,
+            headers: {
+              'content-type':
+                'application/x-ndjson; charset=utf-8'
+            }
+          }
+        )
+    )
+
+  it('posts the file as the body, named in the query, and reports each event', async () => {
+    const fetcher = streamed(
+      '{"step":"poster"}\n{"step":"enc',
+      'ode"}\n{"progress":0.42}\n',
+      '{"step":"upload"}\n',
+      `${JSON.stringify({ video: VIDEO })}\n`
+    )
+    const events: unknown[] = []
+    expect(
+      await uploadVideo(
+        'hello',
+        file,
+        (event) => events.push(event),
+        fetcher
+      )
+    ).toEqual({ ok: true, ...VIDEO })
+    expect(events).toEqual([
+      { step: 'poster' },
+      { step: 'encode' },
+      { progress: 0.42 },
+      { step: 'upload' }
+    ])
+    const [url, init] = fetcher.mock
+      .calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe(
+      '/admin/api/posts/hello/videos?name=My%20clip.mov'
+    )
+    expect(init.method).toBe('POST')
+    expect(init.body).toBe(file)
+  })
+
+  it('returns an error line as the error', async () => {
+    expect(
+      await uploadVideo(
+        'hello',
+        file,
+        () => undefined,
+        streamed(
+          '{"step":"poster"}\n{"error":"Export an SDR copy."}\n'
+        )
+      )
+    ).toEqual({ ok: false, error: 'Export an SDR copy.' })
+  })
+
+  it('reads a last line without a newline', async () => {
+    expect(
+      await uploadVideo(
+        'hello',
+        file,
+        () => undefined,
+        streamed(JSON.stringify({ video: VIDEO }))
+      )
+    ).toEqual({ ok: true, ...VIDEO })
+  })
+
+  it.each([404, 409, 411, 413, 503])(
+    'returns the server error for a JSON %i',
+    async (status) => {
+      expect(
+        await uploadVideo(
+          'hello',
+          file,
+          () => undefined,
+          respond(status, { error: 'Server says no.' })
+        )
+      ).toEqual({ ok: false, error: 'Server says no.' })
+    }
+  )
+
+  it('falls back when the stream ends without a video', async () => {
+    expect(
+      await uploadVideo(
+        'hello',
+        file,
+        () => undefined,
+        streamed('{"step":"poster"}\n')
+      )
+    ).toEqual({ ok: false, error: VIDEO_OFFLINE })
+  })
+
+  it('falls back when the request fails', async () => {
+    expect(
+      await uploadVideo(
+        'hello',
+        file,
+        () => undefined,
+        vi.fn(async () => {
+          throw new TypeError('Failed to fetch')
+        })
+      )
+    ).toEqual({ ok: false, error: VIDEO_OFFLINE })
+  })
+})
+
+describe('requestPoster', () => {
+  const SRC = 'https://media.jnao.se/videos/hello/a.mp4'
+
+  it('posts the src and time as JSON and returns the poster', async () => {
+    const fetcher = respond(200, {
+      poster: '/images/hello/a.jpg'
+    })
+    expect(
+      await requestPoster('hello', SRC, 12.5, fetcher)
+    ).toEqual({ ok: true, poster: '/images/hello/a.jpg' })
+    const [url, init] = fetcher.mock
+      .calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/admin/api/posts/hello/videos/poster')
+    expect(init.method).toBe('POST')
+    expect(
+      new Headers(init.headers).get('content-type')
+    ).toBe('application/json')
+    expect(JSON.parse(init.body as string)).toEqual({
+      src: SRC,
+      at: 12.5
+    })
+  })
+
+  it('returns the server error', async () => {
+    expect(
+      await requestPoster(
+        'hello',
+        SRC,
+        99,
+        respond(500, {
+          error: 'Pick an earlier poster time.'
+        })
+      )
+    ).toEqual({
+      ok: false,
+      error: 'Pick an earlier poster time.'
+    })
+  })
+
+  it('falls back when a 200 lacks the poster', async () => {
+    expect(
+      await requestPoster('hello', SRC, 1, respond(200, {}))
+    ).toEqual({ ok: false, error: POSTER_OFFLINE })
+  })
+
+  it('falls back when the request fails', async () => {
+    expect(
+      await requestPoster(
+        'hello',
+        SRC,
+        1,
+        vi.fn(async () => {
+          throw new TypeError('Failed to fetch')
+        })
+      )
+    ).toEqual({ ok: false, error: POSTER_OFFLINE })
   })
 })

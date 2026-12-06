@@ -70,11 +70,9 @@ const EditorVideo = Video.extend({
       className: 'figure',
       attrs: ({ node }) => ({
         'data-size': node.attrs.size,
-        'data-float': node.attrs.float,
-        ...(node.attrs.start > 0
-          ? { 'data-start': node.attrs.start }
-          : {})
-      })
+        'data-float': node.attrs.float
+      }),
+      stopEvent: stopPrintEvents
     })
   },
   addKeyboardShortcuts() {

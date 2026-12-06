@@ -1,5 +1,9 @@
 import type { JSONContent } from '@tiptap/core'
 import type { Fetcher } from '@/admin/newPost'
+import type {
+  VideoEvent,
+  VideoResult
+} from '@/admin/videos'
 import type { PostMeta } from '@/posts/postFile'
 import { toMarkdown } from './toMarkdown'
 
@@ -94,9 +98,16 @@ export const submitPost = async (
 export const UPLOAD_OFFLINE =
   "Couldn't upload the image. Check that next dev is running, then try again."
 
-export type UploadResult =
-  | { ok: true; src: string; width: number; height: number }
+// An upload's result: the uploaded item, or the error copy.
+export type Uploaded<T> =
+  | ({ ok: true } & T)
   | { ok: false; error: string }
+
+export type UploadResult = Uploaded<{
+  src: string
+  width: number
+  height: number
+}>
 
 export const uploadImage = async (
   slug: string,
@@ -128,4 +139,105 @@ export const uploadImage = async (
     // Network failure or a body that is not JSON.
   }
   return { ok: false, error: UPLOAD_OFFLINE }
+}
+
+export const VIDEO_OFFLINE =
+  "Couldn't insert the clip. Check that next dev is running, then try again."
+
+export type VideoProgress = Exclude<
+  VideoEvent,
+  { video: unknown } | { error: unknown }
+>
+
+// Calls onLine for each complete line of the body, and for a last line without a newline.
+const readLines = async (
+  body: ReadableStream<Uint8Array>,
+  onLine: (line: string) => void
+) => {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let pending = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    pending += decoder.decode(value, { stream: true })
+    const lines = pending.split('\n')
+    pending = lines.pop() ?? ''
+    for (const line of lines) if (line.trim()) onLine(line)
+  }
+  pending += decoder.decode()
+  if (pending.trim()) onLine(pending)
+}
+
+// Sends the file as the body of POST /admin/api/posts/<slug>/videos and reads its NDJSON events, reporting steps and progress to onEvent.
+export const uploadVideo = async (
+  slug: string,
+  file: File,
+  onEvent: (event: VideoProgress) => void,
+  fetcher: Fetcher = fetch
+): Promise<Uploaded<VideoResult>> => {
+  try {
+    const response = await fetcher(
+      `/admin/api/posts/${slug}/videos?name=${encodeURIComponent(file.name)}`,
+      { method: 'POST', body: file }
+    )
+    const type = response.headers.get('content-type') ?? ''
+    if (
+      response.status !== 200 ||
+      !type.startsWith('application/x-ndjson') ||
+      !response.body
+    ) {
+      const error = await errorFrom(response)
+      return { ok: false, error: error ?? VIDEO_OFFLINE }
+    }
+    let result: Uploaded<VideoResult> | undefined
+    await readLines(response.body, (line) => {
+      const event = JSON.parse(line) as VideoEvent
+      if ('video' in event)
+        result = { ok: true, ...event.video }
+      else if ('error' in event)
+        result = { ok: false, error: event.error }
+      else onEvent(event)
+    })
+    if (result) return result
+  } catch {
+    // Network failure, or a line that is not JSON.
+  }
+  return { ok: false, error: VIDEO_OFFLINE }
+}
+
+export const POSTER_OFFLINE =
+  "Couldn't set the poster. Check that next dev is running, then try again."
+
+// Asks POST /admin/api/posts/<slug>/videos/poster for a new poster frame of the published video at `at` seconds.
+export const requestPoster = async (
+  slug: string,
+  src: string,
+  at: number,
+  fetcher: Fetcher = fetch
+): Promise<Uploaded<{ poster: string }>> => {
+  try {
+    const response = await fetcher(
+      `/admin/api/posts/${slug}/videos/poster`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ src, at })
+      }
+    )
+    if (response.status === 200) {
+      const { poster } = (await response.json()) as Record<
+        string,
+        unknown
+      >
+      if (typeof poster === 'string')
+        return { ok: true, poster }
+    } else {
+      const error = await errorFrom(response)
+      if (error) return { ok: false, error }
+    }
+  } catch {
+    // Network failure or a body that is not JSON.
+  }
+  return { ok: false, error: POSTER_OFFLINE }
 }

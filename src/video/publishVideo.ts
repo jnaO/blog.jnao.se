@@ -39,6 +39,8 @@ export type PublishOptions = {
   slug: string
   name: string
   posterAt?: number
+  // Ends the poster time error.
+  hint?: string
   onProgress?: EncodeOptions['onProgress']
   onStep?: (step: PublishStep) => void
   env?: Env
@@ -136,7 +138,8 @@ export const publishVideo = async (
   assertPosterTime(
     posterAt,
     probe.duration,
-    'Pick an earlier time with --poster m:ss.'
+    options.hint ??
+      'Pick an earlier time with --poster m:ss.'
   )
   const temp = await mkdtemp(path.join(tmpdir(), 'video-'))
   const destination = posterPath(deps.publicDir, slug, stem)
@@ -212,6 +215,8 @@ export type ReplacePosterOptions = {
   slug: string
   stem: string
   atSeconds: number
+  // Ends the poster time error.
+  hint?: string
 }
 
 export type ReplacePosterDeps = {
@@ -221,7 +226,13 @@ export type ReplacePosterDeps = {
 }
 
 export const replacePoster = async (
-  { input, slug, stem, atSeconds }: ReplacePosterOptions,
+  {
+    input,
+    slug,
+    stem,
+    atSeconds,
+    hint = 'Pick an earlier time as the last argument.'
+  }: ReplacePosterOptions,
   overrides: Partial<ReplacePosterDeps> = {}
 ) => {
   const deps: ReplacePosterDeps = {
@@ -232,11 +243,7 @@ export const replacePoster = async (
   }
   const destination = posterPath(deps.publicDir, slug, stem)
   const probe = await deps.probeVideo(input)
-  assertPosterTime(
-    atSeconds,
-    probe.duration,
-    'Pick an earlier time as the last argument.'
-  )
+  assertPosterTime(atSeconds, probe.duration, hint)
   const size = outputSize(probe)
   const temp = path.join(
     path.dirname(destination),

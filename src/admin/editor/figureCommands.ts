@@ -6,26 +6,24 @@ import {
   type Transaction
 } from '@tiptap/pm/state'
 
-const FIGURE = 'figure'
+// Node types with a caption that Backspace and Delete guard like a figure's, and that figureAt finds.
+const CAPTIONED = new Set(['figure', 'video'])
 
-// Node types with a caption that Backspace and Delete guard like a figure's.
-const CAPTIONED = new Set([FIGURE, 'video'])
-
-// The figure that is node-selected or holds the caret.
+// The figure or video that is node-selected or holds the caret.
 export const figureAt = (
   state: EditorState
 ): { node: Node; pos: number } | undefined => {
   const { selection } = state
   if (
     selection instanceof NodeSelection &&
-    selection.node.type.name === FIGURE
+    CAPTIONED.has(selection.node.type.name)
   ) {
     return { node: selection.node, pos: selection.from }
   }
   const { $from } = selection
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth)
-    if (node.type.name === FIGURE) {
+    if (CAPTIONED.has(node.type.name)) {
       return { node, pos: $from.before(depth) }
     }
   }
@@ -127,5 +125,29 @@ export const removeFigure = (editor: Editor) => {
   return editor.commands.deleteRange({
     from: figure.pos,
     to: figure.pos + figure.node.nodeSize
+  })
+}
+
+// Sets `poster` on every video whose src is `src` and whose poster differs; false when none does.
+export const setVideoPoster = (
+  editor: Editor,
+  src: string,
+  poster: string
+) => {
+  const targets: number[] = []
+  editor.state.doc.descendants((node, pos) => {
+    if (
+      node.type.name === 'video' &&
+      node.attrs.src === src &&
+      node.attrs.poster !== poster
+    )
+      targets.push(pos)
+    return node.isBlock && node.type.name !== 'video'
+  })
+  if (targets.length === 0) return false
+  return editor.commands.command(({ tr }) => {
+    for (const pos of targets)
+      tr.setNodeAttribute(pos, 'poster', poster)
+    return true
   })
 }

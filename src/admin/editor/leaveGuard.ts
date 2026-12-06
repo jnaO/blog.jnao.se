@@ -58,3 +58,20 @@ export const linkClick = (
     defaultPrevented: event.defaultPrevented
   }
 }
+
+const UNSAVED_PROMPT =
+  'This post has unsaved changes. Leave without saving?'
+const PUBLISHING_PROMPT =
+  "A clip is still being published. If you leave, it will finish uploading but won't be in the post. Leave anyway?"
+
+// The confirm() text for leaving the editor; undefined when nothing is lost.
+export const leavePrompt = ({
+  dirty,
+  publishing
+}: {
+  dirty: boolean
+  publishing: boolean
+}) => {
+  if (publishing) return PUBLISHING_PROMPT
+  return dirty ? UNSAVED_PROMPT : undefined
+}

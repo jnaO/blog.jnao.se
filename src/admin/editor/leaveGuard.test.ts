@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { navigatesAway } from './leaveGuard'
+import { leavePrompt, navigatesAway } from './leaveGuard'
 
 const here = 'http://localhost:3000/admin/sample'
 
@@ -47,4 +47,29 @@ describe('navigatesAway', () => {
       navigatesAway(click('/sample', extra), here)
     ).toBe(false)
   })
+})
+
+describe('leavePrompt', () => {
+  it('is undefined with nothing to lose', () => {
+    expect(
+      leavePrompt({ dirty: false, publishing: false })
+    ).toBeUndefined()
+  })
+
+  it('warns about unsaved changes', () => {
+    expect(
+      leavePrompt({ dirty: true, publishing: false })
+    ).toBe(
+      'This post has unsaved changes. Leave without saving?'
+    )
+  })
+
+  it.each([true, false])(
+    'says a clip still publishing will finish but not be in the post (dirty: %s)',
+    (dirty) => {
+      expect(leavePrompt({ dirty, publishing: true })).toBe(
+        "A clip is still being published. If you leave, it will finish uploading but won't be in the post. Leave anyway?"
+      )
+    }
+  )
 })

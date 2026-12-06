@@ -5,6 +5,12 @@ import { PrintedImage } from '@/print/PrintedImage'
 import { FADE_MS } from '@/print/reveal'
 import styles from './PlayableVideo.module.scss'
 import {
+  enterFullscreen,
+  exitFullscreen,
+  postVideoPreload,
+  startsFullscreen
+} from './videoFullscreen'
+import {
   isRepeatHashClick,
   parseVideoHash,
   pauseUnlessStarted,
@@ -45,6 +51,9 @@ export function PlayableVideo({
 }: Props) {
   const [phase, setPhase] = useState<Phase>('static')
   const [printed, setPrinted] = useState(false)
+  const [preload, setPreload] = useState<
+    'none' | 'metadata'
+  >('none')
   const phaseRef = useRef(phase)
   const frameRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -60,6 +69,22 @@ export function PlayableVideo({
       (!video.paused || video.played.length > 0)
     setPhase(started ? 'played' : 'ready')
     setPrinted(!started)
+  }, [])
+
+  useEffect(() => {
+    const coarse = matchMedia('(pointer: coarse)')
+    const landscape = matchMedia('(orientation: landscape)')
+    const update = () =>
+      setPreload(
+        postVideoPreload({
+          coarse: coarse.matches,
+          landscape: landscape.matches
+        })
+      )
+    update()
+    landscape.addEventListener('change', update)
+    return () =>
+      landscape.removeEventListener('change', update)
   }, [])
 
   useEffect(() => {
@@ -151,6 +176,14 @@ export function PlayableVideo({
     if (!video) return
     seekVideo(video, targetRef.current)
     video.play().catch(() => undefined)
+    if (
+      startsFullscreen({
+        coarse: matchMedia('(pointer: coarse)').matches,
+        landscape: matchMedia('(orientation: landscape)')
+          .matches
+      })
+    )
+      enterFullscreen(video, document)
     focusAfterPlay.current = true
     setPhase('played')
   }
@@ -165,7 +198,7 @@ export function PlayableVideo({
         width={width}
         height={height}
         controls={phase !== 'ready'}
-        preload="none"
+        preload={preload}
         playsInline
         aria-label={alt || undefined}
         onPlay={() => {
@@ -177,6 +210,9 @@ export function PlayableVideo({
             focusAfterPlay.current = true
           setPhase('played')
         }}
+        onEnded={(event) =>
+          exitFullscreen(event.currentTarget, document)
+        }
       />
       {printed && (
         <div

@@ -60,3 +60,29 @@ describe('scrollMargin', () => {
     expect(scrollMargin(150).bottom).toBe(182)
   })
 })
+
+describe('EditorBar status line', () => {
+  const statusLine = (uploadStatus?: string) => {
+    const html = renderToStaticMarkup(
+      createElement(EditorBar, {
+        status: { kind: 'idle' },
+        dirty: true,
+        onSave: () => undefined,
+        uploadStatus
+      })
+    )
+    return /<p[^>]*role="status"[^>]*>(.*?)<\/p>/.exec(
+      html
+    )?.[1]
+  }
+
+  it('shows the upload status as given', () => {
+    expect(statusLine('Encoding c.mov… 42%')).toBe(
+      'Encoding c.mov… 42%'
+    )
+  })
+
+  it('shows the save status without an upload', () => {
+    expect(statusLine()).toBe('Unsaved changes')
+  })
+})

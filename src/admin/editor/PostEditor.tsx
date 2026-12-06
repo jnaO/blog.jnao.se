@@ -16,14 +16,20 @@ import { editorExtensions } from './editorExtensions'
 import { FigureTools } from './FigureTools'
 import { FootnoteButton } from './FootnoteButton'
 import { FormatTools } from './FormatTools'
-import { pastedFiles } from './figureInsert'
+import { pastedFiles, splitVideos } from './figureInsert'
 import { InsertTools } from './InsertTools'
 import { LeadImageControls } from './LeadImageControls'
 import { PlainEditable } from './PlainEditable'
 import { PostHeader } from './PostHeader'
 import { PostSettings } from './PostSettings'
+import {
+  nextUploadErrors,
+  type UploadErrors,
+  uploadStatusText
+} from './uploadStatus'
 import { useImageUpload } from './useImageUpload'
 import { useSave } from './useSave'
+import { useVideoUpload } from './useVideoUpload'
 
 const SCROLL_MARGIN = scrollMargin(64)
 
@@ -57,6 +63,7 @@ export function PostEditor({
   )
   const [linkOpen, setLinkOpen] = useState(false)
   const openLink = useRef(() => setLinkOpen(true))
+  // Drop and paste: videos to the video queue, every other file to the image queue.
   const insertFiles = useRef<
     (files: File[], pos: number) => void
   >(() => undefined)
@@ -105,17 +112,37 @@ export function PostEditor({
       }
     }
   })
+  const upload = useImageUpload(slug, editor)
+  const videos = useVideoUpload(slug, editor)
   const { dirty, status, save } = useSave(
     slug,
     editor,
-    meta
+    meta,
+    videos.video !== undefined
   )
-  const upload = useImageUpload(slug, editor)
-  insertFiles.current = upload.insertFiles
-  const { clearError } = upload
+  insertFiles.current = (files, pos) => {
+    const { videos: clips, others } = splitVideos(files)
+    videos.insertFiles(clips, pos)
+    upload.insertFiles(others, pos)
+  }
+  const [uploadErrors, setUploadErrors] =
+    useState<UploadErrors>({})
   useEffect(() => {
-    if (status.kind === 'saving') clearError()
-  }, [status.kind, clearError])
+    setUploadErrors((previous) =>
+      nextUploadErrors(previous, {
+        video: videos.error,
+        image: upload.error
+      })
+    )
+  }, [videos.error, upload.error])
+  const { clearError } = upload
+  const clearVideoError = videos.clearError
+  useEffect(() => {
+    if (status.kind === 'saving') {
+      clearError()
+      clearVideoError()
+    }
+  }, [status.kind, clearError, clearVideoError])
   const { image } = meta
   const onBarHeight = useCallback(
     (height: number) => {
@@ -171,8 +198,12 @@ export function PostEditor({
         status={status}
         dirty={dirty}
         onSave={save}
-        uploading={upload.uploading}
-        uploadError={upload.error}
+        uploadStatus={uploadStatusText(
+          videos.video,
+          upload.uploading,
+          videos.poster
+        )}
+        uploadError={uploadErrors.shown}
         onHeight={onBarHeight}
         tools={
           <>
@@ -185,10 +216,16 @@ export function PostEditor({
               editor={editor}
               uploading={upload.uploading !== undefined}
               onFiles={upload.insertFiles}
+              publishing={videos.video !== undefined}
+              onVideos={videos.insertFiles}
             >
               <FootnoteButton editor={editor} />
             </InsertTools>
-            <FigureTools editor={editor} />
+            <FigureTools
+              editor={editor}
+              onSetPoster={videos.setPoster}
+              posterBusy={videos.poster !== undefined}
+            />
           </>
         }
         settings={

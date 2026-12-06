@@ -5,6 +5,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -21,6 +22,7 @@ import {
   easeInOut,
   initialReveal,
   nextReveal,
+  printFading,
   revealTarget,
   stepFade
 } from './reveal'
@@ -41,7 +43,7 @@ type PrintedImageOwnProps = PrintedImageProps & {
   children?: ReactNode
   // Forces the clean photo.
   clean?: boolean
-  // Called once clean is set and the fade is at clean, or print is off.
+  // Called once clean is set and the fade is at clean.
   onSettled?: () => void
 }
 
@@ -51,7 +53,7 @@ const isMouse = (event: PointerEvent) =>
   event.pointerType === 'mouse'
 
 // A print that shows its clean photo while a mouse is over it, and
-// keeps it clean while pressed (see reveal.ts). Disabled while print
+// keeps it clean while pressed (see reveal.ts). Faded to clean and disabled while print
 // is off (printStore.ts). The print mounts only near the viewport
 // (nearViewport.ts); otherwise UnprintedImage shows paper.
 export function PrintedImage({
@@ -64,12 +66,13 @@ export function PrintedImage({
     nextReveal,
     initialReveal
   )
-  const target = revealTarget(state, clean)
   const print = useSyncExternalStore(
     printStore.subscribe,
     printStore.getSnapshot,
     getPrintServerSnapshot
   )
+  const printOff = print === 'off'
+  const target = revealTarget(state, clean, printOff)
   const root = useRef<HTMLSpanElement>(null)
   const near = useNearViewport(root)
   const [printable, setPrintable] = useState(true)
@@ -84,6 +87,15 @@ export function PrintedImage({
 
   useEffect(() => {
     if (!keepPrintContextOpen()) setPrintable(false)
+  }, [])
+
+  // A print that mounts with print off starts clean; the first render
+  // reads the server snapshot ('on').
+  useLayoutEffect(() => {
+    if (printStore.getSnapshot() === 'off') {
+      current.current = 1
+      setProgress(1)
+    }
   }, [])
 
   useEffect(() => {
@@ -117,7 +129,9 @@ export function PrintedImage({
   }, [showPrint])
 
   useEffect(() => {
-    if (print === 'off' || current.current === target) {
+    if (current.current === target || !showPrint) {
+      current.current = target
+      setProgress(target)
       if (clean) settled.current?.()
       return
     }
@@ -135,7 +149,7 @@ export function PrintedImage({
       else if (clean) settled.current?.()
     })
     return () => cancelAnimationFrame(frame)
-  }, [target, clean, print])
+  }, [target, clean, showPrint])
 
   return (
     <span
@@ -159,7 +173,10 @@ export function PrintedImage({
       <button
         type="button"
         className={styles.button}
-        disabled={print === 'off'}
+        disabled={printOff}
+        data-print-fading={
+          printFading(printOff, progress) || undefined
+        }
         aria-pressed={state.kept}
         aria-label={
           props.alt
