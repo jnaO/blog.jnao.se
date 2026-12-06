@@ -103,6 +103,8 @@ src/
     PrintedImage.tsx    'use client'; PrintedImage({ src, alt, width?, height?, loading?, fetchPriority?, children?, clean?, onSettled? }): a span.root holding children, then a <button aria-pressed> around NewspaperImage (settings.json, printIn always on, style display: block, fade from the reveal), disabled while print is off; the mouse hover is on the root; see Post page and Print switch
     PrintedImage.module.scss  the root (block, relative) and the button: block, full width, unstyled, pointer cursor, focus-ring-inset mixin (the focus ring on a ::after above the print, so it shows with print on, off and without WebGL2); hides the canvas under html[data-print="off"]
     PrintedImage.test.ts  the button's name, state and markup
+    nearViewport.ts     'use client'; PRINT_MARGIN ('100% 0px'), FREE_MARGIN ('200% 0px'), nextNear(near, band, intersecting) (the print band sets near when it intersects, the free band clears it when it does not, anything else keeps it), useNearViewport(ref) (starts true; one IntersectionObserver per margin; stays true without IntersectionObserver)
+    nearViewport.test.ts  nextNear for every band, intersecting and near combination
     reveal.ts           nextReveal(state, 'enter' | 'leave' | 'toggle'), revealTarget(state, clean = false), stepFade(current, target, elapsedMs), initialReveal, FADE_MS (150), easeInOut(p) (3p² − 2p³): the pure reveal rules
     reveal.test.ts
     printChoice.ts      PRINT_KEY, PrintChoice ('on' | 'off'), parsePrintChoice, readPrintChoice, storePrintChoice, applyPrintChoice, printScript (see Print switch)
