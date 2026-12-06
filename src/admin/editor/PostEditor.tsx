@@ -22,7 +22,11 @@ import { LeadImageControls } from './LeadImageControls'
 import { PlainEditable } from './PlainEditable'
 import { PostHeader } from './PostHeader'
 import { PostSettings } from './PostSettings'
-import { uploadStatusText } from './uploadStatus'
+import {
+  nextUploadErrors,
+  type UploadErrors,
+  uploadStatusText
+} from './uploadStatus'
 import { useImageUpload } from './useImageUpload'
 import { useSave } from './useSave'
 import { useVideoUpload } from './useVideoUpload'
@@ -121,6 +125,16 @@ export function PostEditor({
     videos.insertFiles(clips, pos)
     upload.insertFiles(others, pos)
   }
+  const [uploadErrors, setUploadErrors] =
+    useState<UploadErrors>({})
+  useEffect(() => {
+    setUploadErrors((previous) =>
+      nextUploadErrors(previous, {
+        video: videos.error,
+        image: upload.error
+      })
+    )
+  }, [videos.error, upload.error])
   const { clearError } = upload
   const clearVideoError = videos.clearError
   useEffect(() => {
@@ -189,7 +203,7 @@ export function PostEditor({
           upload.uploading,
           videos.poster
         )}
-        uploadError={videos.error ?? upload.error}
+        uploadError={uploadErrors.shown}
         onHeight={onBarHeight}
         tools={
           <>

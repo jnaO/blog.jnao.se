@@ -30,3 +30,26 @@ export const uploadStatusText = (
     ? undefined
     : `Making the poster for ${poster}…`
 }
+
+export type UploadErrors = {
+  video?: string
+  image?: string
+  // The error the bar shows: the most recent one still set.
+  shown?: string
+}
+
+// The bar's upload errors after the video or image error changes.
+export const nextUploadErrors = (
+  previous: UploadErrors,
+  next: { video?: string; image?: string }
+): UploadErrors => {
+  const { video, image } = next
+  let shown = previous.shown
+  if (video !== previous.video && video !== undefined)
+    shown = video
+  else if (image !== previous.image && image !== undefined)
+    shown = image
+  else if (shown !== video && shown !== image)
+    shown = video ?? image
+  return { video, image, shown }
+}
