@@ -12,7 +12,11 @@ import {
 } from 'react'
 import type { PostMeta } from '@/posts/postFile'
 import { buildSave, submitPost } from './api'
-import { linkClick, navigatesAway } from './leaveGuard'
+import {
+  leavePrompt,
+  linkClick,
+  navigatesAway
+} from './leaveGuard'
 
 export type SaveStatus =
   | { kind: 'idle' }
@@ -20,14 +24,12 @@ export type SaveStatus =
   | { kind: 'saved' }
   | { kind: 'error'; message: string }
 
-const LEAVE_PROMPT =
-  'This post has unsaved changes. Leave without saving?'
-
-// Saving, dirty state, Cmd-S/Ctrl-S and the leave warnings for one post.
+// Saving, dirty state, Cmd-S/Ctrl-S and the leave warnings for one post; `publishing` (a clip being published) also warns.
 export function useSave(
   slug: string,
   editor: Editor | null,
-  meta: PostMeta
+  meta: PostMeta,
+  publishing = false
 ) {
   const doc = useEditorState({
     editor,
@@ -76,8 +78,8 @@ export function useSave(
 
   const saveRef = useRef(save)
   saveRef.current = save
-  const dirtyRef = useRef(dirty)
-  dirtyRef.current = dirty
+  const leaving = useRef({ dirty, publishing })
+  leaving.current = { dirty, publishing }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -92,17 +94,18 @@ export function useSave(
       }
     }
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!dirtyRef.current) return
+      if (!leavePrompt(leaving.current)) return
       event.preventDefault()
       event.returnValue = ''
     }
     const onClick = (event: MouseEvent) => {
-      if (!dirtyRef.current) return
+      const prompt = leavePrompt(leaving.current)
+      if (!prompt) return
       const click = linkClick(event)
       if (
         click &&
         navigatesAway(click, window.location.href) &&
-        !window.confirm(LEAVE_PROMPT)
+        !window.confirm(prompt)
       ) {
         event.preventDefault()
         event.stopPropagation()

@@ -10,7 +10,8 @@ type Props = {
   onSave: () => void
   tools?: ReactNode
   settings?: ReactNode
-  uploading?: string
+  // The upload status line; the save status shows without one.
+  uploadStatus?: string
   uploadError?: string
   // Called with the bar's height whenever it changes.
   onHeight?: (height: number) => void
@@ -40,7 +41,7 @@ export function EditorBar({
   onSave,
   tools,
   settings,
-  uploading,
+  uploadStatus,
   uploadError,
   onHeight
 }: Props) {
@@ -84,9 +85,7 @@ export function EditorBar({
       <div className={styles.row}>
         <div className={styles.tools}>{tools}</div>
         <p className={styles.status} role="status">
-          {uploading
-            ? `Uploading ${uploading}…`
-            : statusText(status, dirty)}
+          {uploadStatus ?? statusText(status, dirty)}
         </p>
         {settings}
         <button

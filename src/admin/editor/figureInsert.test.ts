@@ -1,13 +1,17 @@
 import { Editor, type JSONContent } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vitest'
+import { parseMarkdown } from '@/posts/markdown'
 import { doc, paragraph, text } from '@/posts/testing'
 import { editorExtensions } from './editorExtensions'
 import {
   figureSlot,
   insertFigure,
-  pastedFiles
+  insertVideo,
+  pastedFiles,
+  splitVideos
 } from './figureInsert'
+import { toMarkdown } from './toMarkdown'
 
 const editorWith = (content: JSONContent) =>
   new Editor({
@@ -141,6 +145,74 @@ describe('insertFigure', () => {
       '/second.jpg',
       'paragraph'
     ])
+  })
+})
+
+describe('insertVideo', () => {
+  const video = {
+    src: 'https://media.jnao.se/videos/a/my-clip.mp4',
+    poster: '/images/a/my-clip.jpg',
+    width: 1920,
+    height: 1080
+  }
+
+  it('inserts the video at the figure slot, selects it and returns the position after it', () => {
+    const editor = two()
+    const after = insertVideo(editor, 3, video)
+    const { selection } = editor.state
+    expect(selection).toBeInstanceOf(NodeSelection)
+    expect(
+      (selection as NodeSelection).node.type.name
+    ).toBe('video')
+    expect(selection.from).toBe(6)
+    expect(after).toBe(
+      6 + (selection as NodeSelection).node.nodeSize
+    )
+    expect(editor.getJSON().content?.[1]).toEqual({
+      type: 'video',
+      attrs: expect.objectContaining({
+        ...video,
+        alt: '',
+        size: 'column',
+        float: 'none',
+        start: 0
+      })
+    })
+  })
+
+  it('writes Markdown that parses back to the same video', () => {
+    const editor = two()
+    insertVideo(editor, 3, video)
+    const markdown = toMarkdown(editor.getJSON())
+    expect(markdown).toContain(
+      ':::video\nhttps://media.jnao.se/videos/a/my-clip.mp4\n![](/images/a/my-clip.jpg)\n:::'
+    )
+    const {
+      width: _w,
+      height: _h,
+      ...written
+    } = (editor.getJSON().content?.[1].attrs ??
+      {}) as Record<string, unknown>
+    expect(parseMarkdown(markdown).content?.[1]).toEqual({
+      type: 'video',
+      attrs: expect.objectContaining(written)
+    })
+  })
+})
+
+describe('splitVideos', () => {
+  const named = (name: string, type: string) =>
+    ({ name, type }) as File
+
+  it('splits video files from the rest, keeping their order', () => {
+    const a = named('a.jpg', 'image/jpeg')
+    const b = named('b.mov', 'video/quicktime')
+    const c = named('c.txt', 'text/plain')
+    const d = named('d.mp4', 'video/mp4')
+    expect(splitVideos([a, b, c, d])).toEqual({
+      videos: [b, d],
+      others: [a, c]
+    })
   })
 })
 

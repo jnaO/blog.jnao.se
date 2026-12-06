@@ -30,28 +30,70 @@ export const figureSlot = (doc: Node, pos: number) => {
   return { from: after, to: after }
 }
 
-// Inserts a figure for an uploaded image at figureSlot(pos), node-selects it and returns the position after it.
-export const insertFigure = (
+export type UploadedVideo = UploadedImage & {
+  poster: string
+}
+
+// Inserts the block at figureSlot(pos), node-selects it and returns the position after it.
+const insertBlock = (
   editor: Editor,
   pos: number,
-  image: UploadedImage
+  block: Node
 ) => {
-  const { schema } = editor.state
   const { from, to } = figureSlot(editor.state.doc, pos)
-  const figure = schema.nodes.figure.create({
-    src: image.src,
-    alt: '',
-    width: image.width,
-    height: image.height
-  })
   editor.commands.command(({ tr }) => {
-    tr.replaceWith(from, to, figure)
+    tr.replaceWith(from, to, block)
     tr.setSelection(NodeSelection.create(tr.doc, from))
     tr.scrollIntoView()
     return true
   })
-  return from + figure.nodeSize
+  return from + block.nodeSize
 }
+
+// Inserts a figure for an uploaded image with an empty alt; returns the position after it.
+export const insertFigure = (
+  editor: Editor,
+  pos: number,
+  image: UploadedImage
+) =>
+  insertBlock(
+    editor,
+    pos,
+    editor.state.schema.nodes.figure.create({
+      src: image.src,
+      alt: '',
+      width: image.width,
+      height: image.height
+    })
+  )
+
+// Inserts a video block for a published clip with an empty alt; returns the position after it.
+export const insertVideo = (
+  editor: Editor,
+  pos: number,
+  video: UploadedVideo
+) =>
+  insertBlock(
+    editor,
+    pos,
+    editor.state.schema.nodes.video.create({
+      src: video.src,
+      poster: video.poster,
+      alt: '',
+      width: video.width,
+      height: video.height
+    })
+  )
+
+// Video files (by MIME type) apart from every other file, each in its original order.
+export const splitVideos = (files: readonly File[]) => ({
+  videos: files.filter((file) =>
+    file.type.startsWith('video/')
+  ),
+  others: files.filter(
+    (file) => !file.type.startsWith('video/')
+  )
+})
 
 const TEXT_TYPES = ['text/plain', 'text/html']
 

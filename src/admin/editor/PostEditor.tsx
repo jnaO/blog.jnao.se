@@ -16,14 +16,16 @@ import { editorExtensions } from './editorExtensions'
 import { FigureTools } from './FigureTools'
 import { FootnoteButton } from './FootnoteButton'
 import { FormatTools } from './FormatTools'
-import { pastedFiles } from './figureInsert'
+import { pastedFiles, splitVideos } from './figureInsert'
 import { InsertTools } from './InsertTools'
 import { LeadImageControls } from './LeadImageControls'
 import { PlainEditable } from './PlainEditable'
 import { PostHeader } from './PostHeader'
 import { PostSettings } from './PostSettings'
+import { uploadStatusText } from './uploadStatus'
 import { useImageUpload } from './useImageUpload'
 import { useSave } from './useSave'
+import { useVideoUpload } from './useVideoUpload'
 
 const SCROLL_MARGIN = scrollMargin(64)
 
@@ -57,6 +59,7 @@ export function PostEditor({
   )
   const [linkOpen, setLinkOpen] = useState(false)
   const openLink = useRef(() => setLinkOpen(true))
+  // Drop and paste: videos to the video queue, every other file to the image queue.
   const insertFiles = useRef<
     (files: File[], pos: number) => void
   >(() => undefined)
@@ -105,17 +108,27 @@ export function PostEditor({
       }
     }
   })
+  const upload = useImageUpload(slug, editor)
+  const videos = useVideoUpload(slug, editor)
   const { dirty, status, save } = useSave(
     slug,
     editor,
-    meta
+    meta,
+    videos.video !== undefined
   )
-  const upload = useImageUpload(slug, editor)
-  insertFiles.current = upload.insertFiles
+  insertFiles.current = (files, pos) => {
+    const { videos: clips, others } = splitVideos(files)
+    videos.insertFiles(clips, pos)
+    upload.insertFiles(others, pos)
+  }
   const { clearError } = upload
+  const clearVideoError = videos.clearError
   useEffect(() => {
-    if (status.kind === 'saving') clearError()
-  }, [status.kind, clearError])
+    if (status.kind === 'saving') {
+      clearError()
+      clearVideoError()
+    }
+  }, [status.kind, clearError, clearVideoError])
   const { image } = meta
   const onBarHeight = useCallback(
     (height: number) => {
@@ -171,8 +184,11 @@ export function PostEditor({
         status={status}
         dirty={dirty}
         onSave={save}
-        uploading={upload.uploading}
-        uploadError={upload.error}
+        uploadStatus={uploadStatusText(
+          videos.video,
+          upload.uploading
+        )}
+        uploadError={videos.error ?? upload.error}
         onHeight={onBarHeight}
         tools={
           <>
@@ -185,6 +201,8 @@ export function PostEditor({
               editor={editor}
               uploading={upload.uploading !== undefined}
               onFiles={upload.insertFiles}
+              publishing={videos.video !== undefined}
+              onVideos={videos.insertFiles}
             >
               <FootnoteButton editor={editor} />
             </InsertTools>
