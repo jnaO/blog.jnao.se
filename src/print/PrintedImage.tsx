@@ -5,7 +5,6 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
-  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -74,7 +73,7 @@ export function PrintedImage({
   const root = useRef<HTMLSpanElement>(null)
   const near = useNearViewport(root)
   const [printable, setPrintable] = useState(true)
-  const [reserved, setReserved] = useState(0)
+  const [ratio, setRatio] = useState<string>()
   const showPrint = near || !printable
   const showing = useRef(showPrint)
   showing.current = showPrint
@@ -83,18 +82,23 @@ export function PrintedImage({
   const settled = useRef(onSettled)
   settled.current = onSettled
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!keepPrintContextOpen()) setPrintable(false)
   }, [])
 
   useEffect(() => {
     const element = root.current
     if (!element || !showPrint) return
-    const sizes = new ResizeObserver(() => {
-      const { height } = element.getBoundingClientRect()
-      if (height > 0) setReserved(height)
-    })
-    sizes.observe(element)
+    const sizes =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(() => {
+            const { width, height } =
+              element.getBoundingClientRect()
+            if (width > 0 && height > 0)
+              setRatio(`${width} / ${height}`)
+          })
+    sizes?.observe(element)
     const canvasGone = new MutationObserver(() => {
       if (
         showing.current &&
@@ -107,7 +111,7 @@ export function PrintedImage({
       subtree: true
     })
     return () => {
-      sizes.disconnect()
+      sizes?.disconnect()
       canvasGone.disconnect()
     }
   }, [showPrint])
@@ -138,7 +142,9 @@ export function PrintedImage({
       ref={root}
       className={styles.root}
       style={
-        showPrint ? undefined : { minHeight: reserved }
+        showPrint || !ratio
+          ? undefined
+          : { aspectRatio: ratio }
       }
       onPointerEnter={(event) => {
         if (isMouse(event) && print === 'on')
