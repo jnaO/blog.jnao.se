@@ -151,7 +151,7 @@ export function FigureGroup({
       />
       {figure.kind === 'video' && (
         <StartField
-          key={`${figure.pos}:${figure.start}`}
+          key={`${figure.src}:${figure.start}`}
           start={figure.start}
           onCommit={(start) =>
             setFigureAttrs(editor, { start })
