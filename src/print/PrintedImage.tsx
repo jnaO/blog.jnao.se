@@ -10,6 +10,8 @@ import {
   useState,
   useSyncExternalStore
 } from 'react'
+import { keepPrintContextOpen } from './contextKeeper'
+import { useNearViewport } from './nearViewport'
 import styles from './PrintedImage.module.scss'
 import {
   getPrintServerSnapshot,
@@ -23,6 +25,7 @@ import {
   stepFade
 } from './reveal'
 import settings from './settings.json'
+import { UnprintedImage } from './UnprintedImage'
 
 export type PrintedImageProps = {
   src: string
@@ -31,7 +34,6 @@ export type PrintedImageProps = {
   height?: number
   loading?: 'lazy' | 'eager'
   fetchPriority?: 'high' | 'low' | 'auto'
-  printIn?: boolean
 }
 
 type PrintedImageOwnProps = PrintedImageProps & {
@@ -50,7 +52,8 @@ const isMouse = (event: PointerEvent) =>
 
 // A print that shows its clean photo while a mouse is over it, and
 // keeps it clean while pressed (see reveal.ts). Disabled while print
-// is off (printStore.ts).
+// is off (printStore.ts). The print mounts only near the viewport
+// (nearViewport.ts); otherwise UnprintedImage shows paper.
 export function PrintedImage({
   children,
   clean,
@@ -67,10 +70,51 @@ export function PrintedImage({
     printStore.getSnapshot,
     getPrintServerSnapshot
   )
+  const root = useRef<HTMLSpanElement>(null)
+  const near = useNearViewport(root)
+  const [printable, setPrintable] = useState(true)
+  const [ratio, setRatio] = useState<string>()
+  const showPrint = near || !printable
+  const showing = useRef(showPrint)
+  showing.current = showPrint
   const [progress, setProgress] = useState(0)
   const current = useRef(0)
   const settled = useRef(onSettled)
   settled.current = onSettled
+
+  useEffect(() => {
+    if (!keepPrintContextOpen()) setPrintable(false)
+  }, [])
+
+  useEffect(() => {
+    const element = root.current
+    if (!element || !showPrint) return
+    const sizes =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(() => {
+            const { width, height } =
+              element.getBoundingClientRect()
+            if (width > 0 && height > 0)
+              setRatio(`${width} / ${height}`)
+          })
+    sizes?.observe(element)
+    const canvasGone = new MutationObserver(() => {
+      if (
+        showing.current &&
+        !element.querySelector('canvas')
+      )
+        setPrintable(false)
+    })
+    canvasGone.observe(element, {
+      childList: true,
+      subtree: true
+    })
+    return () => {
+      sizes?.disconnect()
+      canvasGone.disconnect()
+    }
+  }, [showPrint])
 
   useEffect(() => {
     if (print === 'off' || current.current === target) {
@@ -95,7 +139,13 @@ export function PrintedImage({
 
   return (
     <span
+      ref={root}
       className={styles.root}
+      style={
+        showPrint || !ratio
+          ? undefined
+          : { aspectRatio: ratio }
+      }
       onPointerEnter={(event) => {
         if (isMouse(event) && print === 'on')
           dispatch('enter')
@@ -118,12 +168,20 @@ export function PrintedImage({
         }
         onClick={() => dispatch('toggle')}
       >
-        <NewspaperImage
-          {...props}
-          settings={settings}
-          style={BLOCK}
-          fade={easeInOut(progress)}
-        />
+        {showPrint ? (
+          <NewspaperImage
+            {...props}
+            printIn={target === 0}
+            settings={settings}
+            style={BLOCK}
+            fade={easeInOut(progress)}
+          />
+        ) : (
+          <UnprintedImage
+            {...props}
+            paper={1 - easeInOut(progress)}
+          />
+        )}
       </button>
     </span>
   )

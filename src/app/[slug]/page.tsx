@@ -54,7 +54,6 @@ export default async function PostPage({ params }: Props) {
         {image && (
           <PostFigure
             lead
-            printIn
             src={image.src}
             alt={image.alt}
             width={image.width}

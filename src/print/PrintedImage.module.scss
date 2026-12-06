@@ -22,7 +22,18 @@
 :global(html[data-print="off"]) .button {
   cursor: auto;
 
-  canvas {
+  canvas,
+  .paper {
+    display: none;
+  }
+}
+
+.paper {
+  pointer-events: none;
+}
+
+@media print {
+  .paper {
     display: none;
   }
 }

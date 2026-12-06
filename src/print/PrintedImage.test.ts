@@ -26,7 +26,25 @@ describe('PrintedImage', () => {
       'aria-label': 'Show without print: A photo'
     })
     expect(html).toMatch(
-      /^<span class="[^"]*"><button [^>]*><span [^>]*><img [^>]*\/><canvas [^>]*><\/canvas><\/span><\/button><\/span>$/
+      /^(?:<style[^>]*>.*?<\/style>)?<span class="[^"]*"><button [^>]*><span [^>]*><img [^>]*\/><canvas [^>]*><\/canvas><\/span><\/button><\/span>$/
+    )
+  })
+
+  it('covers the canvas with paper, except when forced clean', () => {
+    const cover = (clean?: boolean) =>
+      attributes(
+        renderToStaticMarkup(
+          createElement(PrintedImage, {
+            src: '/images/sample/photo.jpg',
+            alt: 'A photo',
+            clean
+          })
+        ),
+        'canvas'
+      ).style
+    expect(cover()).toContain('newspaper-image-cover')
+    expect(cover(true)).not.toContain(
+      'newspaper-image-cover'
     )
   })
 
@@ -36,7 +54,7 @@ describe('PrintedImage', () => {
       createElement('i', { id: 'overlay' })
     )
     expect(html).toMatch(
-      /^<span [^>]*><i id="overlay"><\/i><button /
+      /^(?:<style[^>]*>.*?<\/style>)?<span [^>]*><i id="overlay"><\/i><button /
     )
   })
 

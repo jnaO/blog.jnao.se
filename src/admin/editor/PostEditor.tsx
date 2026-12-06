@@ -143,7 +143,6 @@ export function PostEditor({
         {image && (
           <PostFigure
             lead
-            printIn
             src={image.src}
             alt={image.alt}
             width={image.width}
