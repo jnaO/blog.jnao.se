@@ -25,7 +25,7 @@ const Print = memo(PrintedImage)
 export const NO_POSTER =
   'This video has no poster. Type a poster time in the bar, then choose Set poster.'
 
-// A video in the editor: the printed poster, as on a figure, above an always-present editable caption. The editor never loads the MP4. ReactNodeViewRenderer renders the figure.figure element around it.
+// A video in the editor: the printed poster, as on a figure, above an always-present editable caption. The MP4 loads only for a poster frame preview (PosterFramePreview). ReactNodeViewRenderer renders the figure.figure element around it.
 export function VideoView({
   node,
   selected,
