@@ -19,7 +19,7 @@
     "@tiptap/static-renderer": "3.35.1",
     "@vercel/analytics": "^2.0.1",
     "image-size": "2.3.0",
-    "marked": "^17.0.6",
+    "marked": "^18.4.1",
     "newspaper-image": "^1.0.0",
     "next": "16.5.0",
     "react": "19.3.1",
