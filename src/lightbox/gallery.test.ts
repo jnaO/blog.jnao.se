@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inDocumentOrder } from './gallery'
+import { inDocumentOrder, step } from './gallery'
 
 // Node.DOCUMENT_POSITION_PRECEDING and _FOLLOWING.
 const PRECEDING = 2
@@ -42,5 +42,22 @@ describe('inDocumentOrder', () => {
 
   it('returns an empty list for no elements', () => {
     expect(inDocumentOrder([])).toEqual([])
+  })
+})
+
+describe('step', () => {
+  it('moves by delta inside the list', () => {
+    expect(step(1, 1, 4)).toBe(2)
+    expect(step(2, -1, 4)).toBe(1)
+  })
+
+  it('stops at the first and last image, with no wrap-around', () => {
+    expect(step(0, -1, 4)).toBe(0)
+    expect(step(3, 1, 4)).toBe(3)
+  })
+
+  it('stays put with one image', () => {
+    expect(step(0, 1, 1)).toBe(0)
+    expect(step(0, -1, 1)).toBe(0)
   })
 })

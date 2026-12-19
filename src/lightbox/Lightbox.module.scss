@@ -39,7 +39,9 @@
 
 .slide {
   position: absolute;
-  inset: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   margin: 0;
@@ -62,7 +64,7 @@
   width: auto;
   height: auto;
 
-  &[style] {
+  &[data-sized] {
     aspect-ratio: var(--ratio);
     width: min(100cqw, 100cqh * var(--ratio));
     height: auto;
@@ -76,10 +78,14 @@
   text-align: center;
 }
 
-.close {
+.track {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 0.75rem);
-  right: calc(env(safe-area-inset-right) + 0.75rem);
+  inset: 0;
+  transition: transform 200ms var(--ease-in-out);
+}
+
+.circle {
+  position: absolute;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -103,4 +109,28 @@
     width: 1.25rem;
     height: 1.25rem;
   }
+}
+
+.close {
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  right: calc(env(safe-area-inset-right) + 0.75rem);
+}
+
+.previous,
+.next {
+  top: 50%;
+  translate: 0 -50%;
+  display: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: flex;
+  }
+}
+
+.previous {
+  left: calc(env(safe-area-inset-left) + 0.75rem);
+}
+
+.next {
+  right: calc(env(safe-area-inset-right) + 0.75rem);
 }
