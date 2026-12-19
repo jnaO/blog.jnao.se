@@ -3,6 +3,7 @@
 import {
   type CSSProperties,
   type MouseEvent,
+  type ReactNode,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -279,11 +280,38 @@ function Slide({
           data-sized={(width && height) || undefined}
         />
       </div>
-      {caption && (
-        <figcaption className={styles.caption}>
-          {caption}
-        </figcaption>
-      )}
+      {caption && <Caption>{caption}</Caption>}
     </figure>
+  )
+}
+
+// data-scrolls is set while the text is taller than the caption's
+// max-height.
+function Caption({ children }: { children: ReactNode }) {
+  const caption = useRef<HTMLElement>(null)
+  const [scrolls, setScrolls] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = caption.current
+    if (!element) return
+    const measure = () =>
+      setScrolls(
+        element.scrollHeight > element.clientHeight
+      )
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const sizes = new ResizeObserver(measure)
+    sizes.observe(element)
+    return () => sizes.disconnect()
+  }, [])
+
+  return (
+    <figcaption
+      ref={caption}
+      className={styles.caption}
+      data-scrolls={scrolls || undefined}
+    >
+      {children}
+    </figcaption>
   )
 }

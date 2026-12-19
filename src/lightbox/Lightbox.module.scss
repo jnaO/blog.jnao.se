@@ -82,9 +82,21 @@
 
 .slide .caption {
   width: min(measures.$column, 100% - 2 * measures.$gutter);
+  max-height: 35vh;
+  max-height: 35dvh;
   margin: 0 auto;
   padding-block: 0.75rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: center;
+
+  // A scroll container, so its own touch-action decides its touches
+  // (the dialog's does not reach it).
+  touch-action: none;
+
+  &[data-scrolls] {
+    touch-action: pan-y;
+  }
 }
 
 .track {
