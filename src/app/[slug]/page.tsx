@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { LightboxProvider } from '@/lightbox/LightboxProvider'
 import { formatPostDate } from '@/posts/date'
 import { getPost, getPostSlugs } from '@/posts/loader'
 import { PostFigure } from '@/posts/PostFigure'
@@ -42,29 +43,33 @@ export default async function PostPage({ params }: Props) {
   return (
     <main>
       <article className="post" lang={meta.lang}>
-        <header>
-          <h1>{meta.title}</h1>
-          {meta.standfirst && (
-            <p className="standfirst">{meta.standfirst}</p>
+        <LightboxProvider>
+          <header>
+            <h1>{meta.title}</h1>
+            {meta.standfirst && (
+              <p className="standfirst">
+                {meta.standfirst}
+              </p>
+            )}
+            <time className="dateline" dateTime={meta.date}>
+              {formatPostDate(meta.date, meta.lang)}
+            </time>
+          </header>
+          {image && (
+            <PostFigure
+              lead
+              src={image.src}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              fetchPriority="high"
+              caption={image.caption}
+            />
           )}
-          <time className="dateline" dateTime={meta.date}>
-            {formatPostDate(meta.date, meta.lang)}
-          </time>
-        </header>
-        {image && (
-          <PostFigure
-            lead
-            src={image.src}
-            alt={image.alt}
-            width={image.width}
-            height={image.height}
-            fetchPriority="high"
-            caption={image.caption}
-          />
-        )}
-        <div className="post-body">
-          {renderPostBody(doc)}
-        </div>
+          <div className="post-body">
+            {renderPostBody(doc)}
+          </div>
+        </LightboxProvider>
       </article>
     </main>
   )
