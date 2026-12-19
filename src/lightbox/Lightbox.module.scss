@@ -18,6 +18,7 @@
   color: var(--ink);
   overflow: hidden;
   overscroll-behavior: contain;
+  touch-action: none;
   opacity: 0;
   transition: opacity var(--fade-duration)
     var(--ease-in-out);
@@ -35,6 +36,11 @@
   position: absolute;
   inset: 0;
   background: var(--paper);
+  transition: opacity 200ms var(--ease-in-out);
+}
+
+.dialog[data-dragging] :is(.paper, .track, .slide) {
+  transition: none;
 }
 
 .slide {
@@ -45,6 +51,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   margin: 0;
+  transition: transform 200ms var(--ease-in-out);
   padding: env(safe-area-inset-top)
     env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);

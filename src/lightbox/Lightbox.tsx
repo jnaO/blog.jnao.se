@@ -10,8 +10,10 @@ import {
 } from 'react'
 import { FADE_MS } from '@/print/reveal'
 import { step } from './gallery'
+import { backgroundOpacity, dragOffset } from './gesture'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
+import { useSwipe } from './useSwipe'
 
 type Props = {
   items: LightboxItem[]
@@ -29,6 +31,10 @@ export function Lightbox({ items, start, onClose }: Props) {
   const [index, setIndex] = useState(start)
   const [shown, setShown] = useState(false)
   const [closing, setClosing] = useState(false)
+  // -1 up, 1 down, 0 none: where a vertical swipe carries the image.
+  const [dismissal, setDismissal] = useState(0)
+  const hasPrev = index > 0
+  const hasNext = index < items.length - 1
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -81,7 +87,22 @@ export function Lightbox({ items, start, onClose }: Props) {
       step(current, delta, items.length)
     )
 
+  const swipe = useSwipe({
+    hasPrev,
+    hasNext,
+    onRelease: (outcome, { dy }) => {
+      if (outcome === 'prev') go(-1)
+      else if (outcome === 'next') go(1)
+      else if (outcome === 'dismiss') {
+        setDismissal(dy < 0 ? -1 : 1)
+        close()
+      }
+    }
+  })
+  const { drag } = swipe
+
   const closeOnBackground = (event: MouseEvent) => {
+    if (swipe.consumeClick()) return
     if (
       event.target instanceof Element &&
       !event.target.closest(CONTENT)
@@ -99,6 +120,7 @@ export function Lightbox({ items, start, onClose }: Props) {
       className={styles.dialog}
       aria-label="Image viewer"
       data-shown={(shown && !closing) || undefined}
+      data-dragging={drag ? true : undefined}
       onCancel={(event) => {
         event.preventDefault()
         close()
@@ -112,12 +134,26 @@ export function Lightbox({ items, start, onClose }: Props) {
         go(delta)
       }}
     >
-      <div className={styles.paper} aria-hidden="true" />
+      <div
+        className={styles.paper}
+        aria-hidden="true"
+        style={{
+          opacity: dismissal
+            ? 0
+            : drag?.axis === 'y'
+              ? backgroundOpacity(drag.dy, drag.height)
+              : undefined
+        }}
+      />
       <div
         className={styles.track}
         style={{
-          transform: `translateX(${-index * 100}%)`
+          transform:
+            drag?.axis === 'x'
+              ? `translateX(calc(${-index * 100}% + ${dragOffset(drag.dx, hasPrev, hasNext)}px))`
+              : `translateX(${-index * 100}%)`
         }}
+        {...swipe.handlers}
       >
         {shownSlides.map((each) => (
           <Slide
@@ -125,6 +161,15 @@ export function Lightbox({ items, start, onClose }: Props) {
             item={items[each] as LightboxItem}
             position={each}
             current={each === index}
+            offsetY={
+              each !== index
+                ? undefined
+                : dismissal
+                  ? `${dismissal * 100}%`
+                  : drag?.axis === 'y'
+                    ? `${drag.dy}px`
+                    : undefined
+            }
           />
         ))}
       </div>
@@ -185,19 +230,23 @@ function Glyph({ d }: { d: string }) {
 }
 
 // One image and its caption, placed at position × 100% along the
-// track. Slides other than the current one are inert.
+// track and moved down by offsetY. Slides other than the current one
+// are inert.
 function Slide({
   item,
   position,
-  current
+  current,
+  offsetY
 }: {
   item: LightboxItem
   position: number
   current: boolean
+  offsetY?: string
 }) {
   const { src, alt, width, height, caption } = item
   const style = {
     left: `${position * 100}%`,
+    transform: offsetY && `translateY(${offsetY})`,
     ...(width && height
       ? { '--ratio': width / height }
       : {})
