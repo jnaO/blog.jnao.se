@@ -9,6 +9,7 @@ import {
   useState
 } from 'react'
 import { FADE_MS } from '@/print/reveal'
+import { dialogClick } from './dialogClick'
 import { step } from './gallery'
 import { backgroundOpacity, dragOffset } from './gesture'
 import styles from './Lightbox.module.scss'
@@ -18,16 +19,16 @@ import { useSwipe } from './useSwipe'
 type Props = {
   items: LightboxItem[]
   start: number
-  // Called once the dialog has closed.
-  onClose: () => void
+  // Called once the dialog has closed; returnFocus is false after a
+  // link inside it was followed.
+  onClose: (returnFocus: boolean) => void
 }
-
-// Clicks on these never close the viewer.
-const CONTENT = 'img, figcaption, button, a'
 
 export function Lightbox({ items, start, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const returnFocus = useRef(true)
+  const unlockScroll = useRef(() => undefined as void)
   const [index, setIndex] = useState(start)
   const [shown, setShown] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -45,9 +46,10 @@ export function Lightbox({ items, start, onClose }: Props) {
     const html = document.documentElement
     const overflow = html.style.overflow
     html.style.overflow = 'hidden'
-    return () => {
+    unlockScroll.current = () => {
       html.style.overflow = overflow
     }
+    return () => unlockScroll.current()
   }, [])
 
   // A Previous or Next button removed at an end takes focus with it.
@@ -101,13 +103,21 @@ export function Lightbox({ items, start, onClose }: Props) {
   })
   const { drag } = swipe
 
-  const closeOnBackground = (event: MouseEvent) => {
-    if (swipe.consumeClick()) return
-    if (
-      event.target instanceof Element &&
-      !event.target.closest(CONTENT)
+  const onClick = (event: MouseEvent) => {
+    if (swipe.consumeClick()) {
+      event.preventDefault()
+      return
+    }
+    const clicked = dialogClick(
+      event.target instanceof Element ? event.target : null
     )
-      close()
+    if (clicked === 'background') close()
+    // The link's navigation runs after this handler, on the page.
+    if (clicked === 'link') {
+      returnFocus.current = false
+      unlockScroll.current()
+      dialog.current?.close()
+    }
   }
 
   const shownSlides = [index - 1, index, index + 1].filter(
@@ -125,8 +135,8 @@ export function Lightbox({ items, start, onClose }: Props) {
         event.preventDefault()
         close()
       }}
-      onClose={onClose}
-      onClick={closeOnBackground}
+      onClose={() => onClose(returnFocus.current)}
+      onClick={onClick}
       onKeyDown={(event) => {
         const delta = KEY_STEPS[event.key]
         if (!delta) return

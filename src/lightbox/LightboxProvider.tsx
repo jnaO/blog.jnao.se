@@ -71,11 +71,12 @@ export function LightboxProvider({
   }, [])
 
   // Called after the dialog has closed.
-  const close = useCallback(() => {
+  const close = useCallback((returnFocus: boolean) => {
     setViewing(undefined)
-    opener.current
-      ?.querySelector('button')
-      ?.focus({ preventScroll: true })
+    if (returnFocus)
+      opener.current
+        ?.querySelector('button')
+        ?.focus({ preventScroll: true })
   }, [])
 
   const value = useMemo(
