@@ -277,7 +277,7 @@ function Slide({
           width={width}
           height={height}
           decoding="async"
-          data-sized={(width && height) || undefined}
+          data-sized={width && height ? true : undefined}
         />
       </div>
       {caption && <Caption>{caption}</Caption>}
