@@ -22,7 +22,9 @@
 // data-print-fading (printFading in reveal.ts) keeps the print shown
 // while it fades out.
 :global(html[data-print="off"]) .button {
-  cursor: auto;
+  &[aria-pressed] {
+    cursor: auto;
+  }
 
   &:not([data-print-fading]) {
     canvas,
@@ -33,6 +35,15 @@
 }
 
 .paper {
+  pointer-events: none;
+}
+
+.sentinel {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1px;
+  height: 1px;
   pointer-events: none;
 }
 
