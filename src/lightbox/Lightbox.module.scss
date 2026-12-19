@@ -64,17 +64,19 @@
   min-height: 0;
 }
 
+// Without data-sized the box fills the area and object-fit letterboxes
+// the picture inside it.
 .slide .image {
   display: block;
-  max-width: 100cqw;
-  max-height: 100cqh;
-  width: auto;
-  height: auto;
+  width: 100cqw;
+  height: 100cqh;
+  object-fit: contain;
 
   &[data-sized] {
     aspect-ratio: var(--ratio);
     width: min(100cqw, 100cqh * var(--ratio));
     height: auto;
+    object-fit: fill;
   }
 }
 
