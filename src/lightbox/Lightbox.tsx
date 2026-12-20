@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { FADE_MS } from '@/print/reveal'
 import { dialogClick } from './dialogClick'
+import { Glyph } from './Glyph'
 import { step } from './gallery'
 import { backgroundOpacity, dragOffset } from './gesture'
 import styles from './Lightbox.module.scss'
@@ -192,32 +193,32 @@ export function Lightbox({ items, start, onClose }: Props) {
       <button
         ref={closeButton}
         type="button"
-        className={`${styles.circle} ${styles.close}`}
-        aria-label="Close"
+        className={`${styles.button} ${styles.close}`}
+        aria-label="Close image viewer"
         onClick={close}
       >
-        <Glyph d="M6 6l12 12M18 6L6 18" />
+        <Glyph name="collapse" />
       </button>
       {index > 0 && (
         <button
           type="button"
-          className={`${styles.circle} ${styles.previous}`}
+          className={`${styles.button} ${styles.previous}`}
           aria-label="Previous image"
           data-step
           onClick={() => go(-1)}
         >
-          <Glyph d="M15 5l-7 7 7 7" />
+          <Glyph name="previous" />
         </button>
       )}
       {index < items.length - 1 && (
         <button
           type="button"
-          className={`${styles.circle} ${styles.next}`}
+          className={`${styles.button} ${styles.next}`}
           aria-label="Next image"
           data-step
           onClick={() => go(1)}
         >
-          <Glyph d="M9 5l7 7-7 7" />
+          <Glyph name="next" />
         </button>
       )}
     </dialog>
@@ -227,22 +228,6 @@ export function Lightbox({ items, start, onClose }: Props) {
 const KEY_STEPS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1
-}
-
-function Glyph({ d }: { d: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={d} />
-    </svg>
-  )
 }
 
 // One image and its caption, placed at position × 100% along the

@@ -1,4 +1,5 @@
 import styles from './ExpandButton.module.scss'
+import { Glyph } from './Glyph'
 
 export type ExpandKind = 'image' | 'video'
 
@@ -30,19 +31,7 @@ export function ExpandButton({
       data-expand=""
       onClick={onClick}
     >
-      <span className={styles.circle}>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />
-        </svg>
-      </span>
+      <Glyph name="expand" />
     </button>
   )
 }

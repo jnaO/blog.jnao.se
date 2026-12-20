@@ -1,5 +1,5 @@
-@use "../styles/link";
 @use "../styles/measures";
+@use "./glyph-button";
 
 $caption-band: 4.5rem;
 
@@ -144,36 +144,15 @@ $caption-band: 4.5rem;
   transition: transform 200ms var(--ease-in-out);
 }
 
-.circle {
+.button {
+  @include glyph-button.glyph-button;
   position: absolute;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-
-  @include link.focus-outline;
-
-  &:focus-visible {
-    border-radius: 50%;
-  }
-
-  svg {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
 }
 
 .close {
-  top: calc(env(safe-area-inset-top) + 0.75rem);
-  right: calc(env(safe-area-inset-right) + 0.75rem);
+  top: calc(env(safe-area-inset-top) + 0.5rem);
+  right: calc(env(safe-area-inset-right) + 0.5rem);
 }
 
 .previous,
