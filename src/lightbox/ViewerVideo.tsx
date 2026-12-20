@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState
@@ -11,6 +12,7 @@ import { Glyph } from './Glyph'
 import { keptTime } from './keptTime'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
+import { afterNativePlayer } from './nativePlayer'
 
 type VideoItem = Extract<LightboxItem, { kind: 'video' }>
 
@@ -21,7 +23,8 @@ const ignore = () => undefined
 // keeps the frame and the controls, and the end or leaving the slide
 // brings back the poster and the glyph. Every pause, the poster's
 // return and the unmount write the time back through item.keep.
-// onPlaying follows the video's play and pause events.
+// onPlaying follows the video's play and pause events, and the
+// video's state when iPhone's native player closes.
 export function ViewerVideo({
   item,
   current,
@@ -59,6 +62,28 @@ export function ViewerVideo({
   useEffect(() => {
     if (!current) toPoster()
   }, [current])
+
+  const onNativePlayerExit = useEffectEvent(() => {
+    const element = video.current
+    if (!element) return
+    const state = afterNativePlayer(element)
+    if (state === 'poster') toPoster()
+    else onPlaying(state === 'playing')
+  })
+
+  // iPhone fires webkitendfullscreen when its native video player
+  // closes; React has no prop for it.
+  useEffect(() => {
+    const element = video.current
+    if (!element) return
+    const onExit = () => onNativePlayerExit()
+    element.addEventListener('webkitendfullscreen', onExit)
+    return () =>
+      element.removeEventListener(
+        'webkitendfullscreen',
+        onExit
+      )
+  }, [])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: write only calls keep
   useEffect(() => {
