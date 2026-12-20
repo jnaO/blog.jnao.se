@@ -1,0 +1,223 @@
+@use "../styles/measures";
+@use "./glyph-button";
+
+$caption-band: 4.5rem;
+
+// Rendered inside article.post, so post.scss's .post img and
+// .post figcaption rules also apply.
+
+.dialog {
+  // A step from a button or an arrow key.
+  --slide-duration: 300ms;
+  --slide-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  // The track's move after a horizontal swipe is released.
+  --swipe-duration: var(--fade-duration);
+  --swipe-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  // clip: no programmatic scroll either.
+  overflow: clip;
+  overscroll-behavior: contain;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity var(--fade-duration)
+    var(--ease-in-out);
+
+  &[data-shown] {
+    opacity: 1;
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  // While a video plays: black paper, the dark theme's ink.
+  &[data-video-playing] {
+    --paper: #000;
+    --ink: var(--dark-ink);
+    --ink-dim: var(--dark-ink-dim);
+    --rule: var(--dark-rule);
+  }
+}
+
+.paper {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  transition:
+    opacity var(--fade-duration) var(--ease-in-out),
+    background-color var(--fade-duration) var(--ease-in-out);
+}
+
+.dialog[data-dragging] :is(.paper, .track, .slide) {
+  transition: none;
+}
+
+.slide {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  margin: 0;
+  transition: transform var(--fade-duration)
+    var(--ease-in-out);
+  padding: env(safe-area-inset-top)
+    env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+// The image, or a video and its play glyph, is centred in the area;
+// the caption is a layer over it.
+.area {
+  container-type: size;
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  // The image box's height; the unsized fallback fills the area.
+  --image-height: 100cqh;
+
+  &:has(> .image[data-sized]) {
+    --image-height: min(100cqh, 100cqw / var(--ratio));
+  }
+}
+
+// Without data-sized the box fills the area and object-fit letterboxes
+// the picture inside it.
+.slide .image {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100cqw;
+  height: 100cqh;
+  object-fit: contain;
+
+  &[data-sized] {
+    aspect-ratio: var(--ratio);
+    width: min(100cqw, 100cqh * var(--ratio));
+    height: auto;
+    object-fit: fill;
+  }
+}
+
+.slide .caption {
+  // Under the image when at least $caption-band is left there, else
+  // in a band of that height at the bottom, over the image.
+  --caption-top: min(
+    50cqh + var(--image-height) / 2,
+    100cqh - #{$caption-band}
+  );
+  position: absolute;
+  top: var(--caption-top);
+  left: 0;
+  right: 0;
+  max-height: min(35cqh, 100cqh - var(--caption-top));
+  margin: 0;
+  padding-block: 0.75rem 1rem;
+  padding-inline: max(
+    measures.$gutter,
+    (100% - measures.$column) / 2
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: color-mix(
+    in srgb,
+    var(--paper) 88%,
+    transparent
+  );
+  text-align: center;
+  transition:
+    opacity var(--fade-duration) var(--ease-in-out),
+    visibility 0s,
+    background-color var(--fade-duration) var(--ease-in-out),
+    color var(--fade-duration) var(--ease-in-out);
+
+  .dialog[data-captions-hidden] & {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--fade-duration) var(--ease-in-out),
+      visibility 0s var(--fade-duration),
+      background-color var(--fade-duration)
+        var(--ease-in-out),
+      color var(--fade-duration) var(--ease-in-out);
+  }
+
+  // A scroll container, so its own touch-action decides its touches
+  // (the dialog's does not reach it).
+  touch-action: none;
+
+  &[data-scrolls] {
+    touch-action: pan-y;
+  }
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--slide-duration)
+    var(--slide-ease);
+  will-change: transform;
+
+  .dialog[data-swiped] & {
+    transition-duration: var(--swipe-duration);
+    transition-timing-function: var(--swipe-ease);
+  }
+}
+
+.button {
+  @include glyph-button.glyph-button;
+  position: absolute;
+  z-index: 1;
+  transition: color var(--fade-duration) var(--ease-in-out);
+}
+
+.play {
+  @include glyph-button.glyph-button;
+  grid-area: 1 / 1;
+  z-index: 1;
+  width: 3.5rem;
+  height: 3.5rem;
+
+  // Twice the other glyphs' size at half their stroke width: the same
+  // drawn weight.
+  svg {
+    width: 2.5rem;
+    height: 2.5rem;
+    stroke-width: 1;
+  }
+}
+
+.close {
+  top: calc(env(safe-area-inset-top) + 0.5rem);
+  right: calc(env(safe-area-inset-right) + 0.5rem);
+}
+
+.previous,
+.next {
+  top: 50%;
+  translate: 0 -50%;
+  display: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: flex;
+  }
+}
+
+.previous {
+  left: calc(env(safe-area-inset-left) + 0.75rem);
+}
+
+.next {
+  right: calc(env(safe-area-inset-right) + 0.75rem);
+}

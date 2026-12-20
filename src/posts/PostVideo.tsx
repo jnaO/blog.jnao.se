@@ -50,6 +50,7 @@ export function PostVideo({
         width={width}
         height={height}
         start={start}
+        caption={caption}
       />
       {caption && <figcaption>{caption}</figcaption>}
     </figure>

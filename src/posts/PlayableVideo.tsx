@@ -1,6 +1,18 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  use,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
+import {
+  ExpandButton,
+  expandLabel
+} from '@/lightbox/ExpandButton'
+import { LightboxContext } from '@/lightbox/LightboxProvider'
 import { PrintedImage } from '@/print/PrintedImage'
 import { FADE_MS } from '@/print/reveal'
 import styles from './PlayableVideo.module.scss'
@@ -14,6 +26,7 @@ import {
   isRepeatHashClick,
   parseVideoHash,
   pauseUnlessStarted,
+  playLabel,
   restoresScroll,
   seekVideo,
   videoTarget
@@ -29,6 +42,8 @@ type Props = {
   height?: number
   // Seconds into the video that a play starts at.
   start: number
+  // Shown in the viewer; not rendered here.
+  caption?: ReactNode
 }
 
 // static: the server render and the first client render, with native controls. ready: controls off and the play mark shown. played: controls on for good.
@@ -47,8 +62,10 @@ export function PlayableVideo({
   alt,
   width,
   height,
-  start
+  start,
+  caption
 }: Props) {
+  const lightbox = use(LightboxContext)
   const [phase, setPhase] = useState<Phase>('static')
   const [printed, setPrinted] = useState(false)
   const [preload, setPreload] = useState<
@@ -61,6 +78,32 @@ export function PlayableVideo({
   const targetRef = useRef(start)
   const focusAfterPlay = useRef(false)
   const pendingSeek = useRef(false)
+
+  useLayoutEffect(() => {
+    const element = frameRef.current
+    if (!lightbox || !element) return
+    return lightbox.register(element, {
+      kind: 'video',
+      src,
+      poster,
+      alt,
+      width,
+      height,
+      caption,
+      startAt: () => {
+        const video = videoRef.current
+        return video && phaseRef.current === 'played'
+          ? video.currentTime
+          : targetRef.current
+      },
+      keep: (seconds) => {
+        targetRef.current = seconds
+        const video = videoRef.current
+        if (video && phaseRef.current === 'played')
+          seekVideo(video, seconds)
+      }
+    })
+  }, [lightbox, src, poster, alt, width, height, caption])
 
   useEffect(() => {
     const video = videoRef.current
@@ -238,9 +281,7 @@ export function PlayableVideo({
               <button
                 type="button"
                 className={styles.mark}
-                aria-label={
-                  alt ? `Play video: ${alt}` : 'Play video'
-                }
+                aria-label={playLabel(alt)}
                 onClick={play}
               >
                 <svg
@@ -254,6 +295,16 @@ export function PlayableVideo({
             )}
           </PrintedImage>
         </div>
+      )}
+      {lightbox && (
+        <ExpandButton
+          label={expandLabel('video', alt)}
+          onClick={() => {
+            videoRef.current?.pause()
+            if (frameRef.current)
+              lightbox.open(frameRef.current)
+          }}
+        />
       )}
     </div>
   )

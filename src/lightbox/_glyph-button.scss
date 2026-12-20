@@ -1,0 +1,26 @@
+@use "../styles/link";
+
+// A bare glyph in a 2.75rem hit area: --ink stroke with a --paper
+// halo, no plate. Glyph.tsx draws the glyphs.
+@mixin glyph-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+
+  @include link.focus-outline;
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    filter: drop-shadow(0 0 1px var(--paper))
+      drop-shadow(0 0 1px var(--paper))
+      drop-shadow(0 0 3px var(--paper));
+  }
+}

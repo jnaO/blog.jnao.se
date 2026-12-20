@@ -1,0 +1,22 @@
+@use "./glyph-button";
+
+// At the parent's top right, above the print's button and its focus
+// ring.
+.expand {
+  @include glyph-button.glyph-button;
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 2;
+
+  @media (hover: hover) and (pointer: fine) {
+    opacity: 0;
+    transition: opacity var(--fade-duration)
+      var(--ease-in-out);
+
+    :hover > &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+}

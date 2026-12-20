@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { LightboxProvider } from '@/lightbox/LightboxProvider'
 import { PostVideo } from './PostVideo'
 import { attributes } from './testing'
 
@@ -95,5 +96,47 @@ describe('PostVideo', () => {
       /^<figure[^>]*><div class="[^"]*"><video /
     )
     expect(html).not.toContain('<button')
+  })
+})
+
+describe('PostVideo under a LightboxProvider', () => {
+  const inProvider = (alt?: string) =>
+    renderToStaticMarkup(
+      createElement(
+        LightboxProvider,
+        null,
+        createElement(PostVideo, {
+          src: SRC,
+          poster: POSTER,
+          width: 1920,
+          height: 1080,
+          alt,
+          caption: 'Words'
+        })
+      )
+    )
+
+  it('renders an "Open video" corner button inside the frame', () => {
+    const html = inProvider('A clip')
+    expect(attributes(html, 'button')).toMatchObject({
+      type: 'button',
+      'aria-label': 'Open video: A clip',
+      'data-expand': ''
+    })
+    expect(html).toMatch(
+      /<div class="[^"]*frame[^"]*"><video [^>]*><\/video><button /
+    )
+  })
+
+  it('names it "Open video" without alt text', () => {
+    expect(
+      attributes(inProvider(), 'button')
+    ).toMatchObject({
+      'aria-label': 'Open video'
+    })
+  })
+
+  it('renders no corner button with no provider', () => {
+    expect(render()).not.toContain('data-expand')
   })
 })

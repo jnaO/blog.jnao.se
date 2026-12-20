@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
-import {
-  PrintedImage,
-  type PrintedImageProps
-} from '@/print/PrintedImage'
+import { OpenableImage } from '@/lightbox/OpenableImage'
+import type { PrintedImageProps } from '@/print/PrintedImage'
 import type {
   FigureFloat,
   FigureSize
@@ -16,9 +14,9 @@ type Props = PrintedImageProps & {
   caption?: ReactNode
 }
 
-// A post figure as published. The Figure node's renderHTML
-// (nodes/figure.ts) writes the same figure attributes around a plain
-// <img>.
+// A post figure as published; it opens the viewer under a
+// LightboxProvider. The Figure node's renderHTML (nodes/figure.ts)
+// writes the same figure attributes around a plain <img>.
 export function PostFigure({
   lead = false,
   size = 'column',
@@ -32,7 +30,7 @@ export function PostFigure({
       data-size={lead ? 'wide' : size}
       data-float={lead ? undefined : float}
     >
-      <PrintedImage {...image} />
+      <OpenableImage {...image} caption={caption} />
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
   )
