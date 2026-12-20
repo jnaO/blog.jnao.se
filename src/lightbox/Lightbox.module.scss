@@ -18,7 +18,8 @@ $caption-band: 4.5rem;
   border: 0;
   background: transparent;
   color: var(--ink);
-  overflow: hidden;
+  // clip: no programmatic scroll either.
+  overflow: clip;
   overscroll-behavior: contain;
   touch-action: none;
   opacity: 0;
