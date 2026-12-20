@@ -4,7 +4,9 @@ import {
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState
@@ -12,8 +14,10 @@ import {
 import { FADE_MS } from '@/print/reveal'
 import { dialogClick } from './dialogClick'
 import {
-  closesOnFullscreenChange,
   enterViewerFullscreen,
+  fullscreenChange,
+  type KeyboardLock,
+  lockEscape,
   type ViewerFullscreen
 } from './fullscreen'
 import { Glyph } from './Glyph'
@@ -28,7 +32,10 @@ import { keyStep } from './keys'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
 import { type Drag, useSwipe } from './useSwipe'
-import { ViewerVideo } from './ViewerVideo'
+import {
+  type VideoHandle,
+  ViewerVideo
+} from './ViewerVideo'
 
 type Props = {
   items: LightboxItem[]
@@ -54,6 +61,8 @@ export function Lightbox({ items, start, onClose }: Props) {
   const [captionsHidden, setCaptionsHidden] =
     useState(false)
   const [videoPlaying, setVideoPlaying] = useState(false)
+  // The current slide's video, when it is one.
+  const currentVideo = useRef<VideoHandle>(null)
   // -1 up, 1 down, 0 none: where a vertical swipe carries the image.
   const [dismissal, setDismissal] = useState(0)
   const hasPrev = index > 0
@@ -136,17 +145,18 @@ export function Lightbox({ items, start, onClose }: Props) {
     setClosing(true)
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close only sets state and refs
+  const onFullscreenChange = useEffectEvent(() => {
+    const action = fullscreenChange({
+      fullscreen: document.fullscreenElement !== null,
+      leaving: leaving.current,
+      videoPlaying
+    })
+    if (action === 'stop') currentVideo.current?.stop()
+    if (action === 'close') close()
+  })
+
   useEffect(() => {
-    const onChange = () => {
-      if (
-        closesOnFullscreenChange({
-          fullscreen: document.fullscreenElement !== null,
-          leaving: leaving.current
-        })
-      )
-        close()
-    }
+    const onChange = () => onFullscreenChange()
     document.addEventListener('fullscreenchange', onChange)
     return () =>
       document.removeEventListener(
@@ -154,6 +164,14 @@ export function Lightbox({ items, start, onClose }: Props) {
         onChange
       )
   }, [])
+  // While a video plays in fullscreen, Escape reaches the page.
+  useEffect(() => {
+    if (!videoPlaying || !document.fullscreenElement) return
+    return lockEscape(
+      (navigator as { keyboard?: KeyboardLock }).keyboard
+    )
+  }, [videoPlaying])
+
   const go = (delta: number) =>
     setIndex((current) =>
       step(current, delta, items.length)
@@ -245,7 +263,8 @@ export function Lightbox({ items, start, onClose }: Props) {
       data-video-playing={videoPlaying || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        close()
+        if (videoPlaying) currentVideo.current?.stop()
+        else close()
       }}
       onClose={() => onClose(returnFocus.current)}
       onClick={onClick}
@@ -290,6 +309,9 @@ export function Lightbox({ items, start, onClose }: Props) {
                 : undefined
             }
             onPlaying={setVideoPlaying}
+            video={
+              each === index ? currentVideo : undefined
+            }
           />
         ))}
       </div>
@@ -336,13 +358,15 @@ function Slide({
   position,
   current,
   offsetY,
-  onPlaying
+  onPlaying,
+  video
 }: {
   item: LightboxItem
   position: number
   current: boolean
   offsetY?: string
   onPlaying: (playing: boolean) => void
+  video?: RefObject<VideoHandle | null>
 }) {
   const { width, height, caption } = item
   const sized = width && height ? true : undefined
@@ -366,6 +390,7 @@ function Slide({
             item={item}
             current={current}
             onPlaying={onPlaying}
+            ref={video}
           />
         ) : (
           // biome-ignore lint/performance/noImgElement: the post's own src at its measured size

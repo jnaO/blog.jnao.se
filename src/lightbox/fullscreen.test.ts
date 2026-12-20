@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  closesOnFullscreenChange,
-  enterViewerFullscreen
+  enterViewerFullscreen,
+  fullscreenChange,
+  lockEscape
 } from './fullscreen'
 
 const settle = () =>
@@ -152,28 +153,75 @@ describe('leave', () => {
   })
 })
 
-describe('closesOnFullscreenChange', () => {
-  it('closes when fullscreen ends and the viewer did not end it', () => {
-    expect(
-      closesOnFullscreenChange({
-        fullscreen: false,
-        leaving: false
-      })
-    ).toBe(true)
+describe('fullscreenChange', () => {
+  const change = (
+    overrides: Partial<
+      Parameters<typeof fullscreenChange>[0]
+    >
+  ) =>
+    fullscreenChange({
+      fullscreen: false,
+      leaving: false,
+      videoPlaying: false,
+      ...overrides
+    })
+
+  it('closes when fullscreen ends, the viewer did not end it and no video plays', () => {
+    expect(change({})).toBe('close')
   })
 
-  it('stays open on entering, or on an exit the viewer started', () => {
+  it('stops the video when fullscreen ends while a video plays', () => {
+    expect(change({ videoPlaying: true })).toBe('stop')
+  })
+
+  it('does nothing on entering, or on an exit the viewer started', () => {
+    expect(change({ fullscreen: true })).toBe('none')
     expect(
-      closesOnFullscreenChange({
-        fullscreen: true,
-        leaving: false
-      })
-    ).toBe(false)
+      change({ fullscreen: true, videoPlaying: true })
+    ).toBe('none')
+    expect(change({ leaving: true })).toBe('none')
     expect(
-      closesOnFullscreenChange({
-        fullscreen: false,
-        leaving: true
-      })
-    ).toBe(false)
+      change({ leaving: true, videoPlaying: true })
+    ).toBe('none')
+  })
+})
+
+describe('lockEscape', () => {
+  const fakeKeyboard = (reject = false) => {
+    const calls: unknown[] = []
+    return {
+      calls,
+      keyboard: {
+        lock: (keys: string[]) => {
+          calls.push(['lock', keys])
+          return reject
+            ? Promise.reject(new Error('no'))
+            : Promise.resolve()
+        },
+        unlock: () => {
+          calls.push('unlock')
+        }
+      }
+    }
+  }
+
+  it('locks Escape and unlocks on release', () => {
+    const { keyboard, calls } = fakeKeyboard()
+    const release = lockEscape(keyboard)
+    expect(calls).toEqual([['lock', ['Escape']]])
+    release()
+    expect(calls).toEqual([['lock', ['Escape']], 'unlock'])
+  })
+
+  it('ignores a refused lock', async () => {
+    const { keyboard, calls } = fakeKeyboard(true)
+    const release = lockEscape(keyboard)
+    await settle()
+    release()
+    expect(calls).toEqual([['lock', ['Escape']], 'unlock'])
+  })
+
+  it('does nothing without the Keyboard Lock API', () => {
+    expect(() => lockEscape(undefined)()).not.toThrow()
   })
 })

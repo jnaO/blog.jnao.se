@@ -49,11 +49,34 @@ export function enterViewerFullscreen(
   }
 }
 
-// Whether a fullscreenchange closes the open viewer.
-export const closesOnFullscreenChange = ({
+// What a fullscreenchange does to the open viewer: 'stop' the playing
+// video or 'close' the viewer when fullscreen ends and the viewer did
+// not end it.
+export const fullscreenChange = ({
   fullscreen,
-  leaving
+  leaving,
+  videoPlaying
 }: {
   fullscreen: boolean
   leaving: boolean
-}) => !fullscreen && !leaving
+  videoPlaying: boolean
+}): 'none' | 'stop' | 'close' => {
+  if (fullscreen || leaving) return 'none'
+  return videoPlaying ? 'stop' : 'close'
+}
+
+// The Keyboard Lock API (Chromium); absent from lib.dom.d.ts.
+export type KeyboardLock = {
+  lock(keyCodes: string[]): Promise<void>
+  unlock(): void
+}
+
+// Sends Escape to the page while the document is fullscreen, until the
+// returned release runs. A refused lock is ignored.
+export function lockEscape(
+  keyboard: KeyboardLock | undefined
+): () => void {
+  if (!keyboard) return ignore
+  keyboard.lock(['Escape']).catch(ignore)
+  return () => keyboard.unlock()
+}

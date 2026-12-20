@@ -1,8 +1,10 @@
 'use client'
 
 import {
+  type Ref,
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState
@@ -16,6 +18,11 @@ import { afterNativePlayer } from './nativePlayer'
 
 type VideoItem = Extract<LightboxItem, { kind: 'video' }>
 
+export type VideoHandle = {
+  // Brings back the poster and the glyph, as the end does.
+  stop(): void
+}
+
 const ignore = () => undefined
 
 // A video slide: the poster and a play glyph, sized like an image.
@@ -28,11 +35,13 @@ const ignore = () => undefined
 export function ViewerVideo({
   item,
   current,
-  onPlaying
+  onPlaying,
+  ref
 }: {
   item: VideoItem
   current: boolean
   onPlaying: (playing: boolean) => void
+  ref?: Ref<VideoHandle>
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const playButton = useRef<HTMLButtonElement>(null)
@@ -62,6 +71,9 @@ export function ViewerVideo({
   useEffect(() => {
     if (!current) toPoster()
   }, [current])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: toPoster only reads refs and sets state
+  useImperativeHandle(ref, () => ({ stop: toPoster }), [])
 
   const onNativePlayerExit = useEffectEvent(() => {
     const element = video.current
