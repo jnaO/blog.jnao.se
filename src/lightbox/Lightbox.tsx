@@ -9,7 +9,6 @@ import {
   useRef,
   useState
 } from 'react'
-import { seekVideo } from '@/posts/videoPlayback'
 import { FADE_MS } from '@/print/reveal'
 import { dialogClick } from './dialogClick'
 import {
@@ -30,6 +29,7 @@ import { keyStep } from './keys'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
 import { type Drag, useSwipe } from './useSwipe'
+import { ViewerVideo } from './ViewerVideo'
 
 type Props = {
   items: LightboxItem[]
@@ -37,16 +37,9 @@ type Props = {
   // Called once the dialog has closed; returnFocus is false after a
   // link inside it was followed.
   onClose: (returnFocus: boolean) => void
-  // Plays the start item, a video, inside the opening click.
-  play?: boolean
 }
 
-export function Lightbox({
-  items,
-  start,
-  onClose,
-  play = false
-}: Props) {
+export function Lightbox({ items, start, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const paper = useRef<HTMLDivElement>(null)
@@ -68,7 +61,6 @@ export function Lightbox({
   const hasPrev = index > 0
   const hasNext = index < items.length - 1
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, at mount
   useLayoutEffect(() => {
     const element = dialog.current
     if (element && !element.open) {
@@ -78,15 +70,6 @@ export function Lightbox({
         document.fullscreenElement,
         element
       )
-      const item = items[start]
-      const video = element.querySelector<HTMLVideoElement>(
-        '[data-current] video'
-      )
-      if (play && item?.kind === 'video' && video) {
-        seekVideo(video, item.startAt())
-        video.play().catch(() => undefined)
-      }
-      // After play(): requestFullscreen consumes the user activation.
       fullscreen.current = enterViewerFullscreen(
         document,
         document.documentElement
@@ -110,15 +93,6 @@ export function Lightbox({
       (image as HTMLImageElement)
         .decode()
         .catch(() => undefined)
-  }, [index])
-
-  // Leaving a slide pauses its video.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each index change
-  useEffect(() => {
-    for (const video of dialog.current?.querySelectorAll(
-      'figure:not([data-current]) video'
-    ) ?? [])
-      (video as HTMLVideoElement).pause()
   }, [index])
 
   // A Previous or Next button removed at an end takes focus with it.
@@ -404,19 +378,7 @@ function Slide({
     >
       <div className={styles.area}>
         {item.kind === 'video' ? (
-          // biome-ignore lint/a11y/useMediaCaption: a post video has no caption track
-          <video
-            className={styles.image}
-            src={item.src}
-            poster={item.poster}
-            width={width}
-            height={height}
-            controls
-            playsInline
-            preload="metadata"
-            aria-label={item.alt || undefined}
-            data-sized={sized}
-          />
+          <ViewerVideo item={item} current={current} />
         ) : (
           // biome-ignore lint/performance/noImgElement: the post's own src at its measured size
           <img

@@ -67,9 +67,8 @@ $caption-band: 4.5rem;
     env(safe-area-inset-left);
 }
 
-// The image is centred in the media room, the whole area; a video's
-// media room stops $caption-band above the bottom, so its controls are
-// never under the caption. The caption is a layer over the area.
+// The image, or a video and its play glyph, is centred in the area;
+// the caption is a layer over it.
 .area {
   container-type: size;
   position: relative;
@@ -77,34 +76,26 @@ $caption-band: 4.5rem;
   display: grid;
   place-items: center;
   min-height: 0;
-  --media-room: 100cqh;
-  // The image box's height; the unsized fallback fills the room.
-  --image-height: var(--media-room);
-
-  &:has(> video) {
-    --media-room: calc(100cqh - #{$caption-band});
-  }
+  // The image box's height; the unsized fallback fills the area.
+  --image-height: 100cqh;
 
   &:has(> .image[data-sized]) {
-    --image-height: min(
-      var(--media-room),
-      100cqw / var(--ratio)
-    );
+    --image-height: min(100cqh, 100cqw / var(--ratio));
   }
 }
 
 // Without data-sized the box fills the area and object-fit letterboxes
 // the picture inside it.
 .slide .image {
+  grid-area: 1 / 1;
   display: block;
   width: 100cqw;
-  height: var(--media-room);
-  margin-block-end: calc(100cqh - var(--media-room));
+  height: 100cqh;
   object-fit: contain;
 
   &[data-sized] {
     aspect-ratio: var(--ratio);
-    width: min(100cqw, var(--media-room) * var(--ratio));
+    width: min(100cqw, 100cqh * var(--ratio));
     height: auto;
     object-fit: fill;
   }
@@ -114,7 +105,7 @@ $caption-band: 4.5rem;
   // Under the image when at least $caption-band is left there, else
   // in a band of that height at the bottom, over the image.
   --caption-top: min(
-    var(--media-room) / 2 + var(--image-height) / 2,
+    50cqh + var(--image-height) / 2,
     100cqh - #{$caption-band}
   );
   position: absolute;
@@ -174,6 +165,22 @@ $caption-band: 4.5rem;
   @include glyph-button.glyph-button;
   position: absolute;
   z-index: 1;
+}
+
+.play {
+  @include glyph-button.glyph-button;
+  grid-area: 1 / 1;
+  z-index: 1;
+  width: 3.5rem;
+  height: 3.5rem;
+
+  // Twice the other glyphs' size at half their stroke width: the same
+  // drawn weight.
+  svg {
+    width: 2.5rem;
+    height: 2.5rem;
+    stroke-width: 1;
+  }
 }
 
 .close {

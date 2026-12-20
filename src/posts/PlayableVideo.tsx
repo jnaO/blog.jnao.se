@@ -26,6 +26,7 @@ import {
   isRepeatHashClick,
   parseVideoHash,
   pauseUnlessStarted,
+  playLabel,
   restoresScroll,
   seekVideo,
   videoTarget
@@ -94,6 +95,12 @@ export function PlayableVideo({
         return video && phaseRef.current === 'played'
           ? video.currentTime
           : targetRef.current
+      },
+      keep: (seconds) => {
+        targetRef.current = seconds
+        const video = videoRef.current
+        if (video && phaseRef.current === 'played')
+          seekVideo(video, seconds)
       }
     })
   }, [lightbox, src, poster, alt, width, height, caption])
@@ -274,9 +281,7 @@ export function PlayableVideo({
               <button
                 type="button"
                 className={styles.mark}
-                aria-label={
-                  alt ? `Play video: ${alt}` : 'Play video'
-                }
+                aria-label={playLabel(alt)}
                 onClick={play}
               >
                 <svg
@@ -296,9 +301,7 @@ export function PlayableVideo({
           label={expandLabel('video', alt)}
           onClick={() => {
             if (frameRef.current)
-              lightbox.open(frameRef.current, {
-                play: true
-              })
+              lightbox.open(frameRef.current)
           }}
         />
       )}

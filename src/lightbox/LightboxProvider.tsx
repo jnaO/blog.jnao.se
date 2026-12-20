@@ -31,13 +31,15 @@ export type LightboxItem =
       caption?: ReactNode
       // Seconds the viewer's copy starts at.
       startAt: () => number
+      // Takes the viewer copy's time back to the article video.
+      keep: (seconds: number) => void
     }
 
 type Registry = {
   // Returns the unregister function.
   register(element: Element, item: LightboxItem): () => void
-  // play starts the opened video; called inside the opening click.
-  open(element: Element, options?: { play?: boolean }): void
+  // Called inside the opening click.
+  open(element: Element): void
 }
 
 export const LightboxContext = createContext<
@@ -47,7 +49,6 @@ export const LightboxContext = createContext<
 type Viewing = {
   items: LightboxItem[]
   start: number
-  play: boolean
 }
 
 // Holds the post's openable images and renders the viewer while one
@@ -71,28 +72,24 @@ export function LightboxProvider({
     []
   )
 
-  const open = useCallback(
-    (element: Element, { play = false } = {}) => {
-      const elements = inDocumentOrder([
-        ...registry.current.keys()
-      ])
-      const start = elements.indexOf(element)
-      if (start < 0) return
-      opener.current = element
-      // The dialog mounts, and its layout effects run, inside the click.
-      flushSync(() =>
-        setViewing({
-          items: elements.map(
-            (each) =>
-              registry.current.get(each) as LightboxItem
-          ),
-          start,
-          play
-        })
-      )
-    },
-    []
-  )
+  const open = useCallback((element: Element) => {
+    const elements = inDocumentOrder([
+      ...registry.current.keys()
+    ])
+    const start = elements.indexOf(element)
+    if (start < 0) return
+    opener.current = element
+    // The dialog mounts, and its layout effects run, inside the click.
+    flushSync(() =>
+      setViewing({
+        items: elements.map(
+          (each) =>
+            registry.current.get(each) as LightboxItem
+        ),
+        start
+      })
+    )
+  }, [])
 
   // Called after the dialog has closed.
   const close = useCallback((returnFocus: boolean) => {
@@ -115,7 +112,6 @@ export function LightboxProvider({
         <Lightbox
           items={viewing.items}
           start={viewing.start}
-          play={viewing.play}
           onClose={close}
         />
       )}

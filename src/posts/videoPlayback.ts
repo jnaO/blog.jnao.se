@@ -48,6 +48,10 @@ export const pauseUnlessStarted = (
   if (own && own !== started && !own.paused) own.pause()
 }
 
+// The play button's label.
+export const playLabel = (alt?: string) =>
+  alt ? `Play video: ${alt}` : 'Play video'
+
 export const VIDEO_ID_PREFIX = 'video-'
 
 const decode = (text: string) => {
