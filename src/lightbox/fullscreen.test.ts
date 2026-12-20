@@ -1,35 +1,52 @@
 import { describe, expect, it } from 'vitest'
 import {
   closesOnFullscreenChange,
-  enterViewerFullscreen,
-  leaveViewerFullscreen
+  enterViewerFullscreen
 } from './fullscreen'
 
+const settle = () =>
+  new Promise((resolve) => setTimeout(resolve, 0))
+
+// The document's fullscreenElement follows the request and the exit;
+// resolve settles a pending request.
 const fakeDoc = ({
   enabled = true,
   element = null as unknown,
-  reject = false
+  reject = false,
+  pending = false
 } = {}) => {
   const calls: string[] = []
+  let resolve = () => undefined as void
   const doc = {
     fullscreenEnabled: enabled,
     fullscreenElement: element,
     exitFullscreen: () => {
       calls.push('exit')
-      return reject
-        ? Promise.reject(new Error('no'))
-        : Promise.resolve()
+      if (reject) return Promise.reject(new Error('no'))
+      doc.fullscreenElement = null
+      return Promise.resolve()
     }
   }
   const target = {
     requestFullscreen: () => {
       calls.push('request')
-      return reject
-        ? Promise.reject(new Error('no'))
-        : Promise.resolve()
+      if (reject) return Promise.reject(new Error('no'))
+      const enter = () => {
+        doc.fullscreenElement = target
+      }
+      if (!pending) {
+        enter()
+        return Promise.resolve()
+      }
+      return new Promise<void>((done) => {
+        resolve = () => {
+          enter()
+          done()
+        }
+      })
     }
   }
-  return { doc, target, calls }
+  return { doc, target, calls, resolve: () => resolve() }
 }
 
 describe('enterViewerFullscreen', () => {
@@ -37,19 +54,16 @@ describe('enterViewerFullscreen', () => {
     const { doc, target, calls } = fakeDoc({
       enabled: false
     })
-    expect(enterViewerFullscreen(doc, target)).toBe(
+    expect(enterViewerFullscreen(doc, target).how).toBe(
       'unsupported'
     )
     expect(calls).toEqual([])
   })
 
   it('is unsupported where fullscreenEnabled is undefined', () => {
-    const { target, calls } = fakeDoc()
-    const doc = {
-      fullscreenElement: null,
-      exitFullscreen: () => Promise.resolve()
-    }
-    expect(enterViewerFullscreen(doc, target)).toBe(
+    const { doc, target, calls } = fakeDoc()
+    const { fullscreenEnabled: _, ...missing } = doc
+    expect(enterViewerFullscreen(missing, target).how).toBe(
       'unsupported'
     )
     expect(calls).toEqual([])
@@ -57,7 +71,7 @@ describe('enterViewerFullscreen', () => {
 
   it('is already, and requests nothing, while something is fullscreen', () => {
     const { doc, target, calls } = fakeDoc({ element: {} })
-    expect(enterViewerFullscreen(doc, target)).toBe(
+    expect(enterViewerFullscreen(doc, target).how).toBe(
       'already'
     )
     expect(calls).toEqual([])
@@ -65,68 +79,117 @@ describe('enterViewerFullscreen', () => {
 
   it('requests fullscreen and is entered otherwise', () => {
     const { doc, target, calls } = fakeDoc()
-    expect(enterViewerFullscreen(doc, target)).toBe(
+    expect(enterViewerFullscreen(doc, target).how).toBe(
       'entered'
     )
     expect(calls).toEqual(['request'])
   })
-
-  it('swallows a rejected request', async () => {
-    const { doc, target } = fakeDoc({ reject: true })
-    expect(enterViewerFullscreen(doc, target)).toBe(
-      'entered'
-    )
-    await new Promise((resolve) => setTimeout(resolve, 0))
-  })
 })
 
-describe('leaveViewerFullscreen', () => {
-  it('exits only after entering, and only while still fullscreen', () => {
-    const still = fakeDoc({ element: {} })
-    leaveViewerFullscreen(still.doc, 'entered')
-    expect(still.calls).toEqual(['exit'])
-
-    const gone = fakeDoc()
-    leaveViewerFullscreen(gone.doc, 'entered')
-    expect(gone.calls).toEqual([])
+describe('leave', () => {
+  it('exits a fullscreen the viewer entered', async () => {
+    const { doc, target, calls } = fakeDoc()
+    enterViewerFullscreen(doc, target).leave()
+    await settle()
+    expect(calls).toEqual(['request', 'exit'])
+    expect(doc.fullscreenElement).toBeNull()
   })
 
-  it('never exits a fullscreen the reader had already', () => {
-    const { doc, calls } = fakeDoc({ element: {} })
-    leaveViewerFullscreen(doc, 'already')
-    leaveViewerFullscreen(doc, 'unsupported')
+  it('exits once a request still pending at leave resolves', async () => {
+    const { doc, target, calls, resolve } = fakeDoc({
+      pending: true
+    })
+    enterViewerFullscreen(doc, target).leave()
+    await settle()
+    expect(calls).toEqual(['request'])
+    resolve()
+    await settle()
+    expect(calls).toEqual(['request', 'exit'])
+    expect(doc.fullscreenElement).toBeNull()
+  })
+
+  it('does not exit after a refused request', async () => {
+    const { doc, target, calls } = fakeDoc({
+      reject: true
+    })
+    enterViewerFullscreen(doc, target).leave()
+    await settle()
+    expect(calls).toEqual(['request'])
+  })
+
+  it('does not exit when fullscreen has already ended', async () => {
+    const { doc, target, calls } = fakeDoc()
+    const fullscreen = enterViewerFullscreen(doc, target)
+    doc.fullscreenElement = null
+    fullscreen.leave()
+    await settle()
+    expect(calls).toEqual(['request'])
+  })
+
+  it('exits once when left twice', async () => {
+    const { doc, target, calls } = fakeDoc()
+    const fullscreen = enterViewerFullscreen(doc, target)
+    fullscreen.leave()
+    fullscreen.leave()
+    await settle()
+    expect(calls).toEqual(['request', 'exit'])
+  })
+
+  it('never exits a fullscreen the reader had already', async () => {
+    const { doc, target, calls } = fakeDoc({ element: {} })
+    enterViewerFullscreen(doc, target).leave()
+    const off = fakeDoc({ enabled: false })
+    enterViewerFullscreen(off.doc, off.target).leave()
+    await settle()
     expect(calls).toEqual([])
-  })
-
-  it('swallows a rejected exit', async () => {
-    const { doc } = fakeDoc({ element: {}, reject: true })
-    leaveViewerFullscreen(doc, 'entered')
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(off.calls).toEqual([])
   })
 })
 
 describe('closesOnFullscreenChange', () => {
-  it('closes when fullscreen ends and the viewer did not end it', () => {
+  it("closes when the viewer's fullscreen ends and the viewer did not end it", () => {
     expect(
       closesOnFullscreenChange({
-        fullscreen: false,
+        was: 'viewer',
+        now: 'none',
         leaving: false
       })
     ).toBe(true)
   })
 
-  it('stays open on entering, or on an exit the viewer started', () => {
+  it('stays open on an exit the viewer started', () => {
     expect(
       closesOnFullscreenChange({
-        fullscreen: true,
-        leaving: false
-      })
-    ).toBe(false)
-    expect(
-      closesOnFullscreenChange({
-        fullscreen: false,
+        was: 'viewer',
+        now: 'none',
         leaving: true
       })
     ).toBe(false)
+  })
+
+  it('stays open on entering fullscreen', () => {
+    expect(
+      closesOnFullscreenChange({
+        was: 'none',
+        now: 'viewer',
+        leaving: false
+      })
+    ).toBe(false)
+  })
+
+  it("stays open when a video's fullscreen starts or ends", () => {
+    for (const [was, now] of [
+      ['viewer', 'video'],
+      ['video', 'viewer'],
+      ['none', 'video'],
+      ['video', 'none']
+    ] as const)
+      expect(
+        closesOnFullscreenChange({
+          was,
+          now,
+          leaving: false
+        })
+      ).toBe(false)
   })
 })

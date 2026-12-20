@@ -15,7 +15,7 @@ import { dialogClick } from './dialogClick'
 import {
   closesOnFullscreenChange,
   enterViewerFullscreen,
-  leaveViewerFullscreen,
+  type FullscreenHolder,
   type ViewerFullscreen
 } from './fullscreen'
 import { Glyph } from './Glyph'
@@ -53,9 +53,11 @@ export function Lightbox({
   const closeButton = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef(true)
   const unlockScroll = useRef(() => undefined as void)
-  const fullscreen = useRef<ViewerFullscreen>('unsupported')
+  const fullscreen = useRef<ViewerFullscreen>(undefined)
   // Set once the viewer starts leaving fullscreen itself.
   const leaving = useRef(false)
+  // The holder at the last fullscreenchange, or at mount.
+  const holder = useRef<FullscreenHolder>('none')
   const [index, setIndex] = useState(start)
   const [shown, setShown] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -72,6 +74,10 @@ export function Lightbox({
     if (element && !element.open) {
       element.showModal()
       closeButton.current?.focus()
+      holder.current = holderOf(
+        document.fullscreenElement,
+        element
+      )
       const item = items[start]
       const video = element.querySelector<HTMLVideoElement>(
         '[data-current] video'
@@ -148,7 +154,7 @@ export function Lightbox({
 
   const leaveFullscreen = () => {
     leaving.current = true
-    leaveViewerFullscreen(document, fullscreen.current)
+    fullscreen.current?.leave()
   }
   const close = () => {
     leaveFullscreen()
@@ -158,9 +164,16 @@ export function Lightbox({
   // biome-ignore lint/correctness/useExhaustiveDependencies: close only sets state and refs
   useEffect(() => {
     const onChange = () => {
+      const was = holder.current
+      const now = holderOf(
+        document.fullscreenElement,
+        dialog.current
+      )
+      holder.current = now
       if (
         closesOnFullscreenChange({
-          fullscreen: document.fullscreenElement !== null,
+          was,
+          now,
           leaving: leaving.current
         })
       )
@@ -263,7 +276,10 @@ export function Lightbox({
       data-captions-hidden={captionsHidden || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        close()
+        // Esc while a viewer video is fullscreen ends only that.
+        if (holder.current === 'video')
+          document.exitFullscreen().catch(() => undefined)
+        else close()
       }}
       onClose={() => onClose(returnFocus.current)}
       onClick={onClick}
@@ -343,6 +359,17 @@ export function Lightbox({
       )}
     </dialog>
   )
+}
+
+const holderOf = (
+  element: Element | null,
+  dialog: Element | null
+): FullscreenHolder => {
+  if (!element) return 'none'
+  return element instanceof HTMLVideoElement &&
+    dialog?.contains(element)
+    ? 'video'
+    : 'viewer'
 }
 
 // One image and its caption, placed at position × 100% along the
