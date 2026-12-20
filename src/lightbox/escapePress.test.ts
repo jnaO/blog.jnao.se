@@ -250,6 +250,40 @@ describe('escapeStep: cancel from another close request', () => {
     })
   })
 
+  // Android back gesture: a cancelable cancel and a fullscreen exit,
+  // in either order.
+  it('stops once for cancel then fullscreen exit', () => {
+    expect(run([cancel(0), exit(16)])).toMatchObject({
+      actions: ['stop', 'none'],
+      videoActive: false,
+      open: true
+    })
+  })
+
+  it('stops once for fullscreen exit then cancel', () => {
+    expect(run([exit(0), cancel(16)])).toMatchObject({
+      actions: ['stop', 'none'],
+      videoActive: false,
+      open: true
+    })
+  })
+
+  it('closes on a fullscreen exit long after a cancel stopped the video', () => {
+    expect(
+      run([cancel(0), exit(ESCAPE_EXIT_WINDOW + 1)])
+    ).toMatchObject({
+      actions: ['stop', 'close'],
+      open: false
+    })
+  })
+
+  it('closes on the next cancel after a cancel stopped the video', () => {
+    expect(run([cancel(0), cancel(16)])).toMatchObject({
+      actions: ['stop', 'close'],
+      open: false
+    })
+  })
+
   it('closes when not cancelable', () => {
     expect(run([cancel(0, false)])).toMatchObject({
       actions: ['close'],

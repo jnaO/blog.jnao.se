@@ -17,6 +17,8 @@ export type EscapeState = {
   pressed: boolean
   // When a fullscreen exit last stopped the video with no keydown yet.
   exitStopAt?: number
+  // When a cancelable cancel last stopped the video.
+  cancelStopAt?: number
   // When the keyup or release after the last keydown that acted came.
   releasedAt?: number
 }
@@ -25,7 +27,8 @@ export type EscapeAction = 'none' | 'stop' | 'close'
 
 // The time in ms after a fullscreen exit that stopped the video within
 // which a keydown or a cancel belongs to the same press, and after an
-// acting keydown's keyup within which a fullscreen exit does.
+// acting keydown's keyup or release, or a cancel that stopped the
+// video, within which a fullscreen exit does.
 export const ESCAPE_EXIT_WINDOW = 200
 
 export const initialEscape: EscapeState = { pressed: false }
@@ -65,7 +68,8 @@ export function escapeStep(
     case 'fullscreenExit':
       if (
         state.pressed ||
-        within(state.releasedAt, event.at)
+        within(state.releasedAt, event.at) ||
+        within(state.cancelStopAt, event.at)
       )
         return none()
       if (!videoActive)
@@ -82,9 +86,11 @@ export function escapeStep(
         within(state.exitStopAt, event.at)
       )
         return none()
+      if (!videoActive)
+        return { state: initialEscape, action: 'close' }
       return {
-        state,
-        action: videoActive ? 'stop' : 'close'
+        state: { ...state, cancelStopAt: event.at },
+        action: 'stop'
       }
   }
 }
