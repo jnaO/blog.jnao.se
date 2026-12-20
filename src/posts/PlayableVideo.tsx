@@ -227,13 +227,6 @@ export function PlayableVideo({
             width={width}
             height={height}
             loading="lazy"
-            scrollReveal
-            action={{
-              label: alt
-                ? `Play video: ${alt}`
-                : 'Play video',
-              run: play
-            }}
             clean={phase === 'played'}
             onSettled={
               phase === 'played'
@@ -242,17 +235,22 @@ export function PlayableVideo({
             }
           >
             {phase === 'ready' && (
-              <span
+              <button
+                type="button"
                 className={styles.mark}
-                aria-hidden="true"
+                aria-label={
+                  alt ? `Play video: ${alt}` : 'Play video'
+                }
+                onClick={play}
               >
                 <svg
+                  aria-hidden="true"
                   viewBox="0 0 24 24"
                   fill="currentColor"
                 >
                   <path d="M6 3.5v17l14-8.5z" />
                 </svg>
-              </span>
+              </button>
             )}
           </PrintedImage>
         </div>

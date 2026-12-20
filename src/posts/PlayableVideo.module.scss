@@ -1,3 +1,5 @@
+@use "../styles/link";
+
 .frame {
   position: relative;
   display: block;
@@ -10,11 +12,6 @@
 
   &[data-leaving] {
     pointer-events: none;
-  }
-
-  &:hover .mark {
-    background: var(--light-ink);
-    color: var(--light-paper);
   }
 }
 
@@ -33,7 +30,18 @@
   border-radius: 50%;
   background: var(--light-paper);
   color: var(--light-ink);
-  pointer-events: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--light-ink);
+    color: var(--light-paper);
+  }
+
+  @include link.focus-outline;
+
+  &:focus-visible {
+    border-radius: 50%;
+  }
 
   svg {
     width: 1.25rem;
