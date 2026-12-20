@@ -7,6 +7,12 @@ export type Outcome = 'prev' | 'next' | 'dismiss' | 'stay'
 
 // Travel in px before a drag locks to an axis.
 export const AXIS_SLOP = 10
+// Travel in px along the locked axis before a drag that starts on a
+// video showing its controls locks.
+export const CONTROLS_SLOP = 24
+// The height in px of the native control strip at the bottom of a
+// <video>.
+export const CONTROL_STRIP = 56
 // The share of a drag kept past the first or last image.
 export const EDGE_DAMPING = 0.3
 // Share of the width that steps, and of the height that dismisses.
@@ -106,6 +112,20 @@ export function velocity(samples: readonly Sample[]): {
     vx: (last.x - first.x) / dt,
     vy: (last.y - first.y) / dt
   }
+}
+
+// lockAxis for a drag that starts on a video showing its controls: an
+// axis locks once its travel reaches CONTROLS_SLOP and is at least
+// twice the other's.
+export function lockAxisOverControls(
+  dx: number,
+  dy: number
+): Axis | undefined {
+  const x = Math.abs(dx)
+  const y = Math.abs(dy)
+  if (x >= CONTROLS_SLOP && x >= 2 * y) return 'x'
+  if (y >= CONTROLS_SLOP && y >= 2 * x) return 'y'
+  return undefined
 }
 
 // Whether a pointer at clientY is within strip px of the element's

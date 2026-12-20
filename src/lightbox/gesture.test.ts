@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   AXIS_SLOP,
   backgroundOpacity,
+  CONTROLS_SLOP,
   dragOffset,
   EDGE_DAMPING,
   inControlStrip,
   lockAxis,
+  lockAxisOverControls,
   releaseOutcome,
   slideTransform,
   trackTransform,
@@ -25,6 +27,28 @@ describe('lockAxis', () => {
     expect(lockAxis(-12, 5)).toBe('x')
     expect(lockAxis(3, -10)).toBe('y')
     expect(lockAxis(8, 9)).toBe('y')
+  })
+})
+
+describe('lockAxisOverControls', () => {
+  it('locks nothing under the controls slop', () => {
+    expect(CONTROLS_SLOP).toBe(24)
+    expect(lockAxisOverControls(23, 0)).toBeUndefined()
+    expect(lockAxisOverControls(0, -23)).toBeUndefined()
+    expect(lockAxisOverControls(16, 16)).toBeUndefined()
+  })
+
+  it('locks an axis at least twice the other from the slop on', () => {
+    expect(lockAxisOverControls(24, 0)).toBe('x')
+    expect(lockAxisOverControls(-30, 15)).toBe('x')
+    expect(lockAxisOverControls(0, 24)).toBe('y')
+    expect(lockAxisOverControls(-12, -30)).toBe('y')
+  })
+
+  it('locks nothing on a diagonal', () => {
+    expect(lockAxisOverControls(30, 16)).toBeUndefined()
+    expect(lockAxisOverControls(-16, 30)).toBeUndefined()
+    expect(lockAxisOverControls(60, 50)).toBeUndefined()
   })
 })
 

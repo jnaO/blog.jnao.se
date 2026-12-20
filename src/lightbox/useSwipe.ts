@@ -3,8 +3,10 @@
 import { type PointerEvent, useEffect, useRef } from 'react'
 import {
   type Axis,
+  CONTROL_STRIP,
   inControlStrip,
   lockAxis,
+  lockAxisOverControls,
   type Outcome,
   releaseOutcome,
   type Sample,
@@ -24,40 +26,41 @@ type Gesture = {
   x: number
   y: number
   axis?: Axis
+  lock: typeof lockAxis
   width: number
   height: number
   samples: Sample[]
 }
 
 const MAX_SAMPLES = 12
-// The native control strip at the bottom of a <video>, in rem.
-const CONTROL_STRIP_REM = 3.5
 
-const onControlStrip = (
+// Where a press lands: 'strip' on the control strip of a video showing
+// its controls, 'controls' elsewhere on such a video.
+const pressTarget = (
   event: PointerEvent<HTMLElement>
-) => {
+): 'strip' | 'controls' | 'other' => {
   const video =
     event.target instanceof Element
       ? event.target.closest('video')
       : null
-  if (!video?.controls) return false
-  const rem = Number.parseFloat(
-    getComputedStyle(document.documentElement).fontSize
-  )
+  if (!video?.controls) return 'other'
   return inControlStrip(
     event.clientY,
     video.getBoundingClientRect(),
-    CONTROL_STRIP_REM * rem
+    CONTROL_STRIP
   )
+    ? 'strip'
+    : 'controls'
 }
 
 // Touch and pen drags on one element (gesture.ts). Once a drag locks
 // an axis, onDrag gets the latest drag once per animation frame, and
 // undefined when it ends, before onRelease. A second pointer cancels
-// the drag. A drag
-// that locked an axis captures the pointer and swallows the click
-// that follows it (consumeClick); a tap that never locked stays a
-// click.
+// the drag. A press on the control strip of a video showing its
+// controls is not a drag; elsewhere on that video a drag locks by
+// lockAxisOverControls. A drag that locked an axis captures the
+// pointer and swallows the click that follows it (consumeClick); a tap
+// that never locked stays a click.
 export function useSwipe({
   hasPrev,
   hasNext,
@@ -96,12 +99,17 @@ export function useSwipe({
   ) => {
     if (event.pointerType === 'mouse') return
     if (gesture.current) return cancel()
-    if (onControlStrip(event)) return
+    const target = pressTarget(event)
+    if (target === 'strip') return
     swallowClick.current = false
     gesture.current = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      lock:
+        target === 'controls'
+          ? lockAxisOverControls
+          : lockAxis,
       width: 0,
       height: 0,
       samples: [
@@ -130,7 +138,7 @@ export function useSwipe({
       }
     ]
     if (!current.axis) {
-      current.axis = lockAxis(dx, dy)
+      current.axis = current.lock(dx, dy)
       if (!current.axis) return
       event.currentTarget.setPointerCapture(event.pointerId)
       const { width, height } =
