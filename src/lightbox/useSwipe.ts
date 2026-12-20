@@ -1,6 +1,6 @@
 'use client'
 
-import { type PointerEvent, useRef, useState } from 'react'
+import { type PointerEvent, useEffect, useRef } from 'react'
 import {
   type Axis,
   inControlStrip,
@@ -24,6 +24,8 @@ type Gesture = {
   x: number
   y: number
   axis?: Axis
+  width: number
+  height: number
   samples: Sample[]
 }
 
@@ -49,27 +51,44 @@ const onControlStrip = (
   )
 }
 
-// Touch and pen drags on one element (gesture.ts). drag is set while a
-// drag has locked an axis. A second pointer cancels the drag. A drag
+// Touch and pen drags on one element (gesture.ts). Once a drag locks
+// an axis, onDrag gets the latest drag once per animation frame, and
+// undefined when it ends, before onRelease. A second pointer cancels
+// the drag. A drag
 // that locked an axis captures the pointer and swallows the click
 // that follows it (consumeClick); a tap that never locked stays a
 // click.
 export function useSwipe({
   hasPrev,
   hasNext,
+  onDrag,
   onRelease
 }: {
   hasPrev: boolean
   hasNext: boolean
+  onDrag: (drag: Drag | undefined) => void
   onRelease: (outcome: Outcome, drag: Drag) => void
 }) {
   const gesture = useRef<Gesture>(undefined)
   const swallowClick = useRef(false)
-  const [drag, setDrag] = useState<Drag>()
+  const latest = useRef<Drag>(undefined)
+  const frame = useRef(0)
+
+  const stopFrames = () => {
+    cancelAnimationFrame(frame.current)
+    frame.current = 0
+    latest.current = undefined
+  }
+
+  useEffect(
+    () => () => cancelAnimationFrame(frame.current),
+    []
+  )
 
   const cancel = () => {
     gesture.current = undefined
-    setDrag(undefined)
+    stopFrames()
+    onDrag(undefined)
   }
 
   const onPointerDown = (
@@ -83,6 +102,8 @@ export function useSwipe({
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      width: 0,
+      height: 0,
       samples: [
         {
           t: event.timeStamp,
@@ -112,10 +133,23 @@ export function useSwipe({
       current.axis = lockAxis(dx, dy)
       if (!current.axis) return
       event.currentTarget.setPointerCapture(event.pointerId)
+      const { width, height } =
+        event.currentTarget.getBoundingClientRect()
+      current.width = width
+      current.height = height
     }
-    const { width, height } =
-      event.currentTarget.getBoundingClientRect()
-    setDrag({ axis: current.axis, dx, dy, width, height })
+    latest.current = {
+      axis: current.axis,
+      dx,
+      dy,
+      width: current.width,
+      height: current.height
+    }
+    if (!frame.current)
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0
+        if (latest.current) onDrag(latest.current)
+      })
   }
 
   const onPointerUp = (
@@ -126,16 +160,15 @@ export function useSwipe({
     gesture.current = undefined
     if (!current.axis) return
     swallowClick.current = true
-    const { width, height } =
-      event.currentTarget.getBoundingClientRect()
     const released: Drag = {
       axis: current.axis,
       dx: event.clientX - current.x,
       dy: event.clientY - current.y,
-      width,
-      height
+      width: current.width,
+      height: current.height
     }
-    setDrag(undefined)
+    stopFrames()
+    onDrag(undefined)
     onRelease(
       releaseOutcome({
         ...released,
@@ -161,7 +194,6 @@ export function useSwipe({
   }
 
   return {
-    drag,
     consumeClick,
     handlers: {
       onPointerDown,

@@ -39,7 +39,8 @@ $caption-band: 4.5rem;
   position: absolute;
   inset: 0;
   background: var(--paper);
-  transition: opacity 200ms var(--ease-in-out);
+  transition: opacity var(--fade-duration)
+    var(--ease-in-out);
 }
 
 .dialog[data-dragging] :is(.paper, .track, .slide) {
@@ -53,7 +54,8 @@ $caption-band: 4.5rem;
   height: 100%;
   display: flex;
   margin: 0;
-  transition: transform 200ms var(--ease-in-out);
+  transition: transform var(--fade-duration)
+    var(--ease-in-out);
   padding: env(safe-area-inset-top)
     env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
@@ -152,7 +154,9 @@ $caption-band: 4.5rem;
 .track {
   position: absolute;
   inset: 0;
-  transition: transform 200ms var(--ease-in-out);
+  transition: transform var(--fade-duration)
+    var(--ease-in-out);
+  will-change: transform;
 }
 
 .button {

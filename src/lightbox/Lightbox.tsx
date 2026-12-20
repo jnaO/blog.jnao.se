@@ -20,10 +20,15 @@ import {
 } from './fullscreen'
 import { Glyph } from './Glyph'
 import { step } from './gallery'
-import { backgroundOpacity, dragOffset } from './gesture'
+import {
+  backgroundOpacity,
+  dragOffset,
+  slideTransform,
+  trackTransform
+} from './gesture'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
-import { useSwipe } from './useSwipe'
+import { type Drag, useSwipe } from './useSwipe'
 
 type Props = {
   items: LightboxItem[]
@@ -42,6 +47,8 @@ export function Lightbox({
   play = false
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const paper = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef(true)
   const unlockScroll = useRef(() => undefined as void)
@@ -86,6 +93,17 @@ export function Lightbox({
     }
     return () => unlockScroll.current()
   }, [])
+
+  // Neighbours are decoded before a step reaches them.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each index change
+  useEffect(() => {
+    for (const image of dialog.current?.querySelectorAll(
+      'figure:not([data-current]) img'
+    ) ?? [])
+      (image as HTMLImageElement)
+        .decode()
+        .catch(() => undefined)
+  }, [index])
 
   // Leaving a slide pauses its video.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each index change
@@ -159,9 +177,41 @@ export function Lightbox({
       step(current, delta, items.length)
     )
 
+  // Writes a drag straight to the elements; undefined puts back what
+  // React rendered for the current index.
+  const showDrag = (drag: Drag | undefined) => {
+    const element = dialog.current
+    const slide = track.current?.querySelector<HTMLElement>(
+      '[data-current]'
+    )
+    if (
+      !element ||
+      !track.current ||
+      !paper.current ||
+      !slide
+    )
+      return
+    if (drag) element.setAttribute('data-dragging', '')
+    else element.removeAttribute('data-dragging')
+    track.current.style.transform = trackTransform(
+      index,
+      drag?.axis === 'x'
+        ? dragOffset(drag.dx, hasPrev, hasNext)
+        : 0
+    )
+    slide.style.transform = slideTransform(
+      drag?.axis === 'y' ? `${drag.dy}px` : undefined
+    )
+    paper.current.style.opacity =
+      drag?.axis === 'y'
+        ? String(backgroundOpacity(drag.dy, drag.height))
+        : ''
+  }
+
   const swipe = useSwipe({
     hasPrev,
     hasNext,
+    onDrag: showDrag,
     onRelease: (outcome, { dy }) => {
       if (outcome === 'prev') go(-1)
       else if (outcome === 'next') go(1)
@@ -171,7 +221,6 @@ export function Lightbox({
       }
     }
   })
-  const { drag } = swipe
 
   const onClick = (event: MouseEvent) => {
     if (swipe.consumeClick()) {
@@ -203,7 +252,6 @@ export function Lightbox({
       className={styles.dialog}
       aria-label="Image viewer"
       data-shown={(shown && !closing) || undefined}
-      data-dragging={drag ? true : undefined}
       data-captions-hidden={captionsHidden || undefined}
       onCancel={(event) => {
         event.preventDefault()
@@ -219,24 +267,15 @@ export function Lightbox({
       }}
     >
       <div
+        ref={paper}
         className={styles.paper}
         aria-hidden="true"
-        style={{
-          opacity: dismissal
-            ? 0
-            : drag?.axis === 'y'
-              ? backgroundOpacity(drag.dy, drag.height)
-              : undefined
-        }}
+        style={{ opacity: dismissal ? 0 : undefined }}
       />
       <div
+        ref={track}
         className={styles.track}
-        style={{
-          transform:
-            drag?.axis === 'x'
-              ? `translateX(calc(${-index * 100}% + ${dragOffset(drag.dx, hasPrev, hasNext)}px))`
-              : `translateX(${-index * 100}%)`
-        }}
+        style={{ transform: trackTransform(index) }}
         {...swipe.handlers}
       >
         {shownSlides.map((each) => (
@@ -246,13 +285,9 @@ export function Lightbox({
             position={each}
             current={each === index}
             offsetY={
-              each !== index
-                ? undefined
-                : dismissal
-                  ? `${dismissal * 100}%`
-                  : drag?.axis === 'y'
-                    ? `${drag.dy}px`
-                    : undefined
+              each === index && dismissal
+                ? `${dismissal * 100}%`
+                : undefined
             }
           />
         ))}
@@ -315,7 +350,7 @@ function Slide({
   const sized = width && height ? true : undefined
   const style = {
     left: `${position * 100}%`,
-    transform: offsetY && `translateY(${offsetY})`,
+    transform: slideTransform(offsetY) || undefined,
     ...(width && height
       ? { '--ratio': width / height }
       : {})

@@ -116,3 +116,18 @@ export const inControlStrip = (
   strip: number
 ) =>
   clientY <= rect.bottom && clientY >= rect.bottom - strip
+
+// The track's transform at index, plus a drag offset in px. Lightbox
+// renders it and its drag path writes it straight to the element.
+export const trackTransform = (
+  index: number,
+  offset = 0
+) =>
+  offset
+    ? `translate3d(calc(${-index * 100}% + ${offset}px), 0, 0)`
+    : `translate3d(${-index * 100}%, 0, 0)`
+
+// A slide's vertical move, or '' for none.
+export const slideTransform = (
+  offsetY: string | undefined
+) => (offsetY ? `translate3d(0, ${offsetY}, 0)` : '')

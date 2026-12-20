@@ -7,6 +7,8 @@ import {
   inControlStrip,
   lockAxis,
   releaseOutcome,
+  slideTransform,
+  trackTransform,
   velocity
 } from './gesture'
 
@@ -156,5 +158,32 @@ describe('inControlStrip', () => {
     expect(inControlStrip(443, rect, 56)).toBe(false)
     expect(inControlStrip(300, rect, 56)).toBe(false)
     expect(inControlStrip(501, rect, 56)).toBe(false)
+  })
+})
+
+describe('trackTransform', () => {
+  it('moves the track by -100% per index on the GPU', () => {
+    expect(trackTransform(0)).toBe('translate3d(0%, 0, 0)')
+    expect(trackTransform(3)).toBe(
+      'translate3d(-300%, 0, 0)'
+    )
+  })
+
+  it('adds a drag offset in px', () => {
+    expect(trackTransform(2, -40)).toBe(
+      'translate3d(calc(-200% + -40px), 0, 0)'
+    )
+  })
+})
+
+describe('slideTransform', () => {
+  it('moves a slide vertically, or not at all', () => {
+    expect(slideTransform(undefined)).toBe('')
+    expect(slideTransform('25px')).toBe(
+      'translate3d(0, 25px, 0)'
+    )
+    expect(slideTransform('-100%')).toBe(
+      'translate3d(0, -100%, 0)'
+    )
   })
 })
