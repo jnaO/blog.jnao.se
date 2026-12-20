@@ -25,6 +25,12 @@ describe('dialogClick', () => {
     expect(dialogClick(target('img'))).toBe('image')
   })
 
+  it('is the image on a video poster with no controls', () => {
+    expect(
+      dialogClick(target('video', 'video:not([controls])'))
+    ).toBe('image')
+  })
+
   it('is content on the caption or a button', () => {
     expect(dialogClick(target('figcaption'))).toBe(
       'content'

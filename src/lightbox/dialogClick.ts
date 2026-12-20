@@ -12,7 +12,8 @@ type Target = { closest(selectors: string): unknown } | null
 export function dialogClick(target: Target): DialogClick {
   if (!target) return 'content'
   if (target.closest('a[href]')) return 'link'
-  if (target.closest('img')) return 'image'
+  if (target.closest('img, video:not([controls])'))
+    return 'image'
   if (target.closest('figcaption, button, video'))
     return 'content'
   return 'background'
