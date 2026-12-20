@@ -146,7 +146,8 @@ export function ViewerVideo({
         width={width}
         height={height}
         controls={playing}
-        controlsList="nofullscreen"
+        controlsList="nofullscreen nodownload noremoteplayback noplaybackrate"
+        disablePictureInPicture
         playsInline
         preload="metadata"
         aria-label={alt || undefined}
