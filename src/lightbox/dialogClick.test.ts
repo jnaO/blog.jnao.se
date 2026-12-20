@@ -21,8 +21,11 @@ describe('dialogClick', () => {
     expect(dialogClick(target('a[href]'))).toBe('link')
   })
 
-  it('is content on the image, the caption or a button', () => {
-    expect(dialogClick(target('img'))).toBe('content')
+  it('is the image on the slide image', () => {
+    expect(dialogClick(target('img'))).toBe('image')
+  })
+
+  it('is content on the caption or a button', () => {
     expect(dialogClick(target('figcaption'))).toBe(
       'content'
     )

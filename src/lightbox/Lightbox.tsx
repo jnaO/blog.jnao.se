@@ -33,6 +33,8 @@ export function Lightbox({ items, start, onClose }: Props) {
   const [index, setIndex] = useState(start)
   const [shown, setShown] = useState(false)
   const [closing, setClosing] = useState(false)
+  const [captionsHidden, setCaptionsHidden] =
+    useState(false)
   // -1 up, 1 down, 0 none: where a vertical swipe carries the image.
   const [dismissal, setDismissal] = useState(0)
   const hasPrev = index > 0
@@ -113,6 +115,8 @@ export function Lightbox({ items, start, onClose }: Props) {
       event.target instanceof Element ? event.target : null
     )
     if (clicked === 'background') close()
+    if (clicked === 'image')
+      setCaptionsHidden((hidden) => !hidden)
     // The link's navigation runs after this handler, on the page.
     if (clicked === 'link') {
       returnFocus.current = false
@@ -132,6 +136,7 @@ export function Lightbox({ items, start, onClose }: Props) {
       aria-label="Image viewer"
       data-shown={(shown && !closing) || undefined}
       data-dragging={drag ? true : undefined}
+      data-captions-hidden={captionsHidden || undefined}
       onCancel={(event) => {
         event.preventDefault()
         close()
@@ -279,8 +284,8 @@ function Slide({
           decoding="async"
           data-sized={width && height ? true : undefined}
         />
+        {caption && <Caption>{caption}</Caption>}
       </div>
-      {caption && <Caption>{caption}</Caption>}
     </figure>
   )
 }

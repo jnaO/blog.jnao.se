@@ -1,6 +1,8 @@
 @use "../styles/link";
 @use "../styles/measures";
 
+$caption-band: 4.5rem;
+
 // Rendered inside article.post, so post.scss's .post img and
 // .post figcaption rules also apply.
 
@@ -48,8 +50,7 @@
   top: 0;
   width: 100%;
   height: 100%;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  display: flex;
   margin: 0;
   transition: transform 200ms var(--ease-in-out);
   padding: env(safe-area-inset-top)
@@ -57,11 +58,21 @@
     env(safe-area-inset-left);
 }
 
+// The image is centred in the whole area; the caption is a layer
+// over it.
 .area {
   container-type: size;
+  position: relative;
+  flex: 1;
   display: grid;
   place-items: center;
   min-height: 0;
+  // The image box's height; the unsized fallback fills the area.
+  --image-height: 100cqh;
+
+  &:has(.image[data-sized]) {
+    --image-height: min(100cqh, 100cqw / var(--ratio));
+  }
 }
 
 // Without data-sized the box fills the area and object-fit letterboxes
@@ -81,14 +92,42 @@
 }
 
 .slide .caption {
-  width: min(measures.$column, 100% - 2 * measures.$gutter);
-  max-height: 35vh;
-  max-height: 35dvh;
-  margin: 0 auto;
+  // Under the image when at least $caption-band is left there, else
+  // in a band of that height at the bottom, over the image.
+  --caption-top: min(
+    50cqh + var(--image-height) / 2,
+    100cqh - #{$caption-band}
+  );
+  position: absolute;
+  top: var(--caption-top);
+  left: 0;
+  right: 0;
+  max-height: min(35cqh, 100cqh - var(--caption-top));
+  margin: 0;
   padding-block: 0.75rem 1rem;
+  padding-inline: max(
+    measures.$gutter,
+    (100% - measures.$column) / 2
+  );
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: color-mix(
+    in srgb,
+    var(--paper) 88%,
+    transparent
+  );
   text-align: center;
+  transition:
+    opacity var(--fade-duration) var(--ease-in-out),
+    visibility 0s;
+
+  .dialog[data-captions-hidden] & {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--fade-duration) var(--ease-in-out),
+      visibility 0s var(--fade-duration);
+  }
 
   // A scroll container, so its own touch-action decides its touches
   // (the dialog's does not reach it).
