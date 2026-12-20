@@ -176,6 +176,11 @@ export function Lightbox({
     setIndex((current) =>
       step(current, delta, items.length)
     )
+  // A step from a button or an arrow key; data-swiped is set by a drag.
+  const press = (delta: number) => {
+    dialog.current?.removeAttribute('data-swiped')
+    go(delta)
+  }
 
   // Writes a drag straight to the elements; undefined puts back what
   // React rendered for the current index.
@@ -191,8 +196,10 @@ export function Lightbox({
       !slide
     )
       return
-    if (drag) element.setAttribute('data-dragging', '')
-    else element.removeAttribute('data-dragging')
+    if (drag) {
+      element.setAttribute('data-dragging', '')
+      element.setAttribute('data-swiped', '')
+    } else element.removeAttribute('data-dragging')
     track.current.style.transform = trackTransform(
       index,
       drag?.axis === 'x'
@@ -263,7 +270,7 @@ export function Lightbox({
         const delta = KEY_STEPS[event.key]
         if (!delta) return
         event.preventDefault()
-        go(delta)
+        press(delta)
       }}
     >
       <div
@@ -307,7 +314,7 @@ export function Lightbox({
           className={`${styles.button} ${styles.previous}`}
           aria-label="Previous image"
           data-step
-          onClick={() => go(-1)}
+          onClick={() => press(-1)}
         >
           <Glyph name="previous" />
         </button>
@@ -318,7 +325,7 @@ export function Lightbox({
           className={`${styles.button} ${styles.next}`}
           aria-label="Next image"
           data-step
-          onClick={() => go(1)}
+          onClick={() => press(1)}
         >
           <Glyph name="next" />
         </button>

@@ -7,6 +7,12 @@ $caption-band: 4.5rem;
 // .post figcaption rules also apply.
 
 .dialog {
+  // A step from a button or an arrow key.
+  --slide-duration: 300ms;
+  --slide-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  // The track's move after a horizontal swipe is released.
+  --swipe-duration: var(--fade-duration);
+  --swipe-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -154,9 +160,14 @@ $caption-band: 4.5rem;
 .track {
   position: absolute;
   inset: 0;
-  transition: transform var(--fade-duration)
-    var(--ease-in-out);
+  transition: transform var(--slide-duration)
+    var(--slide-ease);
   will-change: transform;
+
+  .dialog[data-swiped] & {
+    transition-duration: var(--swipe-duration);
+    transition-timing-function: var(--swipe-ease);
+  }
 }
 
 .button {
