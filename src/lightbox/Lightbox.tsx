@@ -14,8 +14,12 @@ import {
 import { FADE_MS } from '@/print/reveal'
 import { dialogClick } from './dialogClick'
 import {
+  type EscapeEvent,
+  escapeStep,
+  initialEscape
+} from './escapePress'
+import {
   enterViewerFullscreen,
-  fullscreenChange,
   type KeyboardLock,
   lockEscape,
   type ViewerFullscreen
@@ -28,7 +32,7 @@ import {
   slideTransform,
   trackTransform
 } from './gesture'
-import { escapeAction, keyStep } from './keys'
+import { keyStep } from './keys'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
 import { type Drag, useSwipe } from './useSwipe'
@@ -63,8 +67,8 @@ export function Lightbox({ items, start, onClose }: Props) {
   const [videoPlaying, setVideoPlaying] = useState(false)
   // The current video has been played and shows its controls.
   const [videoActive, setVideoActive] = useState(false)
-  // From an Escape keydown to its keyup.
-  const [escapeDown, setEscapeDown] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const escapeState = useRef(initialEscape)
   // The current slide's video, when it is one.
   const currentVideo = useRef<VideoHandle>(null)
   // -1 up, 1 down, 0 none: where a vertical swipe carries the image.
@@ -81,6 +85,7 @@ export function Lightbox({ items, start, onClose }: Props) {
         document,
         document.documentElement
       )
+      setIsFullscreen(document.fullscreenElement !== null)
     }
     const html = document.documentElement
     const overflow = html.style.overflow
@@ -149,34 +154,64 @@ export function Lightbox({ items, start, onClose }: Props) {
     setClosing(true)
   }
 
-  const onFullscreenChange = useEffectEvent(() => {
-    const action = fullscreenChange({
-      fullscreen: document.fullscreenElement !== null,
-      leaving: leaving.current,
+  const onEscape = useEffectEvent((event: EscapeEvent) => {
+    const step = escapeStep(
+      escapeState.current,
+      event,
       videoActive
-    })
-    if (action === 'stop') currentVideo.current?.stop()
-    if (action === 'close') close()
+    )
+    escapeState.current = step.state
+    if (step.action === 'stop') currentVideo.current?.stop()
+    if (step.action === 'close') close()
   })
 
+  // Capture phase on window: Escape is the viewer's before the focused
+  // <video> or the dialog's close request sees it.
   useEffect(() => {
-    const onChange = () => onFullscreenChange()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (event.type === 'keyup')
+        return onEscape({
+          type: 'keyup',
+          at: event.timeStamp
+        })
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      onEscape({
+        type: 'keydown',
+        repeat: event.repeat,
+        at: event.timeStamp
+      })
+    }
+    const onChange = (event: Event) => {
+      const on = document.fullscreenElement !== null
+      setIsFullscreen(on)
+      if (!on && !leaving.current)
+        onEscape({
+          type: 'fullscreenExit',
+          at: event.timeStamp
+        })
+    }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keyup', onKey, true)
     document.addEventListener('fullscreenchange', onChange)
-    return () =>
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('keyup', onKey, true)
       document.removeEventListener(
         'fullscreenchange',
         onChange
       )
+    }
   }, [])
-  // While a video is active in fullscreen, and until the keyup of an
-  // Escape pressed then, Escape reaches the page.
-  const holdEscape = videoActive || escapeDown
+
+  // While the viewer is fullscreen, Escape reaches the page.
   useEffect(() => {
-    if (!holdEscape || !document.fullscreenElement) return
+    if (!isFullscreen || closing) return
     return lockEscape(
       (navigator as { keyboard?: KeyboardLock }).keyboard
     )
-  }, [holdEscape])
+  }, [isFullscreen, closing])
 
   const go = (delta: number) =>
     setIndex((current) =>
@@ -269,32 +304,18 @@ export function Lightbox({ items, start, onClose }: Props) {
       data-video-playing={videoPlaying || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        if (videoActive && event.cancelable)
-          currentVideo.current?.stop()
-        else close()
+        onEscape({
+          type: 'cancel',
+          at: event.timeStamp,
+          cancelable: event.cancelable
+        })
       }}
       onClose={() => {
         leaveFullscreen()
         onClose(returnFocus.current)
       }}
-      onKeyUp={(event) => {
-        if (event.key === 'Escape') setEscapeDown(false)
-      }}
       onClick={onClick}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          // A default-prevented Escape keydown fires no cancel.
-          event.preventDefault()
-          if (!event.repeat) setEscapeDown(true)
-          const action = escapeAction({
-            repeat: event.repeat,
-            videoActive
-          })
-          if (action === 'stop')
-            currentVideo.current?.stop()
-          if (action === 'close') close()
-          return
-        }
         const delta = keyStep({
           key: event.key,
           altKey: event.altKey,

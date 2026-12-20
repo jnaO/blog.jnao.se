@@ -34,17 +34,3 @@ export const keyStep = (event: StepKey) => {
     return 0
   return delta
 }
-
-// What an Escape keydown does to the open viewer: 'stop' the active
-// video (played, showing its controls), else 'close'; a key repeat
-// does nothing.
-export const escapeAction = ({
-  repeat,
-  videoActive
-}: {
-  repeat: boolean
-  videoActive: boolean
-}): 'ignore' | 'stop' | 'close' => {
-  if (repeat) return 'ignore'
-  return videoActive ? 'stop' : 'close'
-}

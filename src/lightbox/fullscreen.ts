@@ -49,22 +49,6 @@ export function enterViewerFullscreen(
   }
 }
 
-// What a fullscreenchange does to the open viewer: 'stop' the active
-// video (played, showing its controls) or 'close' the viewer when
-// fullscreen ends and the viewer did not end it.
-export const fullscreenChange = ({
-  fullscreen,
-  leaving,
-  videoActive
-}: {
-  fullscreen: boolean
-  leaving: boolean
-  videoActive: boolean
-}): 'none' | 'stop' | 'close' => {
-  if (fullscreen || leaving) return 'none'
-  return videoActive ? 'stop' : 'close'
-}
-
 // The Keyboard Lock API (Chromium); absent from lib.dom.d.ts.
 export type KeyboardLock = {
   lock(keyCodes: string[]): Promise<void>

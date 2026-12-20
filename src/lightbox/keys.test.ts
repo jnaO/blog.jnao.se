@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escapeAction, keyStep } from './keys'
+import { keyStep } from './keys'
 
 // A target whose closest() matches the selector list's bare tag names.
 const inside = (tag: string) => ({
@@ -64,28 +64,5 @@ describe('keyStep', () => {
 
   it('steps with no element target', () => {
     expect(press('ArrowRight', { target: null })).toBe(1)
-  })
-})
-
-describe('escapeAction', () => {
-  it('stops an active video', () => {
-    expect(
-      escapeAction({ repeat: false, videoActive: true })
-    ).toBe('stop')
-  })
-
-  it('closes with no video active', () => {
-    expect(
-      escapeAction({ repeat: false, videoActive: false })
-    ).toBe('close')
-  })
-
-  it('ignores a key repeat', () => {
-    expect(
-      escapeAction({ repeat: true, videoActive: true })
-    ).toBe('ignore')
-    expect(
-      escapeAction({ repeat: true, videoActive: false })
-    ).toBe('ignore')
   })
 })
