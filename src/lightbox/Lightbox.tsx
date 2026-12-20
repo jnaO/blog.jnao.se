@@ -26,6 +26,7 @@ import {
   slideTransform,
   trackTransform
 } from './gesture'
+import { keyStep } from './keys'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
 import { type Drag, useSwipe } from './useSwipe'
@@ -267,7 +268,17 @@ export function Lightbox({
       onClose={() => onClose(returnFocus.current)}
       onClick={onClick}
       onKeyDown={(event) => {
-        const delta = KEY_STEPS[event.key]
+        const delta = keyStep({
+          key: event.key,
+          altKey: event.altKey,
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          shiftKey: event.shiftKey,
+          target:
+            event.target instanceof Element
+              ? event.target
+              : null
+        })
         if (!delta) return
         event.preventDefault()
         press(delta)
@@ -332,11 +343,6 @@ export function Lightbox({
       )}
     </dialog>
   )
-}
-
-const KEY_STEPS: Record<string, number> = {
-  ArrowLeft: -1,
-  ArrowRight: 1
 }
 
 // One image and its caption, placed at position × 100% along the
