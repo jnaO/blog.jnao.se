@@ -150,9 +150,7 @@ describe('escapeStep: a press whose keyup never comes', () => {
   })
 
   it('still ignores a repeat after the lost keyup', () => {
-    expect(
-      run([down(0), down(500, true)])
-    ).toMatchObject({
+    expect(run([down(0), down(500, true)])).toMatchObject({
       actions: ['stop', 'none'],
       open: true
     })
