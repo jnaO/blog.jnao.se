@@ -142,20 +142,3 @@ describe('printFading', () => {
     expect(printFading(false, 0.5)).toBe(false)
   })
 })
-
-describe('revealTarget with centred', () => {
-  it('is clean while the image is in the centre band', () => {
-    expect(
-      revealTarget(initialReveal, false, false, true)
-    ).toBe(1)
-  })
-
-  it('returns to the state target when it leaves the band', () => {
-    expect(
-      revealTarget(initialReveal, false, false, false)
-    ).toBe(0)
-    expect(
-      revealTarget(run('enter'), false, false, false)
-    ).toBe(1)
-  })
-})

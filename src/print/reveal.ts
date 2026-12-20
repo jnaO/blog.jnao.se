@@ -34,15 +34,13 @@ export function nextReveal(
   }
 }
 
-// The fade the print moves towards: 0 printed, 1 clean. clean,
-// printOff (the print switch is off) and centred (in the centre band,
-// centreBand.ts) force 1.
+// The fade the print moves towards: 0 printed, 1 clean. clean and
+// printOff (the print switch is off) force 1.
 export const revealTarget = (
   { over, kept }: RevealState,
   clean = false,
-  printOff = false,
-  centred = false
-) => (clean || printOff || centred || kept || over ? 1 : 0)
+  printOff = false
+) => (clean || printOff || kept || over ? 1 : 0)
 
 // True while the print switch is off and the fade has not reached
 // clean. PrintedImage.module.scss shows the print while it is true.

@@ -11,7 +11,6 @@ import {
   useState,
   useSyncExternalStore
 } from 'react'
-import { useCentreBand } from './centreBand'
 import { keepPrintContextOpen } from './contextKeeper'
 import { useNearViewport } from './nearViewport'
 import styles from './PrintedImage.module.scss'
@@ -46,43 +45,6 @@ type PrintedImageOwnProps = PrintedImageProps & {
   clean?: boolean
   // Called once clean is set and the fade is at clean.
   onSettled?: () => void
-  // Clean while the image's vertical centre is in the centre band
-  // (centreBand.ts).
-  scrollReveal?: boolean
-  // A click runs this in place of the print toggle.
-  action?: PrintAction
-}
-
-export type PrintAction = {
-  label: string
-  run: () => void
-}
-
-// The button's toggle or action attributes.
-export function buttonAttributes({
-  alt,
-  kept,
-  printOff,
-  action
-}: {
-  alt: string
-  kept: boolean
-  printOff: boolean
-  action?: PrintAction
-}) {
-  if (action)
-    return {
-      disabled: false,
-      'aria-pressed': undefined,
-      'aria-label': action.label
-    }
-  return {
-    disabled: printOff,
-    'aria-pressed': kept,
-    'aria-label': alt
-      ? `Show without print: ${alt}`
-      : 'Show without print'
-  }
 }
 
 const BLOCK = { display: 'block' } as const
@@ -91,16 +53,13 @@ const isMouse = (event: PointerEvent) =>
   event.pointerType === 'mouse'
 
 // A print that shows its clean photo while a mouse is over it, and
-// keeps it clean while pressed (see reveal.ts), or runs its action on
-// a click. Faded to clean while print is off (printStore.ts), and then
-// disabled unless it has an action. The print mounts only near the viewport
+// keeps it clean while pressed (see reveal.ts). Faded to clean and disabled while print
+// is off (printStore.ts). The print mounts only near the viewport
 // (nearViewport.ts); otherwise UnprintedImage shows paper.
 export function PrintedImage({
   children,
   clean,
   onSettled,
-  scrollReveal = false,
-  action,
   ...props
 }: PrintedImageOwnProps) {
   const [state, dispatch] = useReducer(
@@ -113,15 +72,8 @@ export function PrintedImage({
     getPrintServerSnapshot
   )
   const printOff = print === 'off'
+  const target = revealTarget(state, clean, printOff)
   const root = useRef<HTMLSpanElement>(null)
-  const sentinel = useRef<HTMLSpanElement>(null)
-  const centred = useCentreBand(sentinel)
-  const target = revealTarget(
-    state,
-    clean,
-    printOff,
-    scrollReveal && centred
-  )
   const near = useNearViewport(root)
   const [printable, setPrintable] = useState(true)
   const [ratio, setRatio] = useState<string>()
@@ -221,16 +173,17 @@ export function PrintedImage({
       <button
         type="button"
         className={styles.button}
+        disabled={printOff}
         data-print-fading={
           printFading(printOff, progress) || undefined
         }
-        {...buttonAttributes({
-          alt: props.alt,
-          kept: state.kept,
-          printOff,
-          action
-        })}
-        onClick={action?.run ?? (() => dispatch('toggle'))}
+        aria-pressed={state.kept}
+        aria-label={
+          props.alt
+            ? `Show without print: ${props.alt}`
+            : 'Show without print'
+        }
+        onClick={() => dispatch('toggle')}
       >
         {showPrint ? (
           <NewspaperImage
@@ -247,13 +200,6 @@ export function PrintedImage({
           />
         )}
       </button>
-      {scrollReveal && (
-        <span
-          ref={sentinel}
-          aria-hidden="true"
-          className={styles.sentinel}
-        />
-      )}
     </span>
   )
 }
