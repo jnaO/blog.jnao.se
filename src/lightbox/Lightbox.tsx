@@ -14,7 +14,6 @@ import { dialogClick } from './dialogClick'
 import {
   closesOnFullscreenChange,
   enterViewerFullscreen,
-  type FullscreenHolder,
   type ViewerFullscreen
 } from './fullscreen'
 import { Glyph } from './Glyph'
@@ -49,13 +48,12 @@ export function Lightbox({ items, start, onClose }: Props) {
   const fullscreen = useRef<ViewerFullscreen>(undefined)
   // Set once the viewer starts leaving fullscreen itself.
   const leaving = useRef(false)
-  // The holder at the last fullscreenchange, or at mount.
-  const holder = useRef<FullscreenHolder>('none')
   const [index, setIndex] = useState(start)
   const [shown, setShown] = useState(false)
   const [closing, setClosing] = useState(false)
   const [captionsHidden, setCaptionsHidden] =
     useState(false)
+  const [videoPlaying, setVideoPlaying] = useState(false)
   // -1 up, 1 down, 0 none: where a vertical swipe carries the image.
   const [dismissal, setDismissal] = useState(0)
   const hasPrev = index > 0
@@ -66,10 +64,6 @@ export function Lightbox({ items, start, onClose }: Props) {
     if (element && !element.open) {
       element.showModal()
       closeButton.current?.focus()
-      holder.current = holderOf(
-        document.fullscreenElement,
-        element
-      )
       fullscreen.current = enterViewerFullscreen(
         document,
         document.documentElement
@@ -95,19 +89,26 @@ export function Lightbox({ items, start, onClose }: Props) {
         .catch(() => undefined)
   }, [index])
 
-  // A Previous or Next button removed at an end takes focus with it.
+  // A Previous or Next button removed at an end takes focus with it,
+  // and a slide that stops being current is inert.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each index change
   useLayoutEffect(() => {
     const element = dialog.current
+    const active = document.activeElement
     if (
       !element ||
-      element.contains(document.activeElement)
+      (active &&
+        element.contains(active) &&
+        !active.closest('figure:not([data-current])'))
     )
       return
-    const fallback =
-      element.querySelector<HTMLElement>('[data-step]') ??
-      closeButton.current
-    fallback?.focus()
+    // The step buttons are display: none on touch screens, where
+    // focus() on them does nothing.
+    element
+      .querySelector<HTMLElement>('[data-step]')
+      ?.focus()
+    if (document.activeElement !== active) return
+    closeButton.current?.focus()
   }, [index])
 
   useEffect(() => {
@@ -138,16 +139,9 @@ export function Lightbox({ items, start, onClose }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: close only sets state and refs
   useEffect(() => {
     const onChange = () => {
-      const was = holder.current
-      const now = holderOf(
-        document.fullscreenElement,
-        dialog.current
-      )
-      holder.current = now
       if (
         closesOnFullscreenChange({
-          was,
-          now,
+          fullscreen: document.fullscreenElement !== null,
           leaving: leaving.current
         })
       )
@@ -248,12 +242,10 @@ export function Lightbox({ items, start, onClose }: Props) {
       aria-label="Image viewer"
       data-shown={(shown && !closing) || undefined}
       data-captions-hidden={captionsHidden || undefined}
+      data-video-playing={videoPlaying || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        // Esc while a viewer video is fullscreen ends only that.
-        if (holder.current === 'video')
-          document.exitFullscreen().catch(() => undefined)
-        else close()
+        close()
       }}
       onClose={() => onClose(returnFocus.current)}
       onClick={onClick}
@@ -297,6 +289,7 @@ export function Lightbox({ items, start, onClose }: Props) {
                 ? `${dismissal * 100}%`
                 : undefined
             }
+            onPlaying={setVideoPlaying}
           />
         ))}
       </div>
@@ -335,17 +328,6 @@ export function Lightbox({ items, start, onClose }: Props) {
   )
 }
 
-const holderOf = (
-  element: Element | null,
-  dialog: Element | null
-): FullscreenHolder => {
-  if (!element) return 'none'
-  return element instanceof HTMLVideoElement &&
-    dialog?.contains(element)
-    ? 'video'
-    : 'viewer'
-}
-
 // One image and its caption, placed at position × 100% along the
 // track and moved down by offsetY. Slides other than the current one
 // are inert.
@@ -353,12 +335,14 @@ function Slide({
   item,
   position,
   current,
-  offsetY
+  offsetY,
+  onPlaying
 }: {
   item: LightboxItem
   position: number
   current: boolean
   offsetY?: string
+  onPlaying: (playing: boolean) => void
 }) {
   const { width, height, caption } = item
   const sized = width && height ? true : undefined
@@ -378,7 +362,11 @@ function Slide({
     >
       <div className={styles.area}>
         {item.kind === 'video' ? (
-          <ViewerVideo item={item} current={current} />
+          <ViewerVideo
+            item={item}
+            current={current}
+            onPlaying={onPlaying}
+          />
         ) : (
           // biome-ignore lint/performance/noImgElement: the post's own src at its measured size
           <img

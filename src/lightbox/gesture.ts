@@ -108,6 +108,15 @@ export function velocity(samples: readonly Sample[]): {
   }
 }
 
+// Whether a pointer at clientY is within strip px of the element's
+// bottom edge.
+export const inControlStrip = (
+  clientY: number,
+  rect: { top: number; bottom: number },
+  strip: number
+) =>
+  clientY <= rect.bottom && clientY >= rect.bottom - strip
+
 // The track's transform at index, plus a drag offset in px. Lightbox
 // renders it and its drag path writes it straight to the element.
 export const trackTransform = (

@@ -6,10 +6,6 @@ import {
   useRef,
   useState
 } from 'react'
-import {
-  enterFullscreen,
-  exitFullscreen
-} from '@/posts/videoFullscreen'
 import { playLabel, seekVideo } from '@/posts/videoPlayback'
 import { Glyph } from './Glyph'
 import { keptTime } from './keptTime'
@@ -21,16 +17,19 @@ type VideoItem = Extract<LightboxItem, { kind: 'video' }>
 const ignore = () => undefined
 
 // A video slide: the poster and a play glyph, sized like an image.
-// The glyph plays the video with its controls and puts the <video>
-// into fullscreen; leaving that fullscreen, the end, or leaving the
-// slide pauses it and shows the glyph again. Every pause and the
-// unmount write the time back through item.keep.
+// The glyph plays the video in the slide with its controls; a pause
+// keeps the frame and the controls, and the end or leaving the slide
+// brings back the poster and the glyph. Every pause, the poster's
+// return and the unmount write the time back through item.keep.
+// onPlaying follows the video's play and pause events.
 export function ViewerVideo({
   item,
-  current
+  current,
+  onPlaying
 }: {
   item: VideoItem
   current: boolean
+  onPlaying: (playing: boolean) => void
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const playButton = useRef<HTMLButtonElement>(null)
@@ -39,46 +38,33 @@ export function ViewerVideo({
   const { src, poster, alt, width, height, keep, startAt } =
     item
 
-  const stop = () => {
-    video.current?.pause()
+  const write = (element: HTMLVideoElement) => {
+    const seconds = keptTime(element)
+    if (seconds !== undefined) keep(seconds)
+  }
+
+  // load() shows the poster again and empties played.
+  const toPoster = () => {
+    const element = video.current
+    if (!element) return
+    write(element)
+    element.pause()
+    // load() drops the queued pause event.
+    if (element.played.length > 0) element.load()
+    onPlaying(false)
     setPlaying(false)
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: stop only sets state and pauses
+  // biome-ignore lint/correctness/useExhaustiveDependencies: toPoster only reads refs and sets state
   useEffect(() => {
-    if (!current) stop()
+    if (!current) toPoster()
   }, [current])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: stop only sets state and pauses
+  // biome-ignore lint/correctness/useExhaustiveDependencies: write only calls keep
   useEffect(() => {
     const element = video.current
     if (!element) return
-    const write = () => {
-      const seconds = keptTime(element)
-      if (seconds !== undefined) keep(seconds)
-    }
-    const onFullscreenChange = () => {
-      if (document.fullscreenElement !== element) stop()
-    }
-    element.addEventListener('pause', write)
-    element.addEventListener(
-      'fullscreenchange',
-      onFullscreenChange
-    )
-    // iPhone's video-only fullscreen fires no fullscreenchange.
-    element.addEventListener('webkitendfullscreen', stop)
-    return () => {
-      element.removeEventListener('pause', write)
-      element.removeEventListener(
-        'fullscreenchange',
-        onFullscreenChange
-      )
-      element.removeEventListener(
-        'webkitendfullscreen',
-        stop
-      )
-      write()
-    }
+    return () => write(element)
   }, [keep])
 
   // The video takes focus once its controls render, and gives it back
@@ -104,8 +90,6 @@ export function ViewerVideo({
     if (element.played.length === 0)
       seekVideo(element, startAt())
     element.play().catch(ignore)
-    // After play(): requestFullscreen consumes the user activation.
-    enterFullscreen(element, document)
     setPlaying(true)
   }
 
@@ -120,14 +104,17 @@ export function ViewerVideo({
         width={width}
         height={height}
         controls={playing}
+        controlsList="nofullscreen"
         playsInline
         preload="metadata"
         aria-label={alt || undefined}
         data-sized={width && height ? true : undefined}
-        onEnded={(event) => {
-          exitFullscreen(event.currentTarget, document)
-          stop()
+        onPlay={() => onPlaying(true)}
+        onPause={(event) => {
+          onPlaying(false)
+          write(event.currentTarget)
         }}
+        onEnded={toPoster}
       />
       {!playing && (
         <button

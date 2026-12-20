@@ -49,19 +49,11 @@ export function enterViewerFullscreen(
   }
 }
 
-// What document.fullscreenElement is: nothing, the viewer's own
-// fullscreen (the document element, or what the reader had), or a
-// viewer video.
-export type FullscreenHolder = 'none' | 'viewer' | 'video'
-
-// Whether a fullscreenchange closes the open viewer: only the end of
-// the viewer's own fullscreen that the viewer did not start does.
+// Whether a fullscreenchange closes the open viewer.
 export const closesOnFullscreenChange = ({
-  was,
-  now,
+  fullscreen,
   leaving
 }: {
-  was: FullscreenHolder
-  now: FullscreenHolder
+  fullscreen: boolean
   leaving: boolean
-}) => was === 'viewer' && now === 'none' && !leaving
+}) => !fullscreen && !leaving

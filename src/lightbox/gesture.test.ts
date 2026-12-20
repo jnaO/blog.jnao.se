@@ -4,6 +4,7 @@ import {
   backgroundOpacity,
   dragOffset,
   EDGE_DAMPING,
+  inControlStrip,
   lockAxis,
   releaseOutcome,
   slideTransform,
@@ -142,6 +143,21 @@ describe('velocity', () => {
       vx: 0,
       vy: 0
     })
+  })
+})
+
+describe('inControlStrip', () => {
+  const rect = { top: 100, bottom: 500 }
+
+  it('is true within the strip at the bottom edge', () => {
+    expect(inControlStrip(500, rect, 56)).toBe(true)
+    expect(inControlStrip(444, rect, 56)).toBe(true)
+  })
+
+  it('is false above the strip or outside the element', () => {
+    expect(inControlStrip(443, rect, 56)).toBe(false)
+    expect(inControlStrip(300, rect, 56)).toBe(false)
+    expect(inControlStrip(501, rect, 56)).toBe(false)
   })
 })
 

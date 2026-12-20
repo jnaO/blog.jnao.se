@@ -153,49 +153,27 @@ describe('leave', () => {
 })
 
 describe('closesOnFullscreenChange', () => {
-  it("closes when the viewer's fullscreen ends and the viewer did not end it", () => {
+  it('closes when fullscreen ends and the viewer did not end it', () => {
     expect(
       closesOnFullscreenChange({
-        was: 'viewer',
-        now: 'none',
+        fullscreen: false,
         leaving: false
       })
     ).toBe(true)
   })
 
-  it('stays open on an exit the viewer started', () => {
+  it('stays open on entering, or on an exit the viewer started', () => {
     expect(
       closesOnFullscreenChange({
-        was: 'viewer',
-        now: 'none',
-        leaving: true
-      })
-    ).toBe(false)
-  })
-
-  it('stays open on entering fullscreen', () => {
-    expect(
-      closesOnFullscreenChange({
-        was: 'none',
-        now: 'viewer',
+        fullscreen: true,
         leaving: false
       })
     ).toBe(false)
-  })
-
-  it("stays open when a video's fullscreen starts or ends", () => {
-    for (const [was, now] of [
-      ['viewer', 'video'],
-      ['video', 'viewer'],
-      ['none', 'video'],
-      ['video', 'none']
-    ] as const)
-      expect(
-        closesOnFullscreenChange({
-          was,
-          now,
-          leaving: false
-        })
-      ).toBe(false)
+    expect(
+      closesOnFullscreenChange({
+        fullscreen: false,
+        leaving: true
+      })
+    ).toBe(false)
   })
 })

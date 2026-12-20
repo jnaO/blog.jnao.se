@@ -3,6 +3,7 @@
 import { type PointerEvent, useEffect, useRef } from 'react'
 import {
   type Axis,
+  inControlStrip,
   lockAxis,
   type Outcome,
   releaseOutcome,
@@ -29,11 +30,26 @@ type Gesture = {
 }
 
 const MAX_SAMPLES = 12
-// A pointer on a <video> showing its controls belongs to the video,
-// fullscreen or not.
-const onPlayingVideo = (event: PointerEvent<HTMLElement>) =>
-  event.target instanceof Element &&
-  event.target.closest('video')?.controls === true
+// The native control strip at the bottom of a <video>, in rem.
+const CONTROL_STRIP_REM = 3.5
+
+const onControlStrip = (
+  event: PointerEvent<HTMLElement>
+) => {
+  const video =
+    event.target instanceof Element
+      ? event.target.closest('video')
+      : null
+  if (!video?.controls) return false
+  const rem = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize
+  )
+  return inControlStrip(
+    event.clientY,
+    video.getBoundingClientRect(),
+    CONTROL_STRIP_REM * rem
+  )
+}
 
 // Touch and pen drags on one element (gesture.ts). Once a drag locks
 // an axis, onDrag gets the latest drag once per animation frame, and
@@ -80,7 +96,7 @@ export function useSwipe({
   ) => {
     if (event.pointerType === 'mouse') return
     if (gesture.current) return cancel()
-    if (onPlayingVideo(event)) return
+    if (onControlStrip(event)) return
     swallowClick.current = false
     gesture.current = {
       id: event.pointerId,
