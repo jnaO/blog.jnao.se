@@ -30,6 +30,7 @@ describe('dialogClick', () => {
       'content'
     )
     expect(dialogClick(target('button'))).toBe('content')
+    expect(dialogClick(target('video'))).toBe('content')
   })
 
   it('is background anywhere else', () => {

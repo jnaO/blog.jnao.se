@@ -8,21 +8,36 @@ import {
   useRef,
   useState
 } from 'react'
+import { flushSync } from 'react-dom'
 import { inDocumentOrder } from './gallery'
 import { Lightbox } from './Lightbox'
 
-export type LightboxItem = {
-  src: string
-  alt: string
-  width?: number
-  height?: number
-  caption?: ReactNode
-}
+export type LightboxItem =
+  | {
+      kind: 'image'
+      src: string
+      alt: string
+      width?: number
+      height?: number
+      caption?: ReactNode
+    }
+  | {
+      kind: 'video'
+      src: string
+      poster: string
+      alt?: string
+      width?: number
+      height?: number
+      caption?: ReactNode
+      // Seconds the viewer's copy starts at.
+      startAt: () => number
+    }
 
 type Registry = {
   // Returns the unregister function.
   register(element: Element, item: LightboxItem): () => void
-  open(element: Element): void
+  // play starts the opened video; called inside the opening click.
+  open(element: Element, options?: { play?: boolean }): void
 }
 
 export const LightboxContext = createContext<
@@ -32,6 +47,7 @@ export const LightboxContext = createContext<
 type Viewing = {
   items: LightboxItem[]
   start: number
+  play: boolean
 }
 
 // Holds the post's openable images and renders the viewer while one
@@ -55,20 +71,28 @@ export function LightboxProvider({
     []
   )
 
-  const open = useCallback((element: Element) => {
-    const elements = inDocumentOrder([
-      ...registry.current.keys()
-    ])
-    const start = elements.indexOf(element)
-    if (start < 0) return
-    opener.current = element
-    setViewing({
-      items: elements.map(
-        (each) => registry.current.get(each) as LightboxItem
-      ),
-      start
-    })
-  }, [])
+  const open = useCallback(
+    (element: Element, { play = false } = {}) => {
+      const elements = inDocumentOrder([
+        ...registry.current.keys()
+      ])
+      const start = elements.indexOf(element)
+      if (start < 0) return
+      opener.current = element
+      // The dialog mounts, and its layout effects run, inside the click.
+      flushSync(() =>
+        setViewing({
+          items: elements.map(
+            (each) =>
+              registry.current.get(each) as LightboxItem
+          ),
+          start,
+          play
+        })
+      )
+    },
+    []
+  )
 
   // Called after the dialog has closed.
   const close = useCallback((returnFocus: boolean) => {
@@ -91,6 +115,7 @@ export function LightboxProvider({
         <Lightbox
           items={viewing.items}
           start={viewing.start}
+          play={viewing.play}
           onClose={close}
         />
       )}

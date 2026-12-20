@@ -33,6 +33,17 @@ describe('inDocumentOrder', () => {
     ])
   })
 
+  it('keeps images and videos in one page order', () => {
+    const lead = { ...at(1), kind: 'image' }
+    const clip = { ...at(3), kind: 'video' }
+    const figure = { ...at(2), kind: 'image' }
+    expect(
+      inDocumentOrder([clip, lead, figure]).map(
+        (each) => each.kind
+      )
+    ).toEqual(['image', 'image', 'video'])
+  })
+
   it('does not change its argument', () => {
     const items = [at(2), at(1)]
     const copy = [...items]

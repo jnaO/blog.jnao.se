@@ -13,6 +13,7 @@ export function dialogClick(target: Target): DialogClick {
   if (!target) return 'content'
   if (target.closest('a[href]')) return 'link'
   if (target.closest('img')) return 'image'
-  if (target.closest('figcaption, button')) return 'content'
+  if (target.closest('figcaption, button, video'))
+    return 'content'
   return 'background'
 }

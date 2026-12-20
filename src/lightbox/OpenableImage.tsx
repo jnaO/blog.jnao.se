@@ -33,6 +33,7 @@ export function OpenableImage({
     const element = slot.current
     if (!lightbox || !element) return
     return lightbox.register(element, {
+      kind: 'image',
       src,
       alt,
       width,

@@ -3,6 +3,7 @@
 import { type PointerEvent, useRef, useState } from 'react'
 import {
   type Axis,
+  inControlStrip,
   lockAxis,
   type Outcome,
   releaseOutcome,
@@ -27,6 +28,26 @@ type Gesture = {
 }
 
 const MAX_SAMPLES = 12
+// The native control strip at the bottom of a <video>, in rem.
+const CONTROL_STRIP_REM = 3.5
+
+const onControlStrip = (
+  event: PointerEvent<HTMLElement>
+) => {
+  const video =
+    event.target instanceof Element
+      ? event.target.closest('video')
+      : null
+  if (!video) return false
+  const rem = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize
+  )
+  return inControlStrip(
+    event.clientY,
+    video.getBoundingClientRect(),
+    CONTROL_STRIP_REM * rem
+  )
+}
 
 // Touch and pen drags on one element (gesture.ts). drag is set while a
 // drag has locked an axis. A second pointer cancels the drag. A drag
@@ -56,6 +77,7 @@ export function useSwipe({
   ) => {
     if (event.pointerType === 'mouse') return
     if (gesture.current) return cancel()
+    if (onControlStrip(event)) return
     swallowClick.current = false
     gesture.current = {
       id: event.pointerId,

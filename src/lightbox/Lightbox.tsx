@@ -9,6 +9,7 @@ import {
   useRef,
   useState
 } from 'react'
+import { seekVideo } from '@/posts/videoPlayback'
 import { FADE_MS } from '@/print/reveal'
 import { dialogClick } from './dialogClick'
 import { Glyph } from './Glyph'
@@ -24,9 +25,16 @@ type Props = {
   // Called once the dialog has closed; returnFocus is false after a
   // link inside it was followed.
   onClose: (returnFocus: boolean) => void
+  // Plays the start item, a video, inside the opening click.
+  play?: boolean
 }
 
-export function Lightbox({ items, start, onClose }: Props) {
+export function Lightbox({
+  items,
+  start,
+  onClose,
+  play = false
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef(true)
@@ -41,11 +49,20 @@ export function Lightbox({ items, start, onClose }: Props) {
   const hasPrev = index > 0
   const hasNext = index < items.length - 1
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, at mount
   useLayoutEffect(() => {
     const element = dialog.current
     if (element && !element.open) {
       element.showModal()
       closeButton.current?.focus()
+      const item = items[start]
+      const video = element.querySelector<HTMLVideoElement>(
+        '[data-current] video'
+      )
+      if (play && item?.kind === 'video' && video) {
+        seekVideo(video, item.startAt())
+        video.play().catch(() => undefined)
+      }
     }
     const html = document.documentElement
     const overflow = html.style.overflow
@@ -55,6 +72,15 @@ export function Lightbox({ items, start, onClose }: Props) {
     }
     return () => unlockScroll.current()
   }, [])
+
+  // Leaving a slide pauses its video.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each index change
+  useEffect(() => {
+    for (const video of dialog.current?.querySelectorAll(
+      'figure:not([data-current]) video'
+    ) ?? [])
+      (video as HTMLVideoElement).pause()
+  }, [index])
 
   // A Previous or Next button removed at an end takes focus with it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each index change
@@ -244,7 +270,8 @@ function Slide({
   current: boolean
   offsetY?: string
 }) {
-  const { src, alt, width, height, caption } = item
+  const { width, height, caption } = item
+  const sized = width && height ? true : undefined
   const style = {
     left: `${position * 100}%`,
     transform: offsetY && `translateY(${offsetY})`,
@@ -257,18 +284,35 @@ function Slide({
       className={styles.slide}
       style={style}
       inert={!current}
+      data-current={current || undefined}
     >
       <div className={styles.area}>
-        {/* biome-ignore lint/performance/noImgElement: the post's own src at its measured size */}
-        <img
-          className={styles.image}
-          src={src}
-          alt={alt}
-          width={width}
-          height={height}
-          decoding="async"
-          data-sized={width && height ? true : undefined}
-        />
+        {item.kind === 'video' ? (
+          // biome-ignore lint/a11y/useMediaCaption: a post video has no caption track
+          <video
+            className={styles.image}
+            src={item.src}
+            poster={item.poster}
+            width={width}
+            height={height}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={item.alt || undefined}
+            data-sized={sized}
+          />
+        ) : (
+          // biome-ignore lint/performance/noImgElement: the post's own src at its measured size
+          <img
+            className={styles.image}
+            src={item.src}
+            alt={item.alt}
+            width={width}
+            height={height}
+            decoding="async"
+            data-sized={sized}
+          />
+        )}
         {caption && <Caption>{caption}</Caption>}
       </div>
     </figure>

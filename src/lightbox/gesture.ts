@@ -107,3 +107,12 @@ export function velocity(samples: readonly Sample[]): {
     vy: (last.y - first.y) / dt
   }
 }
+
+// Whether a pointer at clientY is within strip px of the element's
+// bottom edge.
+export const inControlStrip = (
+  clientY: number,
+  rect: { top: number; bottom: number },
+  strip: number
+) =>
+  clientY <= rect.bottom && clientY >= rect.bottom - strip
