@@ -12,6 +12,12 @@ import {
 import { seekVideo } from '@/posts/videoPlayback'
 import { FADE_MS } from '@/print/reveal'
 import { dialogClick } from './dialogClick'
+import {
+  closesOnFullscreenChange,
+  enterViewerFullscreen,
+  leaveViewerFullscreen,
+  type ViewerFullscreen
+} from './fullscreen'
 import { Glyph } from './Glyph'
 import { step } from './gallery'
 import { backgroundOpacity, dragOffset } from './gesture'
@@ -39,6 +45,9 @@ export function Lightbox({
   const closeButton = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef(true)
   const unlockScroll = useRef(() => undefined as void)
+  const fullscreen = useRef<ViewerFullscreen>('unsupported')
+  // Set once the viewer starts leaving fullscreen itself.
+  const leaving = useRef(false)
   const [index, setIndex] = useState(start)
   const [shown, setShown] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -63,6 +72,11 @@ export function Lightbox({
         seekVideo(video, item.startAt())
         video.play().catch(() => undefined)
       }
+      // After play(): requestFullscreen consumes the user activation.
+      fullscreen.current = enterViewerFullscreen(
+        document,
+        document.documentElement
+      )
     }
     const html = document.documentElement
     const overflow = html.style.overflow
@@ -113,7 +127,33 @@ export function Lightbox({
     return () => clearTimeout(timer)
   }, [closing])
 
-  const close = () => setClosing(true)
+  const leaveFullscreen = () => {
+    leaving.current = true
+    leaveViewerFullscreen(document, fullscreen.current)
+  }
+  const close = () => {
+    leaveFullscreen()
+    setClosing(true)
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close only sets state and refs
+  useEffect(() => {
+    const onChange = () => {
+      if (
+        closesOnFullscreenChange({
+          fullscreen: document.fullscreenElement !== null,
+          leaving: leaving.current
+        })
+      )
+        close()
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    return () =>
+      document.removeEventListener(
+        'fullscreenchange',
+        onChange
+      )
+  }, [])
   const go = (delta: number) =>
     setIndex((current) =>
       step(current, delta, items.length)
@@ -147,6 +187,7 @@ export function Lightbox({
     // The link's navigation runs after this handler, on the page.
     if (clicked === 'link') {
       returnFocus.current = false
+      leaveFullscreen()
       unlockScroll.current()
       dialog.current?.close()
     }
