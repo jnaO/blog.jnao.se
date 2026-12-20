@@ -31,16 +31,19 @@ const ignore = () => undefined
 // brings back the poster and the glyph. Every pause, the poster's
 // return and the unmount write the time back through item.keep.
 // onPlaying follows the video's play and pause events, and the
-// video's state when iPhone's native player closes.
+// video's state when iPhone's native player closes. onActive is true
+// from the glyph's play until the poster returns.
 export function ViewerVideo({
   item,
   current,
   onPlaying,
+  onActive,
   ref
 }: {
   item: VideoItem
   current: boolean
   onPlaying: (playing: boolean) => void
+  onActive: (active: boolean) => void
   ref?: Ref<VideoHandle>
 }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -64,6 +67,7 @@ export function ViewerVideo({
     // load() drops the queued pause event.
     if (element.played.length > 0) element.load()
     onPlaying(false)
+    onActive(false)
     setPlaying(false)
   }
 
@@ -128,6 +132,7 @@ export function ViewerVideo({
       seekVideo(element, startAt())
     element.play().catch(ignore)
     setPlaying(true)
+    onActive(true)
   }
 
   return (

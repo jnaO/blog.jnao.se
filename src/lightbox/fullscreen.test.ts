@@ -162,26 +162,26 @@ describe('fullscreenChange', () => {
     fullscreenChange({
       fullscreen: false,
       leaving: false,
-      videoPlaying: false,
+      videoActive: false,
       ...overrides
     })
 
-  it('closes when fullscreen ends, the viewer did not end it and no video plays', () => {
+  it('closes when fullscreen ends, the viewer did not end it and no video is active', () => {
     expect(change({})).toBe('close')
   })
 
-  it('stops the video when fullscreen ends while a video plays', () => {
-    expect(change({ videoPlaying: true })).toBe('stop')
+  it('stops the video when fullscreen ends while a video is active', () => {
+    expect(change({ videoActive: true })).toBe('stop')
   })
 
   it('does nothing on entering, or on an exit the viewer started', () => {
     expect(change({ fullscreen: true })).toBe('none')
     expect(
-      change({ fullscreen: true, videoPlaying: true })
+      change({ fullscreen: true, videoActive: true })
     ).toBe('none')
     expect(change({ leaving: true })).toBe('none')
     expect(
-      change({ leaving: true, videoPlaying: true })
+      change({ leaving: true, videoActive: true })
     ).toBe('none')
   })
 })

@@ -28,7 +28,7 @@ import {
   slideTransform,
   trackTransform
 } from './gesture'
-import { keyStep } from './keys'
+import { escapeAction, keyStep } from './keys'
 import styles from './Lightbox.module.scss'
 import type { LightboxItem } from './LightboxProvider'
 import { type Drag, useSwipe } from './useSwipe'
@@ -61,6 +61,10 @@ export function Lightbox({ items, start, onClose }: Props) {
   const [captionsHidden, setCaptionsHidden] =
     useState(false)
   const [videoPlaying, setVideoPlaying] = useState(false)
+  // The current video has been played and shows its controls.
+  const [videoActive, setVideoActive] = useState(false)
+  // From an Escape keydown to its keyup.
+  const [escapeDown, setEscapeDown] = useState(false)
   // The current slide's video, when it is one.
   const currentVideo = useRef<VideoHandle>(null)
   // -1 up, 1 down, 0 none: where a vertical swipe carries the image.
@@ -149,7 +153,7 @@ export function Lightbox({ items, start, onClose }: Props) {
     const action = fullscreenChange({
       fullscreen: document.fullscreenElement !== null,
       leaving: leaving.current,
-      videoPlaying
+      videoActive
     })
     if (action === 'stop') currentVideo.current?.stop()
     if (action === 'close') close()
@@ -164,13 +168,15 @@ export function Lightbox({ items, start, onClose }: Props) {
         onChange
       )
   }, [])
-  // While a video plays in fullscreen, Escape reaches the page.
+  // While a video is active in fullscreen, and until the keyup of an
+  // Escape pressed then, Escape reaches the page.
+  const holdEscape = videoActive || escapeDown
   useEffect(() => {
-    if (!videoPlaying || !document.fullscreenElement) return
+    if (!holdEscape || !document.fullscreenElement) return
     return lockEscape(
       (navigator as { keyboard?: KeyboardLock }).keyboard
     )
-  }, [videoPlaying])
+  }, [holdEscape])
 
   const go = (delta: number) =>
     setIndex((current) =>
@@ -263,12 +269,32 @@ export function Lightbox({ items, start, onClose }: Props) {
       data-video-playing={videoPlaying || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        if (videoPlaying) currentVideo.current?.stop()
+        if (videoActive && event.cancelable)
+          currentVideo.current?.stop()
         else close()
       }}
-      onClose={() => onClose(returnFocus.current)}
+      onClose={() => {
+        leaveFullscreen()
+        onClose(returnFocus.current)
+      }}
+      onKeyUp={(event) => {
+        if (event.key === 'Escape') setEscapeDown(false)
+      }}
       onClick={onClick}
       onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          // A default-prevented Escape keydown fires no cancel.
+          event.preventDefault()
+          if (!event.repeat) setEscapeDown(true)
+          const action = escapeAction({
+            repeat: event.repeat,
+            videoActive
+          })
+          if (action === 'stop')
+            currentVideo.current?.stop()
+          if (action === 'close') close()
+          return
+        }
         const delta = keyStep({
           key: event.key,
           altKey: event.altKey,
@@ -309,6 +335,7 @@ export function Lightbox({ items, start, onClose }: Props) {
                 : undefined
             }
             onPlaying={setVideoPlaying}
+            onActive={setVideoActive}
             video={
               each === index ? currentVideo : undefined
             }
@@ -359,6 +386,7 @@ function Slide({
   current,
   offsetY,
   onPlaying,
+  onActive,
   video
 }: {
   item: LightboxItem
@@ -366,6 +394,7 @@ function Slide({
   current: boolean
   offsetY?: string
   onPlaying: (playing: boolean) => void
+  onActive: (active: boolean) => void
   video?: RefObject<VideoHandle | null>
 }) {
   const { width, height, caption } = item
@@ -390,6 +419,7 @@ function Slide({
             item={item}
             current={current}
             onPlaying={onPlaying}
+            onActive={onActive}
             ref={video}
           />
         ) : (
