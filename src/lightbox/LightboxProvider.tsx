@@ -75,7 +75,7 @@ export function LightboxProvider({
     setViewing(undefined)
     if (returnFocus)
       opener.current
-        ?.querySelector('button')
+        ?.querySelector<HTMLElement>('[data-expand]')
         ?.focus({ preventScroll: true })
   }, [])
 

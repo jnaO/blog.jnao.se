@@ -1,0 +1,54 @@
+// A 2.75rem hit area around a 2.25rem circle, at the parent's top
+// right, above the print's button and its focus ring.
+.expand {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible .circle {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    opacity: 0;
+    transition: opacity var(--fade-duration)
+      var(--ease-in-out);
+
+    :hover > &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+}
+
+.circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}

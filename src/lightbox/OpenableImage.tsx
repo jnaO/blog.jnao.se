@@ -10,6 +10,7 @@ import {
   PrintedImage,
   type PrintedImageProps
 } from '@/print/PrintedImage'
+import { ExpandButton, expandLabel } from './ExpandButton'
 import { LightboxContext } from './LightboxProvider'
 import styles from './OpenableImage.module.scss'
 
@@ -18,11 +19,8 @@ type Props = PrintedImageProps & {
   caption?: ReactNode
 }
 
-export const openLabel = (alt: string) =>
-  alt ? `Open image: ${alt}` : 'Open image'
-
-// Under a LightboxProvider, a print that opens the viewer on a click
-// and clears in the centre band. Without one, a plain PrintedImage.
+// Under a LightboxProvider, a print with a corner button that opens
+// the viewer. Without one, a plain PrintedImage.
 export function OpenableImage({
   caption,
   ...image
@@ -46,16 +44,14 @@ export function OpenableImage({
   if (!lightbox) return <PrintedImage {...image} />
   return (
     <span ref={slot} className={styles.slot}>
-      <PrintedImage
-        {...image}
-        scrollReveal
-        action={{
-          label: openLabel(alt),
-          run: () => {
+      <PrintedImage {...image}>
+        <ExpandButton
+          label={expandLabel('image', alt)}
+          onClick={() => {
             if (slot.current) lightbox.open(slot.current)
-          }
-        }}
-      />
+          }}
+        />
+      </PrintedImage>
     </span>
   )
 }

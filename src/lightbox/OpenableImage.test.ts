@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { attributes } from '@/posts/testing'
 import { PrintedImage } from '@/print/PrintedImage'
+import { expandLabel } from './ExpandButton'
 import { LightboxProvider } from './LightboxProvider'
 import { OpenableImage } from './OpenableImage'
 
@@ -28,6 +29,26 @@ const inProvider = (alt = IMAGE.alt) =>
     )
   )
 
+const buttons = (html: string) =>
+  [...html.matchAll(/<button [^>]*>/g)].map((match) =>
+    attributes(match[0], 'button')
+  )
+
+describe('expandLabel', () => {
+  it('names the image or video, with or without alt text', () => {
+    expect(expandLabel('image', 'A photo')).toBe(
+      'Open image: A photo'
+    )
+    expect(expandLabel('image', '')).toBe('Open image')
+    expect(expandLabel('video', 'A clip')).toBe(
+      'Open video: A clip'
+    )
+    expect(expandLabel('video', undefined)).toBe(
+      'Open video'
+    )
+  })
+})
+
 describe('OpenableImage', () => {
   it('renders a plain PrintedImage, without its caption, with no provider', () => {
     expect(
@@ -41,20 +62,22 @@ describe('OpenableImage', () => {
     )
   })
 
-  it('is an "Open image" action button with the centre band under a provider', () => {
-    const html = inProvider()
-    const button = attributes(html, 'button')
-    expect(button['aria-label']).toBe('Open image: A photo')
-    expect(button).not.toHaveProperty('aria-pressed')
-    expect(html).toMatch(
-      /<\/button><span aria-hidden="true" class="[^"]+"><\/span>/
-    )
+  it('puts the expand button first, before the untouched print toggle', () => {
+    const [expand, print] = buttons(inProvider())
+    expect(expand).toMatchObject({
+      type: 'button',
+      'aria-label': 'Open image: A photo',
+      'data-expand': ''
+    })
+    expect(expand).not.toHaveProperty('aria-pressed')
+    expect(print).toMatchObject({
+      'aria-pressed': 'false',
+      'aria-label': 'Show without print: A photo'
+    })
   })
 
-  it('is named "Open image" without alt text', () => {
-    expect(
-      attributes(inProvider(''), 'button')
-    ).toMatchObject({
+  it('names the expand button "Open image" without alt text', () => {
+    expect(buttons(inProvider(''))[0]).toMatchObject({
       'aria-label': 'Open image'
     })
   })
