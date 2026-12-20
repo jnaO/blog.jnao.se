@@ -5,10 +5,10 @@ import {
 } from './fullscreen'
 
 const settle = () =>
-  new Promise((resolve) => setTimeout(resolve, 0))
+  new Promise((resolve) => setTimeout(resolve, 10))
 
-// The document's fullscreenElement follows the request and the exit;
-// resolve settles a pending request.
+// The document's fullscreenElement follows the request, and clears a
+// task after an exit; resolve settles a pending request.
 const fakeDoc = ({
   enabled = true,
   element = null as unknown,
@@ -23,8 +23,12 @@ const fakeDoc = ({
     exitFullscreen: () => {
       calls.push('exit')
       if (reject) return Promise.reject(new Error('no'))
-      doc.fullscreenElement = null
-      return Promise.resolve()
+      return new Promise<void>((done) =>
+        setTimeout(() => {
+          doc.fullscreenElement = null
+          done()
+        }, 0)
+      )
     }
   }
   const target = {
@@ -108,11 +112,13 @@ describe('leave', () => {
     expect(doc.fullscreenElement).toBeNull()
   })
 
-  it('does not exit after a refused request', async () => {
+  it('does not exit after a refused request, whatever is fullscreen', async () => {
     const { doc, target, calls } = fakeDoc({
       reject: true
     })
-    enterViewerFullscreen(doc, target).leave()
+    const fullscreen = enterViewerFullscreen(doc, target)
+    doc.fullscreenElement = {}
+    fullscreen.leave()
     await settle()
     expect(calls).toEqual(['request'])
   })
