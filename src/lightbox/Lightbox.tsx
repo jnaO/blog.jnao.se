@@ -192,12 +192,23 @@ export function Lightbox({ items, start, onClose }: Props) {
           at: event.timeStamp
         })
     }
+    const onRelease = (event: Event) => {
+      if (event.type === 'blur' || document.hidden)
+        onEscape({ type: 'release', at: event.timeStamp })
+    }
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKey, true)
+    window.addEventListener('blur', onRelease)
+    document.addEventListener('visibilitychange', onRelease)
     document.addEventListener('fullscreenchange', onChange)
     return () => {
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('keyup', onKey, true)
+      window.removeEventListener('blur', onRelease)
+      document.removeEventListener(
+        'visibilitychange',
+        onRelease
+      )
       document.removeEventListener(
         'fullscreenchange',
         onChange

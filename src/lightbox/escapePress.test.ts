@@ -33,6 +33,10 @@ const up = (at: number): EscapeEvent => ({
   type: 'keyup',
   at
 })
+const release = (at: number): EscapeEvent => ({
+  type: 'release',
+  at
+})
 const exit = (at: number): EscapeEvent => ({
   type: 'fullscreenExit',
   at
@@ -131,6 +135,53 @@ describe('escapeStep: one Esc press on an active video', () => {
       ])
     ).toMatchObject({
       actions: ['stop', 'none', 'none', 'none', 'none'],
+      open: true
+    })
+  })
+})
+
+describe('escapeStep: a press whose keyup never comes', () => {
+  // Cmd+Esc on macOS, or focus lost mid-press.
+  it('acts on the next non-repeat keydown', () => {
+    expect(run([down(0), down(2000)])).toMatchObject({
+      actions: ['stop', 'close'],
+      open: false
+    })
+  })
+
+  it('still ignores a repeat after the lost keyup', () => {
+    expect(
+      run([down(0), down(500, true)])
+    ).toMatchObject({
+      actions: ['stop', 'none'],
+      open: true
+    })
+  })
+
+  it('acts on a fullscreen exit or cancel after a release', () => {
+    expect(
+      run([
+        down(0),
+        release(1000),
+        exit(1000 + ESCAPE_EXIT_WINDOW + 1)
+      ])
+    ).toMatchObject({
+      actions: ['stop', 'none', 'close'],
+      open: false
+    })
+    expect(
+      run([down(0), release(1000), cancel(2000)])
+    ).toMatchObject({
+      actions: ['stop', 'none', 'close'],
+      open: false
+    })
+  })
+
+  it('treats a fullscreen exit right after a release as the same press', () => {
+    expect(
+      run([down(0), release(1000), exit(1016)])
+    ).toMatchObject({
+      actions: ['stop', 'none', 'none'],
       open: true
     })
   })

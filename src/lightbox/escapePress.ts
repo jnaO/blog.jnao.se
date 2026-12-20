@@ -1,21 +1,23 @@
 // What each Escape-related event does to the open viewer. Pure;
-// Lightbox.tsx feeds it Escape keydown and keyup, a fullscreen exit
-// the viewer did not start, and the dialog's cancel, with event
-// timeStamps in ms. One Esc press can reach the page as a keydown, a
-// fullscreen exit, or both in either order; it acts once.
+// Lightbox.tsx feeds it Escape keydown and keyup, a release (window
+// blur or the page going hidden), a fullscreen exit the viewer did not
+// start, and the dialog's cancel, with event timeStamps in ms. One Esc
+// press can reach the page as a keydown, a fullscreen exit, or both in
+// either order; it acts once.
 
 export type EscapeEvent =
   | { type: 'keydown'; repeat: boolean; at: number }
-  | { type: 'keyup'; at: number }
+  | { type: 'keyup' | 'release'; at: number }
   | { type: 'fullscreenExit'; at: number }
   | { type: 'cancel'; at: number; cancelable: boolean }
 
 export type EscapeState = {
-  // An Escape keydown has acted and its keyup has not come.
+  // An Escape keydown has acted and neither its keyup nor a release
+  // has come.
   pressed: boolean
   // When a fullscreen exit last stopped the video with no keydown yet.
   exitStopAt?: number
-  // When the keyup of the last keydown that acted came.
+  // When the keyup or release after the last keydown that acted came.
   releasedAt?: number
 }
 
@@ -44,13 +46,14 @@ export function escapeStep(
   })
   switch (event.type) {
     case 'keyup':
+    case 'release':
       return none(
         state.pressed
           ? { pressed: false, releasedAt: event.at }
           : state
       )
     case 'keydown': {
-      if (event.repeat || state.pressed) return none()
+      if (event.repeat) return none()
       const pressed = { pressed: true }
       if (within(state.exitStopAt, event.at))
         return none(pressed)
