@@ -300,6 +300,7 @@ export function PlayableVideo({
         <ExpandButton
           label={expandLabel('video', alt)}
           onClick={() => {
+            videoRef.current?.pause()
             if (frameRef.current)
               lightbox.open(frameRef.current)
           }}
